@@ -54,6 +54,34 @@ export class TeamPage extends Page {
       }, el("span", { class: "cat" }, c), el("span", { class: "rk" }, "#" + r.ranks[c]))));
   }
 
+  static POSITIONS = ["PG", "SG", "SF", "PF", "C"];
+
+  /** {PG: [players], ...}: who on a roster can play each position, leaving out IR. A player with
+   *  two positions (e.g. "PG, SG") counts in both. */
+  static byPosition(players) {
+    const active = players.filter(p => p.slot !== "IR");
+    return Object.fromEntries(TeamPage.POSITIONS.map(pos =>
+      [pos, active.filter(p => (p.positions || "").split(", ").includes(pos))]));
+  }
+
+  /** How many players can play each position, with the league average under each count. */
+  positionCounts() {
+    if (!this.players.length) return null;
+    const mine = TeamPage.byPosition(this.players);
+    const all = this.league.teamNames.map(t => TeamPage.byPosition(this.league.roster(t)));
+    return el("div", { class: "position-counts" },
+      el("div", { class: "position-counts-label" }, "Players per position"),
+      el("div", { class: "rank-chips", "aria-label": "Players per position" },
+        TeamPage.POSITIONS.map(pos => {
+          const avg = all.reduce((sum, team) => sum + team[pos].length, 0) / all.length;
+          return el("div", { class: "rank-chip position-chip",
+            title: `${pos}: ${mine[pos].map(p => p.name).join(", ") || "nobody"}` },
+            el("span", { class: "cat" }, pos),
+            el("span", { class: "rk" }, String(mine[pos].length)),
+            el("span", { class: "avg" }, `avg ${Format.one(avg)}`));
+        })));
+  }
+
   /** Whether league.json has players' weekly games (older files don't). */
   get hasPlayerWeeks() {
     return this.league.weeks.length > 0 && this.players.some(p => p.weeks && Object.keys(p.weeks).length);
@@ -174,6 +202,7 @@ export class TeamPage extends Page {
         Page.head(Widgets.team(this.name, { link: false }), "Season record, category ranks, roster and matchups."),
         this.summary(),
         this.rankChips(),
+        this.positionCounts(),
         this.roster(),
         el("h3", { class: "section-title" }, "Matchups"),
         this.historyTable()),

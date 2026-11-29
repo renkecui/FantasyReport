@@ -548,6 +548,12 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 .rank-chip .cat { font-size: 11px; color: var(--muted); font-weight: 700; }
 .rank-chip .rk { font-size: 16px; font-weight: 750; }
 
+/* Team page: how many players can play each position, with the league average */
+.position-counts { margin: 0 0 18px; }
+.position-counts .rank-chips { margin: 0; }
+.position-counts-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.position-chip .avg { font-size: 10px; color: var(--muted); }
+
 /* ---------------------------------------------------------------- charts */
 .chart-section { margin-bottom: 28px; }
 .chart-section .section-title { margin-top: 0; }
@@ -615,7 +621,7 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
   text-transform: uppercase;
   letter-spacing: 0;
 }
-thead th, .stat-tile .label, .rank-chip .cat, .toggle-label {
+thead th, .stat-tile .label, .rank-chip .cat, .toggle-label, .position-counts-label {
   font-family: var(--font-label);
   text-transform: uppercase;
   letter-spacing: 0.02em;
