@@ -44,6 +44,15 @@ against whom, like ESPN's roster: the opponent on one line and the tip-off time 
 - Needs the NBA schedule from ESPN (the same game schedule the General Manager and Win chance use).
 - Data is from the latest run (7 AM / 3 PM), so it shows the scheduled time, not live scores.
 
+## Schedule
+
+A new page with the NBA games for each fantasy week (Monday to Sunday), with a week picker.
+
+- **Visual view:** matchup cards by day, with both team logos and the tip-off time.
+- **Table view** with a sortable analyze mode: each NBA team's games per day and total for the week.
+- **Games per week:** each NBA team's game count for every fantasy week, sortable by week.
+- Needs the whole season's NBA schedule (Today's game keeps only the next few days) and team logos.
+
 ## Remove Google Sheets
 
 The website becomes the only place the league data is shown. Deprecate, then remove, the Google
