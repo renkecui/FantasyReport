@@ -42,6 +42,8 @@ class LeagueJson:
                        "rows": [self._weekly_row(w) for w in weeks.get(wk.number, [])]}
                       for wk in data.weeks],
             "rosters": {t: self._roster(t) for t in teams},
+            # each NBA team's games from today on, for "today's game" next to its players
+            "nba_schedule": {t: list(g) for t, g in sorted(data.nba_schedule.items())},
             # the whole season's games and the fantasy weeks' dates, for the Schedule page
             "nba_games": [{k: g[k] for k in ("start", "away", "home", "tbd") if k in g} for g in data.nba_games],
             "fantasy_weeks": list(data.fantasy_weeks),

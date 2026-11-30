@@ -14,6 +14,9 @@ class LeagueData:
     my_team: str = ""
     season_year: int = 0                  # e.g. 2027 for the 2026-27 season
     draft_order: List[str] = field(default_factory=list)  # first-round pick order; empty before the draft
+    # Each NBA team's games from today on, by its ESPN abbreviation (e.g. "ORL"):
+    # [{"start": ISO time in UTC, "opp": "POR", "home": False}, ...], plus "tbd": True when the time isn't set
+    nba_schedule: Dict[str, List[dict]] = field(default_factory=dict)
     # The whole season's NBA games, by start time: [{"start", "away", "home", "period", "tbd"?}], and the
     # fantasy weeks' dates: [{"number": 7, "start": "2026-11-30", "end": "2026-12-06"}] (Schedule page)
     nba_games: List[dict] = field(default_factory=list)

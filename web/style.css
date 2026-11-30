@@ -423,7 +423,10 @@ tbody tr.divider td { border-top: 2px solid var(--border); }
 
 td.strong { font-weight: 700; }
 td.muted { color: var(--muted); }
-td.nba-team, td.slot { font-size: 12px; }
+td.nba-team, td.slot, td.pos { font-size: 12px; }
+/* A player's name with today's game after it, like ESPN's roster */
+.player-cell { display: inline-flex; align-items: center; gap: 10px; }
+.today-game { display: inline-flex; flex-direction: column; line-height: 1.2; font-size: 11px; font-weight: 400; color: var(--muted); text-align: left; }
 
 .team-cell { display: inline-flex; align-items: center; gap: 8px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--team, #94a3b8); border: 1px solid rgb(0 0 0 / 0.15); }
