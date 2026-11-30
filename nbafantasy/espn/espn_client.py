@@ -12,6 +12,7 @@ from ..models.player import Player
 from ..models.player_week import PlayerWeek
 from ..models.team_roster import TeamRoster
 from ..models.week import Week
+from .nba_season import NbaSeason
 
 
 class EspnClient:
@@ -79,7 +80,8 @@ class EspnClient:
         rosters = {names[t.team_id]: self._roster(names[t.team_id], t, player_weeks) for t in league.teams}
         order = [names[t.team_id] for t in sorted(league.teams, key=lambda t: t.team_id)]
         return LeagueData(teams=order, weeks=weeks, rosters=rosters, my_team=self.config.my_team_name,
-                          season_year=self.year, draft_order=self.draft_order(league, names))
+                          season_year=self.year, draft_order=self.draft_order(league, names),
+                          **self._nba_season(league))
 
     @staticmethod
     def draft_order(league, names):
@@ -89,6 +91,17 @@ class EspnClient:
                        key=lambda p: p.round_pick)
         order = [names.get(p.team.team_id) for p in first]
         return [t for t in order if t] if len(set(order)) == len(order) else []
+
+    def _nba_season(self, league):
+        """{"nba_games", "fantasy_weeks"} for the Schedule page; empty if ESPN didn't send the schedule."""
+        try:
+            from espn_api.basketball.constant import PRO_TEAM_MAP
+            games = NbaSeason.games(league.pro_schedule, PRO_TEAM_MAP)
+            periods = getattr(getattr(league, "settings", None), "matchup_periods", None)
+            return {"nba_games": games, "fantasy_weeks": NbaSeason.fantasy_weeks(games, periods)}
+        except Exception as e:  # a nice-to-have: never fail the whole update for it
+            Logger().warning(f"Couldn't read the NBA season schedule from ESPN ({e}); the Schedule page will be empty.")
+            return {"nba_games": [], "fantasy_weeks": []}
 
     def _week(self, league, names, mp, current):
         winners = {}

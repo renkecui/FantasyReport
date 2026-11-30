@@ -48,6 +48,18 @@ export class League {
   }
 
   roster(name) { return this.data.rosters[name] || []; }
+
+  /** Whether the league has NBA schedules (older league.json files don't). */
+  get hasNbaSchedule() { return !!this.data.nba_schedule; }
+
+  /** An NBA team's game today (New York time), or undefined: { start, opp, home, tbd }. */
+  gameToday(nbaTeam) {
+    const today = League.nyDate(new Date());
+    return (this.data.nba_schedule?.[nbaTeam] || []).find(g => League.nyDate(new Date(g.start)) === today);
+  }
+
+  /** "2026-11-10": the date in New York, where the league's days are counted. */
+  static nyDate(d) { return d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }); }
   seasonRow(name) { return this.data.season.find(r => r.team === name); }
 
   /** Standings order: matchup wins (ties count half), then category win margin. */

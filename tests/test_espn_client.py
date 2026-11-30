@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from nbafantasy.common.sync_error import SyncError
@@ -87,6 +88,37 @@ class EspnClientPlayerWeeksTest(unittest.TestCase):
             raise RuntimeError("HTTP 500")
         weeks = EspnClient(Config(league_id=1))._player_weeks(self.league(info), current=1)
         self.assertEqual(weeks, {})
+
+
+class EspnClientNbaScheduleTest(unittest.TestCase):
+    """Each NBA team's games from today on: opponent, home or away, and start time in UTC."""
+    ABBR = {0: "FA", 19: "ORL", 22: "POR", 2: "BOS"}
+    # 2026-11-10 03:00 UTC = 10:00 PM in New York on Nov 9
+    TIP = int(datetime(2026, 11, 10, 3, tzinfo=timezone.utc).timestamp() * 1000)
+
+    def game(self, home, away, ms=TIP):
+        return {"homeProTeamId": home, "awayProTeamId": away, "date": ms}
+
+    def test_both_teams_get_the_game_with_home_and_away(self):
+        sched = {22: {"20": [self.game(22, 19)]}, 19: {"20": [self.game(22, 19)]}}
+        out = EspnClient.nba_schedule(sched, 20, self.ABBR)
+        self.assertEqual(out["POR"], [{"start": "2026-11-10T03:00Z", "opp": "ORL", "home": True}])
+        self.assertEqual(out["ORL"], [{"start": "2026-11-10T03:00Z", "opp": "POR", "home": False}])
+
+    def test_keeps_only_today_and_the_days_ahead(self):
+        sched = {2: {"19": [self.game(2, 19, 1)], "20": [self.game(2, 19, 2)], "27": [self.game(19, 2, 3)],
+                     "28": [self.game(2, 19, 4)], "x": [self.game(2, 19, 5)]}}
+        out = EspnClient.nba_schedule(sched, 20, self.ABBR, days=8)
+        self.assertEqual([g["home"] for g in out["BOS"]], [True, False])  # days 20 and 27
+
+    def test_a_game_without_a_set_time_is_marked(self):
+        g = dict(self.game(22, 19), startTimeTBD=True)
+        self.assertTrue(EspnClient.nba_schedule({22: {"20": [g]}}, 20, self.ABBR)["POR"][0]["tbd"])
+
+    def test_free_agents_and_unknown_teams_are_left_out(self):
+        sched = {0: {"20": [self.game(0, 19)]}, 99: {"20": [self.game(99, 19)]}, 19: {"20": [self.game(99, 19)]}}
+        self.assertEqual(EspnClient.nba_schedule(sched, 20, self.ABBR), {})
+        self.assertEqual(EspnClient.nba_schedule(None, 20, self.ABBR), {})
 
 
 if __name__ == "__main__":

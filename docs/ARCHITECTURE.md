@@ -97,6 +97,7 @@ nbafantasy/
 │   └── player.py                 Player
 ├── espn/
 │   ├── espn_client.py            EspnClient: ESPN -> LeagueData
+│   ├── nba_season.py             NbaSeason: the NBA season's games and the fantasy weeks' dates
 │   └── league_validator.py       LeagueValidator: data checks before anything is replaced
 ├── stats/
 │   ├── ranking.py                Ranking: tie-aware ranks ("1, 2, 2, 4")
@@ -155,15 +156,16 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/league.js` | `League` (singleton) | Loads `league.json` and answers lookups (standings, a team's history) |
 | `state/api-client.js` | `ApiClient` (singleton) | Calls the Worker; its address is the `nbafantasy-api` meta tag in `index.html` |
 | `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage` |
+| `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches |
 | `components/sortable-table.js` | `SortableTable` | A table whose columns sort on click; remembers each table's sort |
 | `components/account-menu.js` | `AccountMenu` | The header's menu for the logged-in team: "Team theme…" and "Log out" |
 | `components/login-gate.js` | `LoginGate` | The login screen shown until someone logs in (username = team name, any case; league password) |
 | `components/theme-dialog.js` | `ThemeDialog` | Pick a free theme |
-| `pages/page.js` → `season-page.js`, `weekly-page.js`, `team-page.js`, `charts-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `TeamPage`, `ChartsPage` | One class per page; the base class builds the category columns |
+| `pages/page.js` → `season-page.js`, `weekly-page.js`, `team-page.js`, `schedule-page.js`, `charts-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `TeamPage`, `SchedulePage`, `ChartsPage` | One class per page; the base class builds the category columns |
 | `components/line-chart.js` | `LineChart` | A one-line-per-team SVG chart (legend, crosshair with a readout under the chart, table view) |
-| `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/charts` to a page |
+| `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts` to a page |
 | `app.js` | `App` (singleton) | Loads the data, then shows the login screen or the current page |
 | `main.js` | (none) | Entry point: `App.instance().start()` |
 
@@ -229,10 +231,14 @@ at most 31 characters, and unique.
   `weeks`: `{"<week>": {"games", "totals"}}` with each week's summed stats (weeks without a game left out).
   They come from ESPN's player cards (one extra request), summed by the days in each week; if that
   request fails the update still runs and the Teams page shows season stats only.
+- `nba_games`: every NBA game this season (`start` in UTC, `away`, `home`, `tbd` when only the day
+  is set), and `fantasy_weeks`: each fantasy week's first and last day, Monday to Sunday (from the
+  league's matchup periods, so a longer week such as the All-Star break is one week). The Schedule
+  page shows them; if ESPN doesn't send the schedule, the update still runs and the page is empty.
 
 It is built from an allow-list of fields, so nothing from `config.json` can reach it.
 
-`web/js/` renders four hash-routed pages (`#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/charts`) with no
+`web/js/` renders five hash-routed pages (`#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`) with no
 libraries or build step. Every table sorts by any column, category cells are tinted by rank
 (green = 1st, red = last), and a Stats/Ranks switch shows values or ranks. The Season page also
 switches between totals and per-week averages (fair to teams that had a bye) and, while a week is

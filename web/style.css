@@ -648,3 +648,45 @@ thead th, .stat-tile .label, .rank-chip .cat, .toggle-label, .position-counts-la
   }
   .stat-tile .value { font-size: 19px; }
 }
+
+/* Schedule page (#/schedule): the week's games by day, and tables of each NBA team's games. */
+.schedule-controls { margin-bottom: 8px; }
+.current-week { font-size: 13px; color: var(--muted); font-weight: 600; }
+.current-week strong { color: var(--accent); }
+.week-dates { font-size: 13px; color: var(--muted); font-weight: 600; }
+.nba-logo { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.schedule-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.schedule-day { background: var(--surface-2); border-radius: var(--radius); padding: 8px; min-width: 0; }
+.schedule-day.past { opacity: 0.6; }
+.schedule-day.today { box-shadow: 0 0 0 2px var(--accent); }
+.schedule-day header { display: grid; grid-template-columns: auto 1fr; gap: 0 6px; margin-bottom: 8px; }
+.schedule-day .dow { font-weight: 800; font-size: 14px; }
+.schedule-day.today .dow { color: var(--accent); }
+.schedule-day .date { font-size: 12px; color: var(--muted); align-self: center; }
+.schedule-day .count { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }
+.schedule-day .no-games { font-size: 12px; color: var(--muted); margin: 0; }
+.game-card {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 8px; margin-bottom: 6px; font-size: 13px; font-weight: 700;
+}
+.game-team { display: flex; align-items: center; gap: 6px; grid-column: 1; }
+.game-at { display: none; }
+.game-time { grid-column: 2; grid-row: 1 / span 2; font-size: 11px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.nba-team-cell { display: inline-flex; align-items: center; gap: 6px; }
+.nba-team-cell .nba-logo { width: 20px; height: 20px; }
+td.day, th.day { font-size: 12px; }
+td.day .none { color: var(--muted); }
+th.day.today, td.day.today { background-color: var(--accent-soft); }
+th.week.current { color: var(--accent); }
+@media (max-width: 900px) {
+  .schedule-days { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+/* A game count's cell color (Schedule page): the same number always has the same color. */
+.games-tint { --tint-alpha: 0.36; }
+.games-tint.g0 { --h: 0; --tint-sat: 0%; }
+.games-tint.g1 { --h: 0; }
+.games-tint.g2 { --h: 28; }
+.games-tint.g3 { --h: 52; }
+.games-tint.g4 { --h: 125; }
+.games-tint.g5 { --h: 180; }

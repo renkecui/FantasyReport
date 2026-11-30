@@ -52,6 +52,13 @@ class LeagueJsonTest(unittest.TestCase):
         self.assertAlmostEqual(out["totals"]["PTS"], pw.totals["PTS"], places=1)
         self.assertAlmostEqual(out["totals"]["FG%"], pw.totals["FGM"] / pw.totals["FGA"], places=3)
 
+    def test_season_schedule_for_the_schedule_page(self):
+        self.data.nba_games = [{"start": "2026-11-10T03:00Z", "away": "ORL", "home": "POR", "period": 21, "tbd": True}]
+        self.data.fantasy_weeks = [{"number": 4, "start": "2026-11-09", "end": "2026-11-15"}]
+        p = self.league.payload()
+        self.assertEqual(p["nba_games"], [{"start": "2026-11-10T03:00Z", "away": "ORL", "home": "POR", "tbd": True}])
+        self.assertEqual(p["fantasy_weeks"], self.data.fantasy_weeks)
+
     def test_payload_is_json_and_has_no_config_fields(self):
         text = json.dumps(self.p)
         for secret in ("espn_s2", "swid", "league_id", "sheet_id"):

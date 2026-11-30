@@ -125,9 +125,11 @@ export class TeamPage extends Page {
       { key: "slot", label: "Slot", cls: "slot", resetsSort: true, title: "Back to slot order",
         cell: p => p.slot },
       { key: "name", label: "Player", cls: "name", group: "Player", sortable: false,
-        cell: p => el("span", {}, p.name, p.status ? el("span", { class: "badge status" }, p.status) : null) },
+        cell: p => el("span", { class: "player-cell" },
+          el("span", {}, p.name, p.status ? el("span", { class: "badge status" }, p.status) : null),
+          this.todayGame(p)) },
       { key: "nba", label: "Team", cls: "nba-team", group: "Player", sortable: false, value: p => p.nba_team },
-      { key: "pos", label: "Pos", group: "Player", sortable: false, cell: p => p.positions || "–" },
+      { key: "pos", label: "Pos", cls: "pos", group: "Player", sortable: false, cell: p => p.positions || "–" },
       weekly ? { key: "gp", label: "GP", group: "Player", dir: "desc", title: "Games played that week",
         value: p => this.weekOf(p)?.games ?? 0, cell: p => String(this.weekOf(p)?.games ?? 0) } : null,
       stat("MIN", "Shooting", { tint: false }), stat("FGM", "Shooting"), stat("FGA", "Shooting"),
@@ -192,6 +194,19 @@ export class TeamPage extends Page {
         value: r => r.overall_rank, cell: r => `${r.overall_rank} of ${r.of}`, tint: r => RankColor.ofRank(r.overall_rank, r.of) },
     ];
     return new SortableTable(columns, { id: "history", rows: history, defaultSort: null }).render();
+  }
+
+  /** Small gray text after a player's name: today's opponent (@ for away) over the tip-off time in
+   *  New York time, like ESPN's roster; "-" with no game. Nothing for older data without schedules. */
+  todayGame(p) {
+    if (!this.league.hasNbaSchedule) return null;
+    const g = this.league.gameToday(p.nba_team);
+    if (!g) return el("span", { class: "today-game", title: "No game today" }, "-");
+    const time = g.tbd ? "TBD" : new Date(g.start).toLocaleTimeString("en-US",
+      { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+    const opp = (g.home ? "" : "@") + g.opp;
+    return el("span", { class: "today-game", title: `Today: ${g.home ? "vs" : "at"} ${g.opp}, ${time} ET` },
+      el("span", {}, opp), el("span", {}, time));
   }
 
   render() {

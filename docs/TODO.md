@@ -1,6 +1,6 @@
 # TODO
 
-Open ideas. Done so far: the website, team color themes, login (team name + league password), the Charts tab (standings and weekly stat trends in team colors), and updates twice a day (7 AM and 3 PM).
+Open ideas. Done so far: the website, team color themes, login (team name + league password), the Charts tab (standings and weekly stat trends in team colors), the Schedule tab (NBA games per fantasy week), and updates twice a day (7 AM and 3 PM).
 
 ## General Manager
 
@@ -43,15 +43,6 @@ against whom, like ESPN's roster: the opponent on one line and the tip-off time 
 - Opponent with `@` for away games, and the tip-off time in New York time.
 - Needs the NBA schedule from ESPN (the same game schedule the General Manager and Win chance use).
 - Data is from the latest run (7 AM / 3 PM), so it shows the scheduled time, not live scores.
-
-## Schedule
-
-A new page with the NBA games for each fantasy week (Monday to Sunday), with a week picker.
-
-- **Visual view:** matchup cards by day, with both team logos and the tip-off time.
-- **Table view** with a sortable analyze mode: each NBA team's games per day and total for the week.
-- **Games per week:** each NBA team's game count for every fantasy week, sortable by week.
-- Needs the whole season's NBA schedule (Today's game keeps only the next few days) and team logos.
 
 ## Remove Google Sheets
 

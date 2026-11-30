@@ -14,6 +14,10 @@ class LeagueData:
     my_team: str = ""
     season_year: int = 0                  # e.g. 2027 for the 2026-27 season
     draft_order: List[str] = field(default_factory=list)  # first-round pick order; empty before the draft
+    # The whole season's NBA games, by start time: [{"start", "away", "home", "period", "tbd"?}], and the
+    # fantasy weeks' dates: [{"number": 7, "start": "2026-11-30", "end": "2026-12-06"}] (Schedule page)
+    nba_games: List[dict] = field(default_factory=list)
+    fantasy_weeks: List[dict] = field(default_factory=list)
 
     def teams_mine_first(self):
         """Team names with my_team (config.json my_team_name) first, for the Google Sheet."""

@@ -4,7 +4,7 @@ import { RankColor } from "../util/rank-color.js";
 const el = Dom.el;
 
 /**
- * columns: [{ key, label, title, group, cls, value(row), cell(row), cellTitle(row),
+ * columns: [{ key, label, title, group, cls, value(row), cell(row), cellTitle(row), cellClass(row),
  *             tint(row) -> 0..1 | null, dir: "asc" | "desc" (first-click direction), sortable,
  *             resetsSort: true to make the header a button that restores the original row order }]
  * options: { id, rows, defaultSort: { key, dir } | null, rowClass(row, originalIndex, isSorted),
@@ -99,7 +99,7 @@ export class SortableTable {
     }, this.columns.map((c, ci) => {
       const t = c.tint ? c.tint(r) : null;
       return el("td", {
-        class: classes(c.cls, starts.has(ci) && "group-start", t != null && "tint"),
+        class: classes(c.cls, starts.has(ci) && "group-start", t != null && "tint", c.cellClass && c.cellClass(r)),
         title: c.cellTitle ? c.cellTitle(r) : null,
         style: t != null ? { "--h": RankColor.hue(t) } : null,
       }, c.cell ? c.cell(r) : c.value(r));

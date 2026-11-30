@@ -12,6 +12,20 @@ export class Preferences {
     this.seasonStats = this.#load("seasonStats", "total");      // "total" | "perWeek"
     this.playerStats = this.#load("playerStats", "season");     // "season" | "week" (Teams roster)
     this.playerWeekStats = this.#load("playerWeekStats", "perGame"); // "perGame" | "total"
+    this.scheduleView = this.#load("scheduleView", "games");    // "games" | "table" | "season" (Schedule)
+    this.scheduleAnalyze = this.#load("scheduleAnalyze", "off"); // "off" | "on": the Schedule table sorts
+  }
+
+  /** The Schedule page's view: the week's games, its table, or games per week all season. */
+  setScheduleView(choice) {
+    this.scheduleView = choice;
+    this.#save("scheduleView", choice);
+  }
+
+  /** Whether the Schedule table is in analyze mode (sortable, with game counts tinted). */
+  setScheduleAnalyze(choice) {
+    this.scheduleAnalyze = choice;
+    this.#save("scheduleAnalyze", choice);
   }
 
   /** Whether the Teams roster shows season averages or one week's games. */
