@@ -22,7 +22,7 @@ export class Preferences {
     this.#save("scheduleView", choice);
   }
 
-  /** Whether the Schedule table is in analyze mode (sortable, with game counts tinted). */
+  /** Whether the Schedule table is in analyze mode (every column sorts). Off by default. */
   setScheduleAnalyze(choice) {
     this.scheduleAnalyze = choice;
     this.#save("scheduleAnalyze", choice);

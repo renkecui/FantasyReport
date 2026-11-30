@@ -65,7 +65,7 @@ export class SchedulePage extends Page {
   analyzeToggle(redraw) {
     return el("div", { class: "labeled-toggle" },
       el("span", { class: "toggle-label" }, "Analyze"),
-      Widgets.segmented("Analyze mode: sort the table", [["off", "Off"], ["on", "On"]],
+      Widgets.segmented("Analyze mode: sort the table by any column", [["off", "Off"], ["on", "On"]],
         this.prefs.scheduleAnalyze, v => { this.prefs.setScheduleAnalyze(v); redraw(); }));
   }
 
@@ -102,7 +102,7 @@ export class SchedulePage extends Page {
     const counts = s.teams.map(t => s.count(t, week));
     const live = this.today >= week.start && this.today <= week.end;
     const left = s.teams.map(t => s.count(t, week, this.today));
-    const tint = n => (analyze ? SchedulePage.gamesTint(n) : null);
+    const tint = n => SchedulePage.gamesTint(n);  // colored in both modes; Analyze only adds sorting
     const idx = t => s.teams.indexOf(t);
     const columns = [
       { key: "team", label: "Team", cls: "name", dir: "asc", sortable: analyze, value: t => t, cell: t => this.teamCell(t) },
@@ -157,8 +157,8 @@ export class SchedulePage extends Page {
       const view = this.prefs.scheduleView;
       const notes = {
         games: "Every NBA game this fantasy week, with tip-off times in New York time.",
-        table: "Each NBA team's opponent by day (@ = away) and its games this week."
-          + (this.prefs.scheduleAnalyze === "on" ? " Click a column to sort; each number of games has its own color." : " Turn on Analyze to sort."),
+        table: "Each NBA team's opponent by day (@ = away) and its games this week; each number of games has its own color."
+          + (this.prefs.scheduleAnalyze === "on" ? " Click a column to sort." : " Turn on Analyze to sort."),
         season: "How many games each NBA team plays in every fantasy week. Click a week to sort; each number of games has its own color.",
       };
       box.replaceChildren(
