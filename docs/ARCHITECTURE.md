@@ -35,12 +35,17 @@ flowchart LR
    continues. It writes the `GOOGLE_TOKEN_JSON` / `GOOGLE_SHEET_ID` secrets to `data/`, and `Config`
    reads the other secrets as environment variables because there is no `config.json`. You can also
    run it by hand on a computer; then, if `.venv/` exists, the script restarts itself with that Python.
+   GitHub often starts scheduled runs late, so the cron has hourly tries and the first one after the
+   hour does the work; the Worker's `UpdateTrigger` also starts the workflow on time (see SETUP step 6).
 2. **Prepare.** `Paths.prepare()` creates `data/` and moves files that older versions left in
    the project folder.
 3. **Lock.** `RunLock` creates `data/.update.lock` holding the process ID, so two runs on one
    computer can't overlap (on GitHub, the workflow's `concurrency` group does the same).
-4. **Fetch.** `EspnClient` loads the league once, which includes every team's roster. It then
-   reads the scoreboard and box scores for each matchup period up to the current one.
+4. **Fetch.** `EspnClient` loads the league once, which includes every team's roster and the NBA
+   schedule. It then reads the scoreboard and box scores for each matchup period up to the current
+   one, and the players' cards (one extra request) for the weekly player stats. `NbaSeason` turns
+   ESPN's schedule into the season's games and the fantasy weeks' dates. The weekly player stats and
+   the schedules are extras: if ESPN doesn't send one, the run logs a warning and carries on without it.
 5. **Validate.** `LeagueValidator` refuses data that looks incomplete. If it fails, nothing is
    written and the Google Sheet is left alone.
 6. **Build.** `WorkbookBuilder` writes the styled workbook to a temp file and renames it to
@@ -61,7 +66,10 @@ flowchart LR
    `web/league.json`, commits only that file and pushes to `main`. Nothing is committed when only the
    timestamp changed; if someone else pushed meanwhile, it rebuilds on top and tries once more. The
    **Deploy website** workflow (`.github/workflows/pages.yml`) then deploys `web/` to GitHub Pages
-   (`update.yml` calls it directly, because a push made by a workflow doesn't start other workflows). Google and the website
+   (`update.yml` calls it directly, because a push made by a workflow doesn't start other workflows).
+   GitHub Pages lets browsers keep files for 10 minutes, so each deploy renames `js/` to
+   `js-<commit>/` and `style.css` to `style-<commit>.css` and points `index.html` at them; a visitor
+   never gets a new page with old scripts. Google and the website
    are published independently: if one fails, the other still runs, and the run reports the failure.
 10. **Report.** Success or failure goes to the log (stdout). On GitHub, warnings and errors also show
     on the run's summary page, and a failed run (exit 1) emails you.
@@ -94,7 +102,8 @@ nbafantasy/
 │   ├── week.py                   Week
 │   ├── matchup_row.py            MatchupRow
 │   ├── team_roster.py            TeamRoster
-│   └── player.py                 Player
+│   ├── player.py                 Player
+│   └── player_week.py            PlayerWeek
 ├── espn/
 │   ├── espn_client.py            EspnClient: ESPN -> LeagueData
 │   ├── nba_season.py             NbaSeason: the NBA season's games and the fantasy weeks' dates
@@ -129,9 +138,10 @@ web/
 worker/                           Cloudflare Worker: login, team themes, on-time update starts (src/, test/, wrangler.toml)
 tests/                            one test file per class (test_league_stats.py, ...); sample_league.py
                                   holds SampleLeague, a made-up league for tests
-scripts/                          setup.sh (venv + Google login), remove-mac-schedule.sh (old launchd job)
+scripts/                          setup.sh (venv + Google login), preview.sh (site + Worker on localhost,
+                                  see PREVIEW.md), remove-mac-schedule.sh (old launchd job)
 .github/workflows/update.yml      the scheduled update: 7 AM / 3 PM New York time, then deploys the site
-.github/workflows/pages.yml       deploys web/ to GitHub Pages when it changes on main
+.github/workflows/pages.yml       deploys web/ to GitHub Pages when it changes on main (versioned script paths)
 .github/workflows/worker.yml      tests and deploys worker/ to Cloudflare when it changes on main
 requirements.txt                  Python packages (used by setup.sh and the workflow)
 .githooks/pre-commit              blocks commits of private files and secrets
@@ -159,7 +169,8 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
 | `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games the current starters played this week / that plus their games left |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
-| `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches |
+| `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches, the week picker |
+| `components/dropdown.js` | `Dropdown` | A drop-down list for the mouse and keyboard (the week and stat pickers); a week in progress shows a red "· Live" |
 | `components/sortable-table.js` | `SortableTable` | A table whose columns sort on click; remembers each table's sort |
 | `components/account-menu.js` | `AccountMenu` | The header's menu for the logged-in team: "Team theme…" and "Log out" |
 | `components/login-gate.js` | `LoginGate` | The login screen shown until someone logs in (username = team name, any case; league password) |
@@ -198,7 +209,7 @@ The league password and token key are Worker secrets, never in the repo. `worker
 
 | Class | Holds |
 |---|---|
-| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `my_team` |
+| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `my_team`, `season_year`, `draft_order`, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
 | `Week` | `number`, `final` (finished or in progress), `rows` |
 | `MatchupRow` | One team's side of a matchup: opponent, category W/L/T, result (`W`/`L`/`T`/`Live`), the 9 category stats |
 | `TeamRoster` | A team's `players`, sortable into lineup order |
@@ -224,7 +235,9 @@ at most 31 characters, and unique.
 
 `league.json` (schema version 2) holds:
 
+- `title`, `season_year`, `generated_at`, `categories`, `lower_is_better` (TO), `player_stats`
 - `teams`: names in ESPN order (no "my team": the site uses whoever is logged in)
+- `draft_order`: the first-round pick order, empty before the draft. The Season table's "Draft order" sort and the Charts legend use it.
 - `season`: record, category record, stats, league ranks, average rank, weeks played, and
   `per_week` averages with their own ranks; `season_completed` is the same from finished weeks only
 - `weeks`: each team's matchup row with stats, weekly ranks, average and overall rank
@@ -232,6 +245,9 @@ at most 31 characters, and unique.
   `weeks`: `{"<week>": {"games", "totals"}}` with each week's summed stats (weeks without a game left out).
   They come from ESPN's player cards (one extra request), summed by the days in each week; if that
   request fails the update still runs and the Teams page shows season stats only.
+- `nba_schedule`: each NBA team (by ESPN abbreviation, e.g. `ORL`) → its games in the next 8 days
+  (`start` in UTC, `opp`, `home`, `tbd`). The Teams page shows today's game (New York date) after
+  each player's name: opponent (`@` for away) over the tip-off time, or `-`.
 - `nba_games`: every NBA game this season (`start` in UTC, `away`, `home`, `tbd` when only the day
   is set), and `fantasy_weeks`: each fantasy week's first and last day, Monday to Sunday (from the
   league's matchup periods, so a longer week such as the All-Star break is one week). The Schedule
@@ -244,6 +260,18 @@ libraries or build step. Every table sorts by any column, category cells are tin
 (green = 1st, red = last), and a Stats/Ranks switch shows values or ranks. The Season page also
 switches between totals and per-week averages (fair to teams that had a bye) and, while a week is
 in progress, between including and excluding it. Switches are remembered in `localStorage`.
+
+- **Season:** standings and season totals or per-week averages.
+- **Weekly:** one week's matchups and category breakdown, picked from a drop-down (the week in
+  progress is marked "· Live").
+- **Teams:** one team's record, standing, injuries and "Starter games" this week (played / played
+  + left, from `StarterGames`), rank per category, players per position against the league average,
+  the roster (season or one week's stats, today's game after each name) and its matchup history.
+- **Schedule:** NBA games per fantasy week, by day and per NBA team, with game counts colored.
+- **Charts:** finished weeks only. Standings (place after each week) and a stat chart whose
+  drop-down picks "Overall" (overall weekly rank) or one category's weekly values. Lines use team
+  colors; the legend highlights a team, a crosshair (mouse, touch or arrow keys) reads a week, and
+  "Show as table" lists the numbers.
 
 `LeagueStats` mirrors the workbook formulas (and also builds `season_completed`, which leaves the
 week in progress out of everything): weekly rank = 1 + teams strictly better that week

@@ -15,7 +15,9 @@ It runs on GitHub's servers, so no computer needs to be on.
 |---|---|
 | **Season Totals** / Season | Records, category wins/losses, season stats and league ranks |
 | **Weekly Stats** / Weekly | Every matchup by week with category stats and weekly ranks |
-| **One tab per team** / Teams | Each roster with per-game averages (season, or week by week on the website), ranks and matchup history |
+| **One tab per team** / Teams | Each roster with per-game averages (season, or week by week on the website), ranks and matchup history. The website adds today's NBA game next to each player, starter games this week and players per position |
+| Schedule (website only) | NBA games in each fantasy week, by day and by NBA team |
+| Charts (website only) | Standings and each category week by week, one line per team |
 
 **The website** has sortable, rank-colored tables that work on phones. Visitors log in first:
 username = their team name, password = the league password. Each team has its own color theme,
@@ -58,11 +60,12 @@ npm --prefix worker test               # Worker tests
 fantasy_update.py   entry point
 nbafantasy/         Python package, one class per file (app, espn, stats, workbook, google_sheets, website, ...)
 web/                the website: plain HTML/CSS and JS modules, one class per file, no build step
-worker/             Cloudflare Worker: login, session tokens, team themes (Workers KV)
+worker/             Cloudflare Worker: login, session tokens, team themes (Workers KV), on-time update starts
 tests/              Python unit tests and a made-up sample league
-scripts/            setup.sh (local setup + Google login), remove-mac-schedule.sh (old Mac schedule)
+scripts/            setup.sh (local setup + Google login), preview.sh (local website preview),
+                    remove-mac-schedule.sh (old Mac schedule)
 .github/workflows/  update.yml (7 AM / 3 PM update), pages.yml (deploys the website), worker.yml (deploys the Worker)
-docs/               SETUP, ARCHITECTURE, TODO
+docs/               SETUP, PREVIEW, ARCHITECTURE, TODO
 ```
 
 `config.json`, `credentials.json` and `data/` are private and git-ignored.
