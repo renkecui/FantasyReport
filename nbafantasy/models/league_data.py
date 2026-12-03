@@ -11,7 +11,6 @@ class LeagueData:
     teams: List[str]                      # in ESPN team-id order
     weeks: List[Week]
     rosters: Dict[str, TeamRoster]        # every team's current roster, by team name
-    my_team: str = ""
     season_year: int = 0                  # e.g. 2027 for the 2026-27 season
     draft_order: List[str] = field(default_factory=list)  # first-round pick order; empty before the draft
     # Each NBA team's games from today on, by its ESPN abbreviation (e.g. "ORL"):
@@ -21,12 +20,6 @@ class LeagueData:
     # fantasy weeks' dates: [{"number": 7, "start": "2026-11-30", "end": "2026-12-06"}] (Schedule page)
     nba_games: List[dict] = field(default_factory=list)
     fantasy_weeks: List[dict] = field(default_factory=list)
-
-    def teams_mine_first(self):
-        """Team names with my_team (config.json my_team_name) first, for the Google Sheet."""
-        if self.my_team in self.teams:
-            return [self.my_team] + [t for t in self.teams if t != self.my_team]
-        return list(self.teams)
 
     @property
     def live_weeks(self):

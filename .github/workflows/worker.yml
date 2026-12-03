@@ -1,5 +1,5 @@
 # Tests and deploys the Cloudflare Worker (worker/: login and team themes) when it changes on main,
-# or by hand. Needs the CLOUDFLARE_API_TOKEN repository secret (docs/SETUP.md step 6); the Worker's own
+# or by hand. Needs the CLOUDFLARE_API_TOKEN repository secret (docs/SETUP.md step 5); the Worker's own
 # secrets (LEAGUE_PASSWORD, TOKEN_SECRET) stay in Cloudflare and aren't touched by a deploy.
 name: Deploy Worker
 
@@ -46,7 +46,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::warning::CLOUDFLARE_API_TOKEN secret isn't set, so the Worker wasn't deployed (docs/SETUP.md step 6)."
+            echo "::warning::CLOUDFLARE_API_TOKEN secret isn't set, so the Worker wasn't deployed (docs/SETUP.md step 5)."
             exit 0
           fi
           npx wrangler deploy

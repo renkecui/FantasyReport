@@ -1,7 +1,7 @@
 # Setup
 
 How to get Fantasy Report running. The scheduled updates run on GitHub Actions; a computer is only
-needed once, to sign in to Google and copy a few values into GitHub. It takes about 20 minutes.
+needed once, to get the ESPN cookies and copy a few values into GitHub. It takes about 15 minutes.
 
 Back to the [README](../README.md) · See also [Architecture](ARCHITECTURE.md)
 
@@ -9,7 +9,6 @@ Back to the [README](../README.md) · See also [Architecture](ARCHITECTURE.md)
 
 - A computer with **Python 3** (`python3 --version` should work in a terminal), used once
 - A **GitHub account** with this repository (public, for free GitHub Pages and Actions)
-- A **Google account** (the sheet is created in its Drive)
 - Access to the **ESPN fantasy basketball league** in Chrome
 
 ## 1. Get the code
@@ -21,24 +20,7 @@ cd FantasyReport
 
 The other commands in this guide are run from this folder.
 
-## 2. Google: let the app create and update the sheet
-
-1. Go to https://console.cloud.google.com and sign in.
-2. Create a new project, for example `FantasyReport`.
-3. Under **APIs & Services → Library**, enable both:
-   - **Google Drive API**: uploads and updates the sheet (required)
-   - **Google Sheets API**: adds the "this sheet is auto-updated" warning to each tab (optional; without it the log shows a harmless 403)
-4. Under **APIs & Services → OAuth consent screen** (may be called **Google Auth Platform**):
-   - User type **External**, app name `Fantasy Report`, your email for the contact fields.
-   - Under **Audience**, add your Gmail as a **test user**.
-   - Click **Publish app** so the status says **In production**. While it says "Testing",
-     Google makes you sign in again every 7 days. No Google review is needed; the app only
-     asks for access to files it creates.
-5. Under **APIs & Services → Credentials → Create credentials → OAuth client ID**:
-   - Application type **Desktop app**.
-   - **Download JSON**, rename it to `credentials.json`, and put it in the project folder.
-
-## 3. ESPN: add your league details and login cookies
+## 2. ESPN: add your league details and login cookies
 
 A private league needs two cookies from your ESPN login.
 
@@ -49,8 +31,7 @@ A private league needs two cookies from your ESPN login.
    ```json
    {
      "league_id": 0,
-     "my_team_name": "YOUR_TEAM_NAME",
-     "sheet_title": "My League Fantasy Report",
+     "title": "My League Fantasy Report",
      "espn_s2": "PASTE_espn_s2_HERE",
      "swid": "{PASTE-SWID-HERE}",
      "publish_site": false
@@ -61,16 +42,17 @@ A private league needs two cookies from your ESPN login.
    | Key | What to put |
    |---|---|
    | `league_id` | The number after `leagueId=` in your league's URL |
-   | `my_team_name` | Optional. Your team's name exactly as ESPN shows it (its tab goes first in the Google Sheet; the website highlights whoever is logged in) |
-   | `sheet_title` | Optional. Name for the Google Sheet (also the website's title) |
+   | `title` | Optional. The website's title (an older `sheet_title` key still works) |
    | `espn_s2`, `swid` | The two cookie values |
-   | `publish_site` | `true` to publish the website on manual runs too; leave `false` until step 5 |
+   | `publish_site` | `true` to publish the website on manual runs too; leave `false` until step 4 |
 
 > [!WARNING]
 > Keep `config.json` private. Anyone with these cookies can use your ESPN account.
 > It is git-ignored and never committed.
 
-## 4. Local setup and Google login
+## 3. Local setup (optional)
+
+Only needed to run or change the update on a computer; the scheduled runs don't need it.
 
 ```bash
 scripts/setup.sh
@@ -79,37 +61,30 @@ scripts/setup.sh
 This:
 1. Creates a private `.venv/` and installs the Python packages into it (nothing system-wide).
 2. Turns on the pre-commit hook that blocks secrets from being committed.
-3. Opens your browser to sign in to Google. Pick your account and click **Allow**.
-   If you see "Google hasn't verified this app", click **Advanced → Go to Fantasy Report**.
-4. Runs once and prints the link to your new Google Sheet. The Google login is saved in
-   `data/token.json` and the sheet's ID in `data/sheet_id.txt`; the next step copies both to GitHub.
+3. Runs once without publishing, to check `config.json`: the website is built in `data/site/`.
 
-## 5. Schedule the updates on GitHub Actions
+## 4. Schedule the updates on GitHub Actions
 
 The **Update league data** workflow (`.github/workflows/update.yml`) runs the update on GitHub's
-servers at 7:00 AM and 3:00 PM New York time: it fetches ESPN, updates the Google Sheet, commits
-`web/league.json` to `main` and deploys the website. It reads its settings from repository secrets
+servers at 7:00 AM and 3:00 PM New York time: it fetches ESPN, commits `web/league.json` to `main`
+and deploys the website. It reads its settings from repository secrets
 instead of `config.json`.
 
 1. **Website:** open the repository's **Settings → Pages**. Under **Build and deployment → Source**,
    choose **GitHub Actions**.
 2. **Secrets:** open **Settings → Secrets and variables → Actions** and add these
-   **repository secrets** (the values are in `config.json` and `data/`):
+   **repository secrets** (the values are in `config.json`):
 
    | Secret | Needed? | Value |
    |---|---|---|
    | `LEAGUE_ID` | **Yes** | `league_id` |
    | `ESPN_S2` | **Yes** (private league) | `espn_s2` |
    | `SWID` | **Yes** (private league) | `swid` (with the braces) |
-   | `GOOGLE_TOKEN_JSON` | For the Google Sheet | the whole contents of `data/token.json` (`pbcopy < data/token.json` copies it on a Mac) |
-   | `GOOGLE_SHEET_ID` | For the Google Sheet | the contents of `data/sheet_id.txt` |
-   | `MY_TEAM_NAME` | No | puts that team's tab first in the sheet |
-   | `SHEET_TITLE` | No | the sheet's and site's title (default "The Boys Fantasy Report") |
+   | `SITE_TITLE` | No | the website's title (default "The Boys Fantasy Report"; an older `SHEET_TITLE` secret still works) |
 
-   The season isn't needed: each run asks ESPN which season is current. Without the two Google
-   secrets the workflow updates only the website. Until `LEAGUE_ID` is set, scheduled runs skip quietly.
+   The season isn't needed: each run asks ESPN which season is current. Until `LEAGUE_ID` is set, scheduled runs skip quietly.
 3. **Check it:** open the **Actions** tab, pick **Update league data**, and click **Run workflow**.
-   It should finish green, and the log should end with `Updated Google Sheet: https://docs.google.com/...`.
+   It should finish green, and the log should end with `Website updated` (or `unchanged`).
    After a minute or two the site is at `https://<your-github-name>.github.io/FantasyReport/`.
 
 > [!NOTE]
@@ -118,19 +93,17 @@ instead of `config.json`.
 > It never includes `config.json`, cookies or IDs, and asks search engines not to list it.
 
 Good to know:
-- A failed run emails you (GitHub's default for scheduled workflows). Warnings, such as "the sheet was
-  edited and backed up", show on the run's summary page.
+- A failed run emails you (GitHub's default for scheduled workflows). Warnings, such as "couldn't read
+  the NBA schedule", show on the run's summary page.
 - GitHub often starts scheduled runs late (sometimes hours) or skips them, so each update has five
-  hourly tries and the first one to start does the work. With step 6's `GITHUB_TOKEN`, the Worker
+  hourly tries and the first one to start does the work. With step 5's `GITHUB_TOKEN`, the Worker
   starts it on time instead and the tries just stop. GitHub pauses scheduled workflows after 60 days without
   any commits (e.g. the off-season); turn it back on in the Actions tab.
-- Edits people made to the sheet are backed up before each update; download them from the run's
-  **Artifacts** (kept 90 days).
 - Everything lives on `main`: the site's code in `web/` and the data in `web/league.json`, which each
   run commits as "Update league data (date)" when the numbers change. Run `git pull` before new work.
   Any push that changes `web/` redeploys the site.
 
-## 6. (Optional) Turn on login and team themes (Cloudflare Worker)
+## 5. (Optional) Turn on login and team themes (Cloudflare Worker)
 
 Every team already has its own color on the website. To let people **log in** (their team +
 the league password) and **pick their team's color theme**, run the small API in `worker/` on
@@ -184,20 +157,16 @@ Good to know:
 
 ## Everyday use
 
-The scheduled runs need nothing from you. For a run by hand (needs step 4 on that computer):
+The scheduled runs need nothing from you. For a run by hand (needs step 3 on that computer):
 
 | Task | Where / command |
 |---|---|
 | Update now | Actions tab → **Update league data** → **Run workflow** |
 | See what happened | Actions tab → the run's log |
-| Find the sheet link | The end of the run's log, or the `GOOGLE_SHEET_ID` secret |
 | Stop the scheduled updates | Actions tab → **Update league data** → **⋯ → Disable workflow** |
 | Update from this computer | `python3 fantasy_update.py` |
-| Local files only (`.xlsx` and `data/site/`), publish nothing | `python3 fantasy_update.py --excel` |
+| Build the website in `data/site/`, publish nothing | `python3 fantasy_update.py --no-site` |
 | Preview the website on this computer | `./scripts/preview.sh` ([PREVIEW.md](PREVIEW.md)) |
-
-Each update replaces the whole sheet. Don't keep notes in it. If someone does edit it, a copy
-is saved before it is replaced (in the run's Artifacts, or `data/backups/` for a local run).
 
 ## Troubleshooting
 
@@ -205,23 +174,18 @@ Every failure is in the run's log, and a failed scheduled run emails you.
 
 | The log says | Fix |
 |---|---|
-| `config.json not found and LEAGUE_ID not set` | Add the secrets (step 5). |
-| `GOOGLE_SHEET_ID secret is missing` | Add it from `data/sheet_id.txt` (step 5). |
-| `Google login missing or expired` | Run `python3 fantasy_update.py --login` on your computer, then copy the new `data/token.json` into `GOOGLE_TOKEN_JSON`. |
-| `ESPN refused the request` / `ESPNAccessDenied` | The ESPN cookies expired. Get fresh ones (step 3) and update the `ESPN_S2` / `SWID` secrets. |
+| `config.json not found and LEAGUE_ID not set` | Add the secrets (step 4). |
+| `ESPN refused the request` / `ESPNAccessDenied` | The ESPN cookies expired. Get fresh ones (step 2) and update the `ESPN_S2` / `SWID` secrets. |
 | `No matchups found` | Check `LEAGUE_ID` (the league may not have started its season yet). |
-| `team '…' not found` | Fix `MY_TEAM_NAME`; the log lists ESPN's team names. |
 | `ESPN data looks wrong` | Usually ESPN is mid-update. The next run normally works. |
-| `can no longer edit the Google Sheet` | Sharing changed. Make sure your account still owns or can edit it. |
-| `could not add the edit warning` (HTTP 403) | Enable the Google Sheets API (step 2). The data still updated. |
-| `A NEW Google Sheet link was created` | The old sheet was deleted or trashed. Put the new ID from the log into `GOOGLE_SHEET_ID` and share the new link with the league. |
+| `--login was removed` / `--excel was removed` | The Google Sheet is gone; use `--no-site` to build without publishing. |
 | `Website publish failed` | Re-run the workflow; check that **Settings → Actions → General → Workflow permissions** allows write access. |
 | Site shows the README or an old version | Settings → Pages → Source must be **GitHub Actions**; check the **Deploy website** run in the Actions tab. |
 
 ## Moving from the Mac schedule
 
 Older versions ran the update on a Mac with a launchd job (`scripts/install.sh`). Once the GitHub
-workflow runs green (step 5), remove the Mac's job so both don't update:
+workflow runs green (step 4), remove the Mac's job so both don't update:
 
 ```bash
 scripts/remove-mac-schedule.sh
@@ -229,3 +193,15 @@ scripts/remove-mac-schedule.sh
 
 The Full Disk Access entry for Python that the old setup needed can also be removed in
 **System Settings → Privacy & Security → Full Disk Access**.
+
+## Moving from the Google Sheet
+
+Older versions also replaced a shared Google Sheet on every run. That's gone: the website is the
+only place the league data is shown. The old Sheet is left as it was (no longer updated). To clean up:
+
+- Delete the `GOOGLE_TOKEN_JSON`, `GOOGLE_SHEET_ID` and `MY_TEAM_NAME` repository secrets
+  (**Settings → Secrets and variables → Actions**). `SHEET_TITLE` still works as the site's title.
+- On your computer, delete `credentials.json` and `data/token.json`, `data/sheet_id.txt`,
+  `data/sync_state.json`, `data/Fantasy_Report.xlsx` and `data/backups/` (all git-ignored).
+- Optionally, delete the Google Cloud project, or remove the app's access at
+  https://myaccount.google.com/permissions.

@@ -1,12 +1,12 @@
 # ---- Private: never commit these ----
-# Files you provide: ESPN cookies + league ID, and the Google OAuth client
+# The file you provide: ESPN cookies + league ID
 config.json
-credentials.json
-# Everything the app writes: Google login token, sheet ID, sync state,
-# the local Excel copy, backups, the log and the run lock
+# Everything the app writes: the built website, the deploy checkout, the run lock
 data/
 
-# Safety net: older versions wrote these to the project folder
+# Safety net: files from the Google Sheets version (the Google OAuth client, login token,
+# sheet ID, sync state, Excel copies and backups), which may still be in an old checkout
+credentials.json
 token.json
 sheet_id.txt
 sync_state.json

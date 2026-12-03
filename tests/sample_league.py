@@ -83,4 +83,4 @@ class SampleLeague:
                 wk.rows.append(MatchupRow(b, a, la, wa, ta, rb, sb))
             weeks.append(wk)
         rosters = {t: TeamRoster(t, [cls._player(rng, s, n_weeks) for s in cls.SLOTS]) for t in cls.TEAMS}
-        return LeagueData(teams=list(cls.TEAMS), weeks=weeks, rosters=rosters, my_team=cls.TEAMS[2])
+        return LeagueData(teams=list(cls.TEAMS), weeks=weeks, rosters=rosters)

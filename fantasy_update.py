@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """
-Fantasy Report: pull ESPN fantasy basketball league data and update a Google Sheet.
+Fantasy Report: pull ESPN fantasy basketball league data and publish it as a website.
 
-  python3 fantasy_update.py           # normal run (what the scheduled GitHub Actions run does)
-  python3 fantasy_update.py --login   # sign in to Google again (first time, or if the login expired)
-  python3 fantasy_update.py --excel   # local files only: .xlsx + website in data/site, publish nothing
-  python3 fantasy_update.py --site-only  # build and publish only the website (GitHub Pages)
-  python3 fantasy_update.py --no-site    # don't publish the website this run
+  python3 fantasy_update.py            # normal run (what the scheduled GitHub Actions run does)
+  python3 fantasy_update.py --no-site  # build the website in data/site, publish nothing
+  python3 fantasy_update.py --publish  # publish even if config.json doesn't have "publish_site": true
 
 The code lives in the nbafantasy/ package, one class per file (see nbafantasy/__init__.py for the map).
 See README.md for setup.

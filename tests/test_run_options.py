@@ -1,6 +1,7 @@
 import unittest
 
 from nbafantasy.app.run_options import RunOptions
+from nbafantasy.common.sync_error import SyncError
 from nbafantasy.config.config import Config
 
 
@@ -13,17 +14,19 @@ class RunOptionsTest(unittest.TestCase):
         off = Config(league_id=1)
         self.assertTrue(self.opts().publish_site(on))
         self.assertFalse(self.opts().publish_site(off))
-        self.assertTrue(self.opts("--site-only").publish_site(off))
-        self.assertFalse(self.opts("--excel").publish_site(on))
+        self.assertTrue(self.opts("--publish").publish_site(off))
         self.assertFalse(self.opts("--no-site").publish_site(on))
-        self.assertFalse(self.opts("--site-only", "--no-site").publish_site(on))
+        self.assertFalse(self.opts("--publish", "--no-site").publish_site(on))
 
-    def test_sheet_and_workbook(self):
-        self.assertTrue(self.opts().publish_sheet and self.opts().build_workbook)
-        self.assertFalse(self.opts("--excel").publish_sheet)
-        self.assertTrue(self.opts("--excel").build_workbook)
-        self.assertFalse(self.opts("--site-only").publish_sheet)
-        self.assertFalse(self.opts("--site-only").build_workbook)
+    def test_removed_google_flags_say_what_to_use(self):
+        for flag in ("--login", "--excel", "--site-only"):
+            with self.assertRaises(SyncError) as ctx:
+                self.opts(flag)
+            self.assertIn("removed", str(ctx.exception))
+
+    def test_unknown_flag_is_an_error(self):
+        with self.assertRaises(SyncError):
+            self.opts("--publsh")
 
 
 if __name__ == "__main__":

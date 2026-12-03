@@ -1,4 +1,4 @@
-# Copy to .dev.vars for `npm run dev` (git-ignored). Real values are Worker secrets in the Cloudflare dashboard (docs/SETUP.md step 6).
+# Copy to .dev.vars for `npm run dev` (git-ignored). Real values are Worker secrets in the Cloudflare dashboard (docs/SETUP.md step 5).
 LEAGUE_PASSWORD=change-me
 TOKEN_SECRET=any-long-random-text
 # For the local preview (docs/PREVIEW.md); scripts/preview.sh creates .dev.vars from these.

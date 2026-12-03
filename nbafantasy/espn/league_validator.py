@@ -7,17 +7,14 @@ class LeagueValidator:
 
     MAX_REPORTED = 5
 
-    def __init__(self, config):
-        self.config = config
-
     def validate(self, data):
         problems = self.problems(data)
         if problems:
-            raise SyncError("ESPN data looks wrong, Google Sheet left unchanged: "
+            raise SyncError("ESPN data looks wrong, nothing was published: "
                             + "; ".join(problems[:self.MAX_REPORTED]))
 
     def problems(self, data):
-        return self._teams(data) + self._weeks(data) + self._rosters(data) + self._my_team(data)
+        return self._teams(data) + self._weeks(data) + self._rosters(data)
 
     def _teams(self, data):
         n = len(data.teams)
@@ -44,10 +41,3 @@ class LeagueValidator:
     def _rosters(self, data):
         empty = [t for t in data.teams if not (data.rosters.get(t) and data.rosters[t].players)]
         return [f"no roster for {', '.join(empty)}"] if empty else []
-
-    def _my_team(self, data):
-        my = self.config.my_team_name
-        if my and my not in data.teams:
-            return [f"team '{my}' not found (ESPN names: {', '.join(data.teams)}); "
-                    f"check my_team_name in config.json"]
-        return []

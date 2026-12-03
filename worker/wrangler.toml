@@ -1,5 +1,5 @@
 # Cloudflare Worker for the league website: login, team themes, and starting the league update on
-# schedule. Setup: docs/SETUP.md step 6.
+# schedule. Setup: docs/SETUP.md step 5.
 name = "nbafantasy-api"
 main = "src/index.js"
 # Cloudflare account (not a secret). GitHub deploys with the CLOUDFLARE_API_TOKEN secret.

@@ -7,7 +7,7 @@ T = TypeVar("T")
 
 
 class RetryPolicy:
-    """Runs a call again after temporary errors (network, Google 429/5xx/rate limits)."""
+    """Runs a call again after temporary errors (network, server errors)."""
 
     PERMANENT_STATUS = (400, 401, 403, 404)
     PERMANENT_ERRORS = ("ESPNAccessDenied", "ESPNInvalidLeague")
@@ -18,8 +18,6 @@ class RetryPolicy:
     @classmethod
     def is_permanent(cls, e):
         status = getattr(getattr(e, "resp", None), "status", None)
-        if status == 403 and "ratelimitexceeded" in str(e).lower():
-            return False  # Google reports rate limits as 403; those clear up on retry
         return status in cls.PERMANENT_STATUS or type(e).__name__ in cls.PERMANENT_ERRORS
 
     def run(self, what: str, fn: Callable[[], T]) -> T:

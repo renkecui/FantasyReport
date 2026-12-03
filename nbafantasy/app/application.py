@@ -22,11 +22,9 @@ class Application(metaclass=Singleton):
         self.log = Logger()
 
     def main(self, argv: Optional[List[str]] = None):
-        options = RunOptions.from_args(sys.argv[1:] if argv is None else argv)
         try:
-            moved = self.paths.prepare()
-            if moved:
-                self.log.info(f"Moved {', '.join(moved)} into data/.")
+            options = RunOptions.from_args(sys.argv[1:] if argv is None else argv)
+            self.paths.prepare()
             with RunLock(self.paths.lock):
                 SyncPipeline(self.paths, options).run()
         except SyncError as e:

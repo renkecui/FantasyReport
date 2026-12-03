@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import List
 
+from ..common.sync_error import SyncError
 from ..config.config import Config
 
 
@@ -8,32 +9,27 @@ from ..config.config import Config
 class RunOptions:
     """The command-line flags for one run.
 
-      --login      sign in to Google again first
-      --excel      local files only: save the .xlsx and build the site in data/site, publish nothing
-      --site-only  skip the .xlsx and Google; build the site and publish it to GitHub Pages
-      --no-site    don't publish the site (it is still built in data/site)
+      --publish    publish the website even if config.json doesn't have "publish_site": true
+      --no-site    don't publish the website (it is still built in data/site)
     """
-    login: bool = False
-    local_only: bool = False
-    site_only: bool = False
+    publish: bool = False
     no_site: bool = False
+
+    FLAGS = ("--publish", "--no-site")
+    # Flags of the Google Sheets version, with what to use now.
+    REMOVED = {"--login": "the Google Sheet is gone; nothing to sign in to",
+               "--excel": "use --no-site to build without publishing",
+               "--site-only": "a normal run now builds only the website; use --publish"}
 
     @classmethod
     def from_args(cls, args: List[str]):
-        a = set(args)
-        return cls(login="--login" in a, local_only="--excel" in a,
-                   site_only="--site-only" in a, no_site="--no-site" in a)
-
-    @property
-    def build_workbook(self):
-        return not self.site_only
-
-    @property
-    def publish_sheet(self):
-        return not (self.local_only or self.site_only)
+        for a in args:
+            if a in cls.REMOVED:
+                raise SyncError(f"{a} was removed: {cls.REMOVED[a]}.")
+            if a not in cls.FLAGS:
+                raise SyncError(f"Unknown option {a}. Options: {', '.join(cls.FLAGS)}.")
+        return cls(publish="--publish" in args, no_site="--no-site" in args)
 
     def publish_site(self, config: Config):
-        """Published when config.json has "publish_site": true, or with --site-only."""
-        if self.local_only or self.no_site:
-            return False
-        return config.publish_site or self.site_only
+        """Published when config.json has "publish_site": true (the GitHub run sets it), or with --publish."""
+        return not self.no_site and (config.publish_site or self.publish)

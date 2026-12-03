@@ -11,9 +11,7 @@ flowchart LR
     A["update.yml<br/>7 AM + 3 PM ET"] --> B["EspnClient<br/>fetch league"]
     B --> C{"LeagueValidator<br/>complete?"}
     C -- no --> X["Stop<br/>nothing changes"]
-    C -- yes --> D["WorkbookBuilder<br/>.xlsx"]
     C -- yes --> E["LeagueJson<br/>league.json"]
-    D --> F["GoogleSheetPublisher<br/>Google Sheet"]
     E --> G["SitePublisher + pages.yml<br/>GitHub Pages"]
 ```
 
@@ -32,13 +30,11 @@ flowchart LR
 1. **Start.** The **Update league data** workflow (`.github/workflows/update.yml`) runs
    `fantasy_update.py` on GitHub's servers at 7:00 AM and 3:00 PM New York time. Cron is in UTC, so
    each time is scheduled at both daylight-saving hours and only the one that is 8 / 5 in New York
-   continues. It writes the `GOOGLE_TOKEN_JSON` / `GOOGLE_SHEET_ID` secrets to `data/`, and `Config`
-   reads the other secrets as environment variables because there is no `config.json`. You can also
+   continues. `Config` reads the secrets as environment variables because there is no `config.json`. You can also
    run it by hand on a computer; then, if `.venv/` exists, the script restarts itself with that Python.
    GitHub often starts scheduled runs late, so the cron has hourly tries and the first one after the
-   hour does the work; the Worker's `UpdateTrigger` also starts the workflow on time (see SETUP step 6).
-2. **Prepare.** `Paths.prepare()` creates `data/` and moves files that older versions left in
-   the project folder.
+   hour does the work; the Worker's `UpdateTrigger` also starts the workflow on time (see SETUP step 5).
+2. **Prepare.** `Paths.prepare()` creates `data/`.
 3. **Lock.** `RunLock` creates `data/.update.lock` holding the process ID, so two runs on one
    computer can't overlap (on GitHub, the workflow's `concurrency` group does the same).
 4. **Fetch.** `EspnClient` loads the league once, which includes every team's roster and the NBA
@@ -47,21 +43,11 @@ flowchart LR
    ESPN's schedule into the season's games and the fantasy weeks' dates. The weekly player stats and
    the schedules are extras: if ESPN doesn't send one, the run logs a warning and carries on without it.
 5. **Validate.** `LeagueValidator` refuses data that looks incomplete. If it fails, nothing is
-   written and the Google Sheet is left alone.
-6. **Build.** `WorkbookBuilder` writes the styled workbook to a temp file and renames it to
-   `data/Fantasy_Report.xlsx`.
-7. **Publish** (skipped with `--excel`). `GoogleSheetPublisher` checks the live sheet:
-   - edited since the last sync, or last changed by someone else → download a backup to `data/backups/`
-     first (if that fails, stop); on GitHub the workflow keeps it as a run artifact for 90 days
-   - deleted, trashed or no longer a Sheet → create a new one and warn you to re-share it
-   - no edit access → stop
-
-   Then it uploads the `.xlsx`, which Drive converts to the Google Sheet, adds the edit warning
-   to each tab, and records the sheet's `modifiedTime` in `data/sync_state.json`.
-8. **Build the website.** `LeagueJson` uses `LeagueStats` to compute the same ranks and totals
-   the sheet's formulas show; `SiteBuilder` copies `web/` and writes `league.json` into `data/site/`.
-9. **Publish the website** (when `publish_site` is `true` or with `--site-only`; never with
-   `--excel` or `--no-site`). `SitePublisher` keeps a detached checkout of `main` in
+   written or published.
+6. **Build the website.** `LeagueJson` uses `LeagueStats` to compute the ranks and totals;
+   `SiteBuilder` copies `web/` and writes `league.json` into `data/site/`.
+7. **Publish the website** (when `publish_site` is `true`, which the GitHub run sets, or with
+   `--publish`; never with `--no-site`). `SitePublisher` keeps a detached checkout of `main` in
    `data/site-deploy/` (so it never touches a working branch), copies the new `league.json` to
    `web/league.json`, commits only that file and pushes to `main`. Nothing is committed when only the
    timestamp changed; if someone else pushed meanwhile, it rebuilds on top and tries once more. The
@@ -69,10 +55,9 @@ flowchart LR
    (`update.yml` calls it directly, because a push made by a workflow doesn't start other workflows).
    GitHub Pages lets browsers keep files for 10 minutes, so each deploy renames `js/` to
    `js-<commit>/` and `style.css` to `style-<commit>.css` and points `index.html` at them; a visitor
-   never gets a new page with old scripts. Google and the website
-   are published independently: if one fails, the other still runs, and the run reports the failure.
-10. **Report.** Success or failure goes to the log (stdout). On GitHub, warnings and errors also show
-    on the run's summary page, and a failed run (exit 1) emails you.
+   never gets a new page with old scripts.
+8. **Report.** Success or failure goes to the log (stdout). On GitHub, warnings and errors also show
+   on the run's summary page, and a failed run (exit 1) emails you.
 
 ## Code layout
 
@@ -113,19 +98,6 @@ nbafantasy/
 │   ├── league_stats.py           LeagueStats: weekly ranks and season totals
 │   ├── weekly_row.py             WeeklyRow
 │   └── season_row.py             SeasonRow
-├── workbook/
-│   ├── workbook_builder.py       WorkbookBuilder: the whole .xlsx
-│   ├── theme.py                  Theme: fonts, colors, borders
-│   ├── sheet_writer.py           SheetWriter: base class for a tab
-│   ├── season_totals_sheet.py    SeasonTotalsSheet
-│   ├── weekly_stats_sheet.py     WeeklyStatsSheet
-│   └── team_roster_sheet.py      TeamRosterSheet
-├── google_sheets/
-│   ├── google_sheet_publisher.py GoogleSheetPublisher: .xlsx -> the shared Google Sheet
-│   ├── google_auth.py            GoogleAuth: the saved Google login
-│   ├── sync_state.py             SyncState: when the sheet was last written
-│   ├── sheet_check.py            SheetCheck: what the live sheet looks like before an update
-│   └── sheet_publish_result.py   SheetPublishResult
 └── website/
     ├── league_json.py            LeagueJson: what goes into league.json
     ├── site_builder.py           SiteBuilder: web/ + league.json -> data/site/
@@ -138,7 +110,7 @@ web/
 worker/                           Cloudflare Worker: login, team themes, on-time update starts (src/, test/, wrangler.toml)
 tests/                            one test file per class (test_league_stats.py, ...); sample_league.py
                                   holds SampleLeague, a made-up league for tests
-scripts/                          setup.sh (venv + Google login), preview.sh (site + Worker on localhost,
+scripts/                          setup.sh (venv + a first run), preview.sh (site + Worker on localhost,
                                   see PREVIEW.md), remove-mac-schedule.sh (old launchd job)
 .github/workflows/update.yml      the scheduled update: 7 AM / 3 PM New York time, then deploys the site
 .github/workflows/pages.yml       deploys web/ to GitHub Pages when it changes on main (versioned script paths)
@@ -209,7 +181,7 @@ The league password and token key are Worker secrets, never in the repo. `worker
 
 | Class | Holds |
 |---|---|
-| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `my_team`, `season_year`, `draft_order`, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
+| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `season_year`, `draft_order`, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
 | `Week` | `number`, `final` (finished or in progress), `rows` |
 | `MatchupRow` | One team's side of a matchup: opponent, category W/L/T, result (`W`/`L`/`T`/`Live`), the 9 category stats |
 | `TeamRoster` | A team's `players`, sortable into lineup order |
@@ -218,18 +190,6 @@ The league password and token key are Worker secrets, never in the repo. `worker
 
 The league uses 9-category head-to-head scoring: FG%, FT%, 3PM, REB, AST, STL, BLK, TO, PTS.
 For TO, fewer is better.
-
-## Sheet tabs
-
-| Tab | Class | Contents |
-|---|---|---|
-| Season Totals | `SeasonTotalsSheet` | Record, category W/L/T, season stats and league rank per category. All formulas over Weekly Stats. |
-| Weekly Stats | `WeeklyStatsSheet` | Every team's matchup each week, its 9 stats, and its rank that week. The week in progress shows `Live`. |
-| *Team name* (one per team) | `TeamRosterSheet` | Current roster with season averages. Your team first with a green tab; other tabs use the team's color. |
-
-Season FG% and FT% are the average of the weekly percentages. On roster tabs, FG% and FT% are
-formulas (made ÷ attempted). Tab names are cleaned to meet Google's rules: no `[]:*?/\`,
-at most 31 characters, and unique.
 
 ## Website
 
@@ -273,7 +233,7 @@ in progress, between including and excluding it. Switches are remembered in `loc
   colors; the legend highlights a team, a crosshair (mouse, touch or arrow keys) reads a week, and
   "Show as table" lists the numbers.
 
-`LeagueStats` mirrors the workbook formulas (and also builds `season_completed`, which leaves the
+`LeagueStats` computes the numbers (and also builds `season_completed`, which leaves the
 week in progress out of everything): weekly rank = 1 + teams strictly better that week
 (TO: fewer is better), overall = rank of the average category rank, season W/L/T counts finished
 weeks only, category record and counting stats sum every week, FG%/FT% average the weekly
@@ -283,37 +243,29 @@ percentages, and league rank uses the same tie rule ("1, 2, 2, 4").
 
 | Situation | What happens |
 |---|---|
-| ESPN data incomplete | Validation fails and nothing changes. Checks: at least 2 teams; 2 rows per matchup in each finished week (one bye allowed when the team count is odd); category scores add up to 9; every team has a roster; `my_team_name` exists. |
-| Someone edited the sheet | Detected by comparing `modifiedTime` with `data/sync_state.json`. A backup goes to `data/backups/` (last 20 kept) before replacing. If the backup fails, the run stops. |
-| Sheet deleted or trashed | A new sheet is created and a warning says to re-share it (on GitHub, also put the new ID into `GOOGLE_SHEET_ID`). |
-| Lost edit access | The run stops; nothing changes. |
-| Temporary errors | Up to 3 tries with growing waits for network errors, Google 429/5xx and rate-limit 403s. ESPN login errors and other 4xx errors fail immediately. |
-| Website publish fails | Logged; the Google Sheet update still happens (and the other way round). The run exits with an error. |
+| ESPN data incomplete | Validation fails and nothing changes. Checks: at least 2 teams; 2 rows per matchup in each finished week (one bye allowed when the team count is odd); category scores add up to 9; every team has a roster. |
+| Temporary errors | Up to 3 tries with growing waits for network and server errors. ESPN login errors and other 4xx errors fail immediately. |
+| Website publish fails | Logged, and the run exits with an error; the live site keeps the last good data. |
 | Website unchanged | No commit and no push. |
-| Crash mid-write | The token, sheet ID, state and `.xlsx` are written to a temp file and then renamed, so they're never left half-written. |
+| Crash mid-write | `league.json` is written to a temp file and then renamed, so it's never left half-written. |
 
 ## External services
 
 | Service | Used for | Access |
 |---|---|---|
 | ESPN Fantasy API (`espn-api` package) | League, matchups, box scores, rosters | `espn_s2` + `SWID` cookies |
-| Google Drive API v3 | Upload/convert the sheet, check it, export backups | OAuth, `drive.file` scope (only files this app created) |
-| Google Sheets API v4 | Edit-warning protection on each tab (optional) | Same OAuth login |
-| GitHub Actions | **Update league data**: the scheduled run at 7 AM / 3 PM New York time; **Deploy website**: publishes `web/` | Repository secrets (ESPN, Google), read as environment variables; the built-in token pushes `web/league.json` and deploys Pages |
+| GitHub Actions | **Update league data**: the scheduled run at 7 AM / 3 PM New York time; **Deploy website**: publishes `web/` | Repository secrets (ESPN), read as environment variables; the built-in token pushes `web/league.json` and deploys Pages |
 | GitHub Pages | Hosts the website | Public |
 
 ## Design decisions
 
-- **Replace the whole sheet each run** instead of editing cells. Every run produces a complete,
-  consistent sheet, and the formulas and styling come from one place (`workbook/`). The cost is
-  that manual edits are overwritten, which is why edits are backed up and tabs carry a warning.
-- **Formulas instead of computed numbers** in Season Totals and the rank columns, so the sheet
-  shows how each number is derived and recalculates if a value is corrected.
+- **The website is the only output.** Earlier versions also replaced a shared Google Sheet on every
+  run; it was removed so there is one place to read the league, no Google login to keep alive, and
+  less code. The old Sheet was left as it was.
 - **The website is static and built by the same run**, so it reuses the validated data, needs no
   server, and the ESPN cookies stay in GitHub's encrypted secrets. Later ideas are in [TODO.md](TODO.md).
 - **Everything on `main`.** The site's code and its data (`web/league.json`) live on one branch;
   a data commit is added only when the numbers change. New work happens on working branches merged
   into `main`. GitHub Actions deploys `web/`, so no separate site branch is needed.
-- **`drive.file` scope only**: the app can't see anything else in your Drive.
-- **Files you provide vs. files the app writes**: `config.json` and `credentials.json` sit in the
-  project folder; everything generated lives in `data/`. Both are git-ignored.
+- **Files you provide vs. files the app writes**: `config.json` sits in the project folder;
+  everything generated lives in `data/`. Both are git-ignored.

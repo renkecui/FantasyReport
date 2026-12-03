@@ -4,7 +4,7 @@
  * GitHub's own schedule often starts runs hours late or skips them, while Cloudflare's cron
  * triggers run on time. The crons in wrangler.toml fire an hour apart around each update (cron is in
  * UTC, and New York is UTC-4 in summer and UTC-5 in winter); only the one in the right New York hour
- * starts the workflow. Needs the GITHUB_TOKEN secret (docs/SETUP.md step 6); without it, nothing happens.
+ * starts the workflow. Needs the GITHUB_TOKEN secret (docs/SETUP.md step 5); without it, nothing happens.
  */
 export class UpdateTrigger {
   static HOURS = [7, 15];          // New York time
@@ -31,7 +31,7 @@ export class UpdateTrigger {
   async run(date = new Date()) {
     if (!UpdateTrigger.isDue(date)) return "not due";
     if (!this.token || !this.repo) {
-      console.warn("GITHUB_TOKEN or GITHUB_REPO isn't set, so the league update wasn't started (docs/SETUP.md step 6).");
+      console.warn("GITHUB_TOKEN or GITHUB_REPO isn't set, so the league update wasn't started (docs/SETUP.md step 5).");
       return "no token";
     }
     const url = `https://api.github.com/repos/${this.repo}/actions/workflows/${UpdateTrigger.WORKFLOW}/dispatches`;

@@ -43,8 +43,8 @@ class EspnClient:
         except Exception as e:
             if type(e).__name__ == "ESPNAccessDenied" or "HTTP 401" in str(e):
                 raise SyncError(f"ESPN refused the request ({e}). Your ESPN cookies probably expired; "
-                                f"get fresh ones (docs/SETUP.md step 3) and update the ESPN_S2 / SWID secrets (or config.json).")
-            raise SyncError(f"Could not get ESPN data ({e}). Google Sheet left unchanged.")
+                                f"get fresh ones (docs/SETUP.md step 2) and update the ESPN_S2 / SWID secrets (or config.json).")
+            raise SyncError(f"Could not get ESPN data ({e}). Nothing was published.")
 
     # ---------------------------------------------------------------- internals
     def season_year(self) -> int:
@@ -81,7 +81,7 @@ class EspnClient:
         player_weeks = self._player_weeks(league, current)
         rosters = {names[t.team_id]: self._roster(names[t.team_id], t, player_weeks) for t in league.teams}
         order = [names[t.team_id] for t in sorted(league.teams, key=lambda t: t.team_id)]
-        return LeagueData(teams=order, weeks=weeks, rosters=rosters, my_team=self.config.my_team_name,
+        return LeagueData(teams=order, weeks=weeks, rosters=rosters,
                           season_year=self.year, draft_order=self.draft_order(league, names),
                           nba_schedule=self._nba_schedule(league), **self._nba_season(league))
 

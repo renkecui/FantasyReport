@@ -1,4 +1,4 @@
-"""Weekly ranks and season totals, computed the same way as the sheet's formulas."""
+"""Weekly ranks and season totals, for league.json."""
 from .league_stats import LeagueStats
 from .ranking import Ranking
 from .season_row import SeasonRow

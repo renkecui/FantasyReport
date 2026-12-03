@@ -1,6 +1,6 @@
 # TODO
 
-Open ideas. Done so far: the website, team color themes, login (team name + league password), the Charts tab (standings and weekly stat trends in team colors), the Schedule tab (NBA games per fantasy week), today's game next to each player on the Teams page, and updates twice a day (7 AM and 3 PM).
+Open ideas. Done so far: the website, team color themes, login (team name + league password), the Charts tab (standings and weekly stat trends in team colors), the Schedule tab (NBA games per fantasy week), today's game next to each player on the Teams page, updates twice a day (7 AM and 3 PM), and removing the Google Sheet (the website is the only output).
 
 ## General Manager
 
@@ -35,22 +35,3 @@ the Weekly page and updated on every run.
 - Games left this week come from the NBA schedule already in `league.json` (as the Teams page's
   "Starter games" tile does).
 - Before the week starts it's based on averages only; on the last day it's close to 0% or 100%.
-
-## Remove Google Sheets
-
-The website becomes the only place the league data is shown. Deprecate, then remove, the Google
-Sheet and everything that exists only to build or publish it.
-
-- **Deprecate first:** stop publishing to the Sheet in the scheduled run and say so in the README,
-  so the league knows to use the website. Leave the old Sheet as it is (don't delete it).
-- **Remove the code:** `nbafantasy/google_sheets/` (login, publisher, sheet checks, sync state) and
-  `nbafantasy/workbook/` (the `.xlsx` builder), and their calls in `fantasy_update.py` and
-  `nbafantasy/app/` (`sync_pipeline.py`, `run_options.py`: drop `--login` and `--excel`).
-- **Remove the setup:** the Google packages in `requirements.txt` (`google-api-python-client`,
-  `google-auth-oauthlib`, `openpyxl`), the Google login in `scripts/setup.sh`, the Google secrets in
-  `.github/workflows/update.yml` and on GitHub, `credentials.json`, and the Google steps in
-  `docs/SETUP.md`.
-- **Keep the safety checks** that also protect the website: validating ESPN data before publishing,
-  retries, and the failure email. Move anything shared out of the Google code first.
-- Update the README, `docs/ARCHITECTURE.md`, `.gitignore`, the pre-commit hook and the tests to
-  match.

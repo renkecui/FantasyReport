@@ -9,7 +9,7 @@ from ..models.matchup_row import MatchupRow
 
 
 class LeagueStats:
-    """Weekly ranks and season totals for a LeagueData, matching the workbook's formulas."""
+    """Weekly ranks and season totals for a LeagueData, as league.json shows them."""
 
     def __init__(self, data: LeagueData):
         self.data = data
@@ -43,11 +43,11 @@ class LeagueStats:
 
     # ---------------------------------------------------------------- season
     def _season(self, final_only=False):
-        """Season Totals tab: W/L/T = COUNTIFS(result), so Live weeks don't count toward the
-        record; Cat W/L/T and counting stats = SUMIFS over every week (including the live one);
-        FG%/FT% = AVERAGEIFS of the weekly %; league rank = RANK (TO ascending).
+        """Season totals: W/L/T count finished weeks only, so Live weeks don't count toward the
+        record; Cat W/L/T and counting stats sum every week (including the live one);
+        FG%/FT% average the weekly %; league rank is competition-style (TO ascending).
         With final_only, the week in progress is left out of everything."""
-        teams = self.data.teams_mine_first()
+        teams = list(self.data.teams)
         by_team: Dict[str, List[MatchupRow]] = {t: [] for t in teams}
         for w in self.weekly:
             if final_only and not w.final:

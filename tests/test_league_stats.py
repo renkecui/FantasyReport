@@ -33,7 +33,7 @@ class LeagueStatsTest(unittest.TestCase):
             self.row("A", "D", "Live", 2, 7, 0, PTS=400, FG=0.40),
             self.row("D", "A", "Live", 7, 2, 0, PTS=700, FG=0.48),
         ])
-        self.data = LeagueData(teams=["A", "B", "C", "D"], weeks=[w1, w2], rosters={}, my_team="C")
+        self.data = LeagueData(teams=["A", "B", "C", "D"], weeks=[w1, w2], rosters={})
         self.s = LeagueStats(self.data)
 
     def weekly(self, week, team):
@@ -112,8 +112,8 @@ class LeagueStatsTest(unittest.TestCase):
         self.assertEqual(a.per_week_ranks["PTS"], 4)
         self.assertAlmostEqual(a.per_week_avg_rank, sum(a.per_week_ranks.values()) / 9)
 
-    def test_season_order_puts_my_team_first(self):
-        self.assertEqual([r.team for r in self.s.season], ["C", "A", "B", "D"])
+    def test_season_order_is_espn_order(self):
+        self.assertEqual([r.team for r in self.s.season], ["A", "B", "C", "D"])
 
     def test_empty_week_and_team_without_rows(self):
         data = LeagueData(teams=["A", "B", "E"], weeks=[Week(1, False, [])], rosters={})

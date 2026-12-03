@@ -57,7 +57,7 @@ New York time on game nights, about 14 updates a day. It needs a second cron sch
 ## Things to watch
 
 - **The GitHub token the Worker uses expires** (`GITHUB_TOKEN` secret in Cloudflare, docs/SETUP.md
-  step 6). When it does, on-time updates stop and only GitHub's unreliable schedule is left. Check
+  step 5). When it does, on-time updates stop and only GitHub's unreliable schedule is left. Check
   its date in GitHub under Settings → Developer settings → Fine-grained tokens.
 - **GitHub turns off scheduled workflows in a public repository after 60 days without activity.** The
   data commits should count as activity, and updates started by the Worker aren't affected.
