@@ -40,6 +40,7 @@ scripts/setup.sh                     # packages + Google login; needs credential
 Then add the settings as GitHub repository secrets so the scheduled workflow can run.
 Full walkthrough (Google Cloud, ESPN cookies, GitHub secrets, Worker): **[docs/SETUP.md](docs/SETUP.md)**.
 Trying website changes on your Mac: **[docs/PREVIEW.md](docs/PREVIEW.md)**.
+Free-tier limits and how often updates can run: **[docs/LIMITS.md](docs/LIMITS.md)**.
 
 ## Usage
 
@@ -65,7 +66,7 @@ tests/              Python unit tests and a made-up sample league
 scripts/            setup.sh (local setup + Google login), preview.sh (local website preview),
                     remove-mac-schedule.sh (old Mac schedule)
 .github/workflows/  update.yml (7 AM / 3 PM update), pages.yml (deploys the website), worker.yml (deploys the Worker)
-docs/               SETUP, PREVIEW, ARCHITECTURE, TODO
+docs/               SETUP, PREVIEW, ARCHITECTURE, LIMITS, TODO
 ```
 
 `config.json`, `credentials.json` and `data/` are private and git-ignored.
