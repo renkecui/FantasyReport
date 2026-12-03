@@ -157,6 +157,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/api-client.js` | `ApiClient` (singleton) | Calls the Worker; its address is the `nbafantasy-api` meta tag in `index.html` |
 | `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage` |
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
+| `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games the current starters played this week / that plus their games left |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches |
 | `components/sortable-table.js` | `SortableTable` | A table whose columns sort on click; remembers each table's sort |

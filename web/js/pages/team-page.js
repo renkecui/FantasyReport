@@ -2,6 +2,7 @@ import { SortableTable } from "../components/sortable-table.js";
 import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
 import { Session } from "../state/session.js";
+import { StarterGames } from "../state/starter-games.js";
 import { Dom } from "../util/dom.js";
 import { Format } from "../util/format.js";
 import { RankColor } from "../util/rank-color.js";
@@ -41,7 +42,19 @@ export class TeamPage extends Page {
       tile("Standing", `${this.league.place(r)} of ${this.n}`),
       tile("Category record", Format.score(r)),
       tile("Avg league rank", Format.two(r.avg_rank)),
-      tile("Injured / out", String(this.players.filter(p => p.status).length)));
+      tile("Injured / out", String(this.players.filter(p => p.status).length)),
+      this.starterGamesTile(tile));
+  }
+
+  /** Games played / expected this week by the players in a starting slot now (not Bench or IR). */
+  starterGamesTile(tile) {
+    const sg = new StarterGames(this.league);
+    const c = sg.count(this.name);
+    if (!c) return null;
+    const t = tile("Starter games", `${c.played} / ${c.total}`);
+    t.title = `Week ${sg.week.number}: games the current starters (not Bench or IR) played / that total plus `
+      + `their ${c.left} games still scheduled. A game a starter sat out doesn't count. Moving players changes the count.`;
+    return t;
   }
 
   rankChips() {
