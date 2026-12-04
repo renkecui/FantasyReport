@@ -1,5 +1,6 @@
-# Deploys the website (the web/ folder on main) to GitHub Pages.
-# Runs when web/ changes on main, including the daily web/league.json update, or by hand.
+# Deploys the website to GitHub Pages: the web/ folder on main, plus league.json from the "data"
+# branch (written by update.yml). Runs when web/ changes on main, after an update that changed the
+# data, or by hand.
 # Repository Settings -> Pages -> Source must be "GitHub Actions".
 name: Deploy website
 
@@ -8,7 +9,7 @@ on:
     branches: [main]
     paths: ["web/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
-  workflow_call:  # used by update.yml after it commits new data
+  workflow_call:  # used by update.yml after it publishes new data
 
 permissions:
   contents: read
@@ -28,7 +29,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main  # the latest main, including a data commit made earlier in the same run
+          ref: main
+      - name: Add league.json from the data branch
+        run: |
+          if git fetch --quiet origin data; then
+            git show FETCH_HEAD:league.json > web/league.json
+          elif [ ! -f web/league.json ]; then
+            echo "::error::No data branch yet: run the \"Update league data\" workflow first."; exit 1
+          fi
+          python3 -c 'import json, sys; d = json.load(open("web/league.json")); sys.exit(0 if d.get("teams") else "league.json has no teams")'
       # Pages lets browsers keep files for 10 minutes, so a visitor could get the new page with the old
       # scripts (e.g. a new tab whose route the old router doesn't know). Give the scripts and the
       # stylesheet a new address on every deploy; their relative imports move with them.

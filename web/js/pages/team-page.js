@@ -46,14 +46,17 @@ export class TeamPage extends Page {
       this.starterGamesTile(tile));
   }
 
-  /** Games played / expected this week by the players in a starting slot now (not Bench or IR). */
+  /** Games played in a starting slot this week / that plus the current starters' games left. */
   starterGamesTile(tile) {
     const sg = new StarterGames(this.league);
     const c = sg.count(this.name);
     if (!c) return null;
     const t = tile("Starter games", `${c.played} / ${c.total}`);
-    t.title = `Week ${sg.week.number}: games the current starters (not Bench or IR) played / that total plus `
-      + `their ${c.left} games still scheduled. A game a starter sat out doesn't count. Moving players changes the count.`;
+    t.title = c.byDay
+      ? `Week ${sg.week.number}: ${c.played} games played in a starting slot (their stats counted, including players `
+        + `dropped since; games on the Bench or IR don't count) / that plus the current starters' ${c.left} games still scheduled.`
+      : `Week ${sg.week.number}: games the current starters (not Bench or IR) played / that total plus `
+        + `their ${c.left} games still scheduled. A game a starter sat out doesn't count.`;
     return t;
   }
 

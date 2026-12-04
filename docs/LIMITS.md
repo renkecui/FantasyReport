@@ -13,27 +13,38 @@ never charges.
 
 | Where | Schedule | What it does |
 |---|---|---|
-| Cloudflare Worker cron (`worker/wrangler.toml`) | `5 11,12,19,20 * * *`: 4 times a day | Only the one in the 7 AM or 3 PM New York hour acts (`worker/src/update-trigger.js`): it starts the GitHub update. So **2 updates a day**. |
-| GitHub schedule (`.github/workflows/update.yml`) | 10 tries a day, 5 around each update | Backup for the Worker. Each try checks whether the update already ran and stops after a few seconds. GitHub skips many of them. |
-| Each update | about 45 seconds | Reads ESPN, commits `web/league.json`, deploys the website (`pages.yml`). |
+| Cloudflare Worker cron (`worker/wrangler.toml`) | `*/10 0-6,12-23 * * *`: every 10 minutes through 19 UTC hours, 114 times a day | Only the runs from 8:00 AM to 1:30 AM New York time act (`worker/src/update-trigger.js`): each starts the GitHub update. So **106 updates a day**. |
+| GitHub schedule (`.github/workflows/update.yml`) | `47 13,18,23 * * *`: 3 tries a day | Backup for the Worker. A try that finds an update in the last hour stops after a few seconds. |
+| Each update | about 45 seconds | Reads ESPN, puts `league.json` on the `data` branch if it changed. |
+| Website deploy (`pages.yml`) | only after an update that changed the data | Deploys `web/` from `main` plus the data branch's `league.json`. |
 
-Week of Nov 26 – Dec 3, 2026: 15 updates started by the Worker (all succeeded) and 14 of GitHub's
-own scheduled tries. GitHub silently skipped most of the other ~56 tries it was due to make, which
-is why the Worker starts the updates.
+Until Dec 3, 2026 the updates ran twice a day (7 AM and 3 PM). Moving to every 10 minutes came with
+three savings, so the extra runs cost far less than 50 times as much:
+
+- **Fewer ESPN requests per update.** The update reads the last published `league.json` back and,
+  after the day's first update, takes finished weeks, the draft order and the season from it. Only
+  the week in progress is read from ESPN: about 6 requests instead of 20 (week 7) to 45 (late
+  season). The Teams page's "Starter games" adds one request per finished day of the week, read
+  once a day (up to 6, in the day's first update) and once more when a new day finishes. The day's first update still reads everything, so ESPN's stat corrections come through.
+- **Deploy only on change.** Between games nothing changes, so most updates end without a deploy.
+- **No data commits on `main`.** `league.json` lives on the `data` branch in a single commit that
+  each change replaces, so the repository doesn't grow (51 data commits had piled up on `main` by then).
 
 ## Limits and use
 
-| Service | Free limit | Use (Dec 2026) |
+| Service | Free limit | Use with updates every 10 minutes |
 |---|---|---|
 | Cloudflare cron triggers | 5 cron schedules per account (a limit on schedules, not on how often each fires) | 1 |
-| Worker requests | 100,000 a day | A few dozen: page loads, logins, 4 cron runs |
+| Worker requests | 100,000 a day | About 114 cron runs plus page loads and logins: a few hundred |
 | Worker CPU time | 10 ms per request | Fine: each request only checks a login, a theme or the time |
 | Worker subrequests | 50 per request | 1 (league.json for logins, or GitHub for the cron) |
 | Workers KV | 100,000 reads, 1,000 writes, 1,000 deletes a day; 1 GB | About 2 writes per login (rate limit count, then reset) and 1 per theme change |
-| Workers Logs | 200,000 events a day, kept 3 days | Tiny. From Dec 1, 2026 these follow Cloudflare Observability pricing; a free account still can't be charged |
-| GitHub Actions | Free for public repositories, no stated cap on minutes; 20 jobs at once; 1,000 API requests an hour per repository | About 2 minutes a day |
+| Workers Logs | 200,000 events a day, kept 3 days | A few hundred. From Dec 1, 2026 these follow Cloudflare Observability pricing; a free account still can't be charged |
+| GitHub Actions | Free for public repositories, no stated cap on minutes; 20 jobs at once; 1,000 API requests an hour per repository | About 106 update jobs a day (under 2 hours of runner time) plus a deploy job for each update that changed the data; the backup tries make 1 API request each |
+| GitHub API for the Worker | 5,000 requests an hour for the fine-grained token | 6 an hour (one "Run workflow" per update) |
 | GitHub Pages | 1 GB site; 100 GB a month of downloads (soft); 10 builds an hour (doesn't apply to sites deployed by an Actions workflow, like this one); 10-minute deploy timeout | Site about 1 MB; `league.json` 216 KB (36 KB compressed in transfer) |
-| Repository size | About 1 GB recommended | 4.8 MB; each data commit adds a few KB |
+| Repository size | About 1 GB recommended | 4.8 MB; the data branch stays one commit, so updates add nothing |
+| ESPN fantasy API | Unofficial, no published limit | About 600–650 requests a day (the day's first update 20–50, then about 6 each, plus 1 when a day finishes) |
 
 The Cloudflare figures are estimates from the code: Claude's Cloudflare access couldn't read the
 Worker's usage. The real numbers are in the Cloudflare dashboard under Workers & Pages →
@@ -42,25 +53,23 @@ Worker's usage. The real numbers are in the Cloudflare dashboard under Workers &
 ## How often updates could run
 
 - **Cloudflare isn't the limit.** An update started every minute would use under 2% of the daily
-  requests, and 4 of the 5 cron schedules are spare (e.g. a separate one for game nights).
-- **GitHub isn't the limit either.** An update takes about a minute and a deploy about 30 seconds,
-  so every 5–10 minutes is the most that makes sense. Every 15 minutes would grow the repository by
-  roughly 300 MB a year, still under 1 GB.
-- **ESPN is the real limit.** Its fantasy API is unofficial, has no published limit, and each update
-  makes several requests. If ESPN starts refusing them, every update fails. Stay at **every 30
-  minutes at most**, and only while games are on.
-
-A setup that stays free: keep 7 AM and 3 PM, and add an update every 30 minutes from 7 PM to 1 AM
-New York time on game nights, about 14 updates a day. It needs a second cron schedule in
-`wrangler.toml` and a change to `UpdateTrigger`, which only acts at 7 and 15 today.
+  requests, and 4 of the 5 cron schedules are spare.
+- **GitHub isn't the limit either.** An update takes under a minute, so every 5 minutes would still
+  fit, but runs could start to queue behind each other on slow ESPN days.
+- **ESPN is the real limit.** Its fantasy API is unofficial and has no published limit. If ESPN
+  starts refusing requests, every update fails (a failed run emails you). Every 10 minutes keeps the
+  daily requests at about 600, against 2,100–4,800 if each update read the whole season. Going to
+  every 5 minutes would double that.
 
 ## Things to watch
 
 - **The GitHub token the Worker uses expires** (`GITHUB_TOKEN` secret in Cloudflare, docs/SETUP.md
   step 5). When it does, on-time updates stop and only GitHub's unreliable schedule is left. Check
   its date in GitHub under Settings → Developer settings → Fine-grained tokens.
-- **GitHub turns off scheduled workflows in a public repository after 60 days without activity.** The
-  data commits should count as activity, and updates started by the Worker aren't affected.
+- **GitHub turns off scheduled workflows in a public repository after 60 days without activity.** Only
+  the backup tries depend on it; updates started by the Worker aren't affected.
+- **Failed runs email you.** With 106 updates a day, an ESPN outage or expired cookies can send many
+  emails in a row; fix the cause (docs/SETUP.md) or disable the workflow for a while.
 
 ## Sources
 

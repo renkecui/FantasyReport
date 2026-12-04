@@ -3,9 +3,9 @@
 Daily reports for an ESPN fantasy basketball league (9-category head-to-head), as a members-only
 website.
 
-Twice a day, at 7:00 AM and 3:00 PM New York time, a scheduled GitHub Actions workflow pulls
-matchups, category stats, rosters and the NBA schedule from ESPN, checks them, and publishes them
-to a website on GitHub Pages. It runs on GitHub's servers, so no computer needs to be on.
+Every 10 minutes from 8:00 AM to 1:30 AM New York time, a GitHub Actions workflow pulls matchups,
+category stats, rosters and the NBA schedule from ESPN, checks them, and publishes them to a website
+on GitHub Pages. It runs on GitHub's servers, so no computer needs to be on.
 
 | Page | Shows |
 |---|---|
@@ -61,7 +61,7 @@ worker/             Cloudflare Worker: login, session tokens, team themes (Worke
 tests/              Python unit tests and a made-up sample league
 scripts/            setup.sh (local setup + a first run), preview.sh (local website preview),
                     remove-mac-schedule.sh (old Mac schedule)
-.github/workflows/  update.yml (7 AM / 3 PM update), pages.yml (deploys the website), worker.yml (deploys the Worker)
+.github/workflows/  update.yml (the update, every 10 min), pages.yml (deploys the website), worker.yml (deploys the Worker)
 docs/               SETUP, PREVIEW, ARCHITECTURE, LIMITS, TODO
 ```
 

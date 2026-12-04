@@ -27,6 +27,20 @@ for port in $SITE_PORT $API_PORT; do
   fi
 done
 
+# The league data lives on GitHub's "data" branch (each update replaces it); get the latest copy.
+if git fetch --quiet origin data 2>/dev/null && git show FETCH_HEAD:league.json > web/league.json.new 2>/dev/null; then
+  mv web/league.json.new web/league.json
+  echo "Loaded the latest league data."
+else
+  rm -f web/league.json.new
+  if [ -f web/league.json ]; then
+    echo "Couldn't get the latest league data (offline?), so the preview shows the last copy."
+  else
+    echo "Couldn't get the league data from GitHub's data branch; the site needs web/league.json."
+    exit 1
+  fi
+fi
+
 if [ ! -d worker/node_modules ]; then
   echo "Installing the login server's packages (first time only)..."
   npm --prefix worker ci --silent

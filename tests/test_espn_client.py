@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
 from nbafantasy.common.sync_error import SyncError
@@ -79,15 +79,15 @@ class EspnClientPlayerWeeksTest(unittest.TestCase):
         def info(playerId):
             asked.append(playerId)
             return SimpleNamespace(playerId=7, stats={"1": self.game(PTS=12)})
-        weeks = EspnClient(Config(league_id=1))._player_weeks(self.league(info), current=1)
-        self.assertEqual(asked, [[7]])
+        client, league = EspnClient(Config(league_id=1)), self.league(info)
+        weeks = client._player_weeks(league, 1, client._player_cards(league, extra_ids=[9, 7]))
+        self.assertEqual(asked, [[7, 9]])  # a dropped starter's card comes in the same request
         self.assertEqual(weeks[7][1].totals["PTS"], 12)
 
     def test_espn_failing_gives_no_weeks_instead_of_failing_the_update(self):
         def info(playerId):
             raise RuntimeError("HTTP 500")
-        weeks = EspnClient(Config(league_id=1))._player_weeks(self.league(info), current=1)
-        self.assertEqual(weeks, {})
+        self.assertEqual(EspnClient(Config(league_id=1))._player_cards(self.league(info)), {})
 
 
 class EspnClientNbaScheduleTest(unittest.TestCase):
@@ -123,3 +123,139 @@ class EspnClientNbaScheduleTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EspnClientReuseTest(unittest.TestCase):
+    """Reusing the last published league: finished weeks, draft and season aren't asked again."""
+    from nbafantasy.models.categories import Categories as _C
+
+    class FakeLeague:
+        def __init__(self, current=3, names=("A", "B")):
+            self.teams = [SimpleNamespace(team_id=i + 1, team_name=n, roster=[]) for i, n in enumerate(names)]
+            self.currentMatchupPeriod = current
+            self.scoringPeriodId, self.pro_schedule, self.matchup_ids, self.settings = 1, {}, {}, None
+            self.asked = []
+
+        def scoreboard(self, mp):
+            self.asked.append(("scoreboard", mp))
+            return []
+
+        def box_scores(self, matchup_period):
+            self.asked.append(("box_scores", matchup_period))
+            stats = {c: {"value": 1} for c in EspnClientReuseTest._C.ALL}
+            return [SimpleNamespace(home_team=1, away_team=2, winner="HOME", home_stats=stats, away_stats=stats,
+                                    home_wins=5, home_losses=4, home_ties=0, away_wins=4, away_losses=5, away_ties=0)]
+
+        def _fetch_draft(self):
+            self.asked.append(("draft",))
+
+    def published(self, refreshed_on, final_weeks=(1, 2), teams=("A", "B")):
+        from nbafantasy.website.published_league import PublishedLeague
+        row = lambda t, o: {"team": t, "opponent": o, "cat_wins": 5, "cat_losses": 4, "cat_ties": 0, "result": "W",
+                            "stats": {c: 2 for c in self._C.ALL}}
+        weeks = [{"number": n, "final": True, "rows": [row("A", "B"), row("B", "A")]} for n in final_weeks]
+        return PublishedLeague({"schema_version": 2, "season_year": 2027, "refreshed_on": refreshed_on,
+                                "teams": [{"name": t} for t in teams], "draft_order": ["B", "A"], "weeks": weeks})
+
+    def run_with(self, previous, league):
+        drafts = []
+        client = EspnClient(Config(league_id=1), current_season=lambda: 2027, previous=previous, today="2026-12-03")
+        client._connect = lambda draft=True: (drafts.append(draft), league)[1]
+        return client._fetch(), drafts
+
+    def test_same_day_reuses_finished_weeks_and_skips_the_draft(self):
+        league = self.FakeLeague()
+        data, drafts = self.run_with(self.published("2026-12-03"), league)
+        self.assertEqual(league.asked, [("box_scores", 3)])  # only the week in progress, no scoreboard
+        self.assertEqual(drafts, [False])
+        self.assertEqual(data.draft_order, ["B", "A"])
+        self.assertEqual(data.weeks[0].rows[0].stats["PTS"], 2)  # from the published file
+        self.assertEqual(data.weeks[2].rows[0].result, "Live")
+        self.assertEqual(data.refreshed_on, "2026-12-03")
+
+    def test_the_first_update_of_a_new_day_reads_everything(self):
+        league = self.FakeLeague()
+        data, drafts = self.run_with(self.published("2026-12-02"), league)
+        self.assertEqual([a for a in league.asked if a[0] == "box_scores"], [("box_scores", 1), ("box_scores", 2), ("box_scores", 3)])
+        self.assertEqual(drafts, [True])
+        self.assertEqual(data.refreshed_on, "2026-12-03")
+
+    def test_a_week_that_just_finished_is_read_from_espn(self):
+        league = self.FakeLeague(current=3)
+        data, _ = self.run_with(self.published("2026-12-03", final_weeks=(1,)), league)
+        self.assertEqual([a for a in league.asked if a[0] == "box_scores"], [("box_scores", 2), ("box_scores", 3)])
+        self.assertTrue(data.weeks[1].final)
+
+    def test_a_renamed_team_reads_everything(self):
+        league = self.FakeLeague(names=("A", "C"))
+        data, _ = self.run_with(self.published("2026-12-03"), league)
+        self.assertIn(("draft",), league.asked)
+        self.assertEqual(len([a for a in league.asked if a[0] == "box_scores"]), 3)
+
+
+class StarterDaysTest(unittest.TestCase):
+    """Games the starters played on each finished day: only games in a starting slot, dropped players included."""
+    OPENING = date(2026, 10, 20)  # scoring period 1
+
+    class FakeLeague:
+        """Week 7 = scoring periods 42-48 (Mon Nov 30 - Sun Dec 6); today is period 45 (Thu Dec 3)."""
+        def __init__(self, lineups, today=45):
+            self.matchup_ids = {7: [str(p) for p in range(42, 49)]}
+            self.scoringPeriodId = today
+            self.lineups = lineups  # {period: {teamId: [(playerId, lineupSlotId)]}}
+            self.asked = []
+            self.espn_request = SimpleNamespace(league_get=self.league_get)
+            self.teams = [SimpleNamespace(team_id=1, team_name="A", roster=[SimpleNamespace(playerId=1)]),
+                          SimpleNamespace(team_id=2, team_name="B", roster=[SimpleNamespace(playerId=3)])]
+
+        def league_get(self, params, headers):
+            period = params["scoringPeriodId"]
+            self.asked.append(period)
+            side = lambda tid: {"teamId": tid, "rosterForCurrentScoringPeriod": {"entries": [
+                {"playerId": pid, "lineupSlotId": slot} for pid, slot in self.lineups.get(period, {}).get(tid, [])]}}
+            return {"schedule": [{"home": side(1), "away": side(2)}]}
+
+    @staticmethod
+    def card(*periods):
+        return {str(p): {"total": {"GP": 1, "MIN": 30}} for p in periods}
+
+    def test_counts_only_games_played_in_a_starting_slot_including_dropped_players(self):
+        PG, BENCH, IR = 0, 12, 13
+        league = self.FakeLeague({
+            42: {1: [(1, PG), (2, PG)], 2: [(3, PG)]},      # Mon: player 2 starts for A (dropped later)
+            43: {1: [(1, BENCH), (2, PG)], 2: [(3, IR)]},   # Tue: player 1 benched, 3 on IR
+            44: {1: [(1, PG)], 2: [(3, PG)]},               # Wed: player 2 is gone
+        })
+        cards = {1: self.card(42, 43, 44), 2: self.card(42, 43), 3: self.card(42, 43, 44)}
+        client = EspnClient(Config(league_id=1))
+        starters = client._starter_lineups(league, {1: "A", 2: "B"}, 7, [{"start": "2026-10-20T23:00Z", "period": 1}], None)
+        self.assertEqual(league.asked, [42, 43, 44])  # finished days only, not today (45)
+        self.assertEqual(starters["ids"], {1, 2, 3})
+        sg = client._starter_games(starters, cards, 7)
+        self.assertEqual(sg, {"week": 7, "days": {"2026-11-30": {"A": 2, "B": 1},
+                                                  "2026-12-01": {"A": 1, "B": 0},
+                                                  "2026-12-02": {"A": 1, "B": 1}}})
+        self.assertEqual(sum(d["A"] for d in sg["days"].values()), 4)  # dropped player's 2 games count; benched day doesn't
+
+    def test_counted_days_are_reused_and_only_new_ones_asked(self):
+        league = self.FakeLeague({44: {1: [(1, 0)], 2: []}})
+        prev = SimpleNamespace(starter_days=lambda week: {"2026-11-30": {"A": 2, "B": 1}, "2026-12-01": {"A": 1, "B": 0}} if week == 7 else {})
+        client = EspnClient(Config(league_id=1))
+        starters = client._starter_lineups(league, {1: "A", 2: "B"}, 7, [{"start": "2026-10-20T23:00Z", "period": 1}], prev)
+        self.assertEqual(league.asked, [44])
+        sg = client._starter_games(starters, {1: self.card(44)}, 7)
+        self.assertEqual(sg["days"], {"2026-11-30": {"A": 2, "B": 1}, "2026-12-01": {"A": 1, "B": 0}, "2026-12-02": {"A": 1, "B": 0}})
+
+    def test_missing_lineups_give_nothing_instead_of_zeros(self):
+        league = self.FakeLeague({})  # ESPN sends no roster entries
+        client = EspnClient(Config(league_id=1))
+        starters = client._starter_lineups(league, {1: "A", 2: "B"}, 7, [{"start": "2026-10-20T23:00Z", "period": 1}], None)
+        self.assertIsNone(starters)
+        self.assertEqual(client._starter_games(starters, {}, 7), {})
+
+    def test_monday_has_no_finished_days_yet(self):
+        league = self.FakeLeague({}, today=42)
+        client = EspnClient(Config(league_id=1))
+        starters = client._starter_lineups(league, {1: "A", 2: "B"}, 7, [{"start": "2026-10-20T23:00Z", "period": 1}], None)
+        self.assertEqual(league.asked, [])
+        self.assertEqual(client._starter_games(starters, {}, 7), {"week": 7, "days": {}})

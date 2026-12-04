@@ -3,6 +3,9 @@
 config.json
 # Everything the app writes: the built website, the deploy checkout, the run lock
 data/
+# The league data: published on the "data" branch; scripts/preview.sh puts a copy here
+web/league.json
+web/league.json.new
 
 # Safety net: files from the Google Sheets version (the Google OAuth client, login token,
 # sheet ID, sync state, Excel copies and backups), which may still be in an old checkout

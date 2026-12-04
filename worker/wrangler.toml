@@ -23,10 +23,11 @@ GITHUB_REPO = "renkecui/FantasyReport"
 binding = "KV"
 id = "3e2c7e9362e54dbb829b59b71031367d"
 
-# Start the league update at 7 AM and 3 PM New York time (src/update-trigger.js). Cron is in UTC and
-# New York is UTC-4 or UTC-5, so each time has two crons an hour apart; only the right one acts.
+# Start the league update every 10 minutes from 8 AM to 1:30 AM New York time (src/update-trigger.js).
+# Cron is in UTC and New York is UTC-5 in winter and UTC-4 in summer, so this covers the UTC hours of
+# both (12:00-06:59 UTC); runs outside the window in New York time do nothing.
 [triggers]
-crons = ["5 11,12,19,20 * * *"]
+crons = ["*/10 0-6,12-23 * * *"]
 
 # Keep the Worker's logs (Workers Logs, free plan included), so a failed update start shows in the
 # dashboard's Logs tab.

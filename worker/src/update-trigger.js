@@ -1,13 +1,16 @@
 /**
- * Starts the "Update league data" GitHub workflow at 7 AM and 3 PM New York time.
+ * Starts the "Update league data" GitHub workflow every 10 minutes from 8 AM to 1:30 AM New York
+ * time (the hours games and lineup changes happen).
  *
  * GitHub's own schedule often starts runs hours late or skips them, while Cloudflare's cron
- * triggers run on time. The crons in wrangler.toml fire an hour apart around each update (cron is in
- * UTC, and New York is UTC-4 in summer and UTC-5 in winter); only the one in the right New York hour
- * starts the workflow. Needs the GITHUB_TOKEN secret (docs/SETUP.md step 5); without it, nothing happens.
+ * triggers run on time. The cron in wrangler.toml fires every 10 minutes through the UTC hours that
+ * cover this window in both winter (UTC-5) and summer (UTC-4); only the runs inside the window in New
+ * York time start the workflow. Needs the GITHUB_TOKEN secret (docs/SETUP.md step 5); without it,
+ * nothing happens.
  */
 export class UpdateTrigger {
-  static HOURS = [7, 15];          // New York time
+  static START = 8 * 60;          // 8:00 AM New York time, in minutes after midnight
+  static END = 1 * 60 + 30;       // 1:30 AM the next night (inclusive)
   static WORKFLOW = "update.yml";
   static ZONE = "America/New_York";
 
@@ -19,13 +22,20 @@ export class UpdateTrigger {
     this.fetchFn = fetchFn;
   }
 
-  /** The hour (0-23) in New York at `date`. */
-  static nyHour(date) {
-    return Number(new Intl.DateTimeFormat("en-US", { timeZone: UpdateTrigger.ZONE, hour: "numeric", hourCycle: "h23" })
-      .format(date));
+  /** Minutes after midnight (0-1439) in New York at `date`. */
+  static nyMinutes(date) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: UpdateTrigger.ZONE, hour: "numeric", minute: "numeric", hourCycle: "h23",
+    }).formatToParts(date);
+    const get = (type) => Number(parts.find((p) => p.type === type).value);
+    return get("hour") * 60 + get("minute");
   }
 
-  static isDue(date) { return UpdateTrigger.HOURS.includes(UpdateTrigger.nyHour(date)); }
+  /** Whether `date` is between 8:00 AM and 1:30 AM New York time. */
+  static isDue(date) {
+    const m = UpdateTrigger.nyMinutes(date);
+    return m >= UpdateTrigger.START || m <= UpdateTrigger.END;
+  }
 
   /** "started", "not due" or "no token"; throws if GitHub refuses (the Worker's logs show it). */
   async run(date = new Date()) {

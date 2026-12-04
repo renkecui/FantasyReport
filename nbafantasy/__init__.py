@@ -8,7 +8,7 @@ One class per file; each subpackage groups one part of a run:
   models/         Categories and the plain data passed between steps (LeagueData, Week, ...)
   espn/           EspnClient (ESPN -> LeagueData), LeagueValidator (refuses incomplete data)
   stats/          Ranking, LeagueStats, WeeklyRow, SeasonRow: ranks and totals in Python
-  website/        LeagueJson, SiteBuilder, SitePublisher -> league.json, data/site/, GitHub Pages
+  website/        LeagueJson, SiteBuilder, DataBranch, PublishedLeague -> league.json, data/site/, data branch
 
 Each file is named after the class it holds, e.g. stats/league_stats.py -> LeagueStats.
 """

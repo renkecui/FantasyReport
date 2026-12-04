@@ -34,11 +34,6 @@ class Paths:
         python3 -m http.server -d data/site"""
         return self._data("site")
 
-    @property
-    def site_deploy(self):
-        """A separate, detached checkout of main, used to commit and push web/league.json."""
-        return self._data("site-deploy")
-
     # ---- part of the project
     @property
     def web(self):

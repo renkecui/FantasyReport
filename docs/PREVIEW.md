@@ -23,7 +23,8 @@ The site opens at http://localhost:8765. Log in with your **team name** and the 
 2. Reload the page to see them.
 3. Press **Ctrl+C** in the terminal to stop.
 
-- The site shows the data in `web/league.json`. Run `git pull` first for today's numbers.
+- The script copies the latest league data from GitHub's `data` branch into `web/league.json`
+  (git-ignored) when it starts; offline, it uses the last copy.
 - Local logins and theme picks never touch the live league.
 
 ## Before you push

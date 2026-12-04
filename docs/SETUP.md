@@ -66,9 +66,10 @@ This:
 ## 4. Schedule the updates on GitHub Actions
 
 The **Update league data** workflow (`.github/workflows/update.yml`) runs the update on GitHub's
-servers at 7:00 AM and 3:00 PM New York time: it fetches ESPN, commits `web/league.json` to `main`
-and deploys the website. It reads its settings from repository secrets
-instead of `config.json`.
+servers: it fetches ESPN, puts `league.json` on the `data` branch and, when the data changed,
+deploys the website. The Worker (step 5) starts it every 10 minutes from 8:00 AM to 1:30 AM New
+York time; without the Worker, GitHub's own schedule runs it three times a day. It reads its
+settings from repository secrets instead of `config.json`.
 
 1. **Website:** open the repository's **Settings → Pages**. Under **Build and deployment → Source**,
    choose **GitHub Actions**.
@@ -95,13 +96,13 @@ instead of `config.json`.
 Good to know:
 - A failed run emails you (GitHub's default for scheduled workflows). Warnings, such as "couldn't read
   the NBA schedule", show on the run's summary page.
-- GitHub often starts scheduled runs late (sometimes hours) or skips them, so each update has five
-  hourly tries and the first one to start does the work. With step 5's `GITHUB_TOKEN`, the Worker
-  starts it on time instead and the tries just stop. GitHub pauses scheduled workflows after 60 days without
-  any commits (e.g. the off-season); turn it back on in the Actions tab.
-- Everything lives on `main`: the site's code in `web/` and the data in `web/league.json`, which each
-  run commits as "Update league data (date)" when the numbers change. Run `git pull` before new work.
-  Any push that changes `web/` redeploys the site.
+- GitHub often starts scheduled runs late (sometimes hours) or skips them, so its three daily tries
+  are only a backup: with step 5's `GITHUB_TOKEN`, the Worker starts the updates on time and a try
+  that finds an update in the last hour just stops. GitHub pauses scheduled workflows after 60 days
+  without activity (e.g. the off-season); turn it back on in the Actions tab.
+- The site's code lives on `main` and its data on the `data` branch, which holds only `league.json`
+  in a single commit that each update replaces. Nothing is added to `main`, so `git pull` only brings
+  code. Any push that changes `web/` redeploys the site with the latest data.
 
 ## 5. (Optional) Turn on login and team themes (Cloudflare Worker)
 
@@ -130,7 +131,7 @@ tests and deploys `worker/` from GitHub.
    then commit and push to `main`. The site redeploys, and from then on visitors see a
    login screen (username = their team name, password = the league password) before any league data.
 8. **On-time updates:** GitHub often starts its scheduled runs hours late or skips them, so the Worker
-   starts the update itself at 7 AM and 3 PM New York time. On GitHub, open **Settings (your profile)
+   starts the update itself every 10 minutes from 8 AM to 1:30 AM New York time. On GitHub, open **Settings (your profile)
    → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
    - Repository access: **Only select repositories** → this repository.
    - Permissions: **Actions → Read and write** (nothing else).

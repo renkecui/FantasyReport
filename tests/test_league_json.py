@@ -59,6 +59,30 @@ class LeagueJsonTest(unittest.TestCase):
         self.assertEqual(p["nba_games"], [{"start": "2026-11-10T03:00Z", "away": "ORL", "home": "POR", "tbd": True}])
         self.assertEqual(p["fantasy_weeks"], self.data.fantasy_weeks)
 
+    def test_finished_weeks_read_back_the_same(self):
+        from nbafantasy.website.published_league import PublishedLeague
+        self.data.refreshed_on = "2026-11-09"
+        back = PublishedLeague.parse(self.league.payload(), LeagueJson.SCHEMA_VERSION)
+        self.assertEqual(back.refreshed_on, "2026-11-09")
+        self.assertTrue(back.reusable("2026-11-09", 2027) and not back.reusable("2026-11-10"))
+        finals = [w for w in self.data.weeks if w.final]
+        self.assertEqual(sorted(back.final_weeks()), [w.number for w in finals])
+        for w in finals:
+            got = back.final_weeks()[w.number]
+            self.assertEqual([(r.team, r.result, r.cat_wins) for r in got.rows],
+                             [(r.team, r.result, r.cat_wins) for r in w.rows])
+        self.assertIsNone(PublishedLeague.parse({"schema_version": 1, "weeks": [1]}, LeagueJson.SCHEMA_VERSION))
+
+    def test_starter_games_read_back_for_the_same_week_only(self):
+        from nbafantasy.website.published_league import PublishedLeague
+        team = self.data.teams[0]
+        self.data.starter_games = {"week": 7, "days": {"2026-11-30": {team: 3, "Not a team": 9}}}
+        payload = self.league.payload()
+        self.assertEqual(payload["starter_games"], {"week": 7, "days": {"2026-11-30": {team: 3}}})
+        back = PublishedLeague.parse(payload, LeagueJson.SCHEMA_VERSION)
+        self.assertEqual(back.starter_days(7), {"2026-11-30": {team: 3}})
+        self.assertEqual(back.starter_days(8), {})
+
     def test_payload_is_json_and_has_no_config_fields(self):
         text = json.dumps(self.p)
         for secret in ("espn_s2", "swid", "league_id", "sheet_id"):

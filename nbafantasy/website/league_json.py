@@ -36,6 +36,12 @@ class LeagueJson:
             "player_stats": list(Categories.PLAYER_STATS),
             "teams": [{"name": t} for t in teams],  # colors come from the website's themes
             "draft_order": list(data.draft_order),  # first-round pick order; [] before the draft
+            # the New York date of the last full read from ESPN; until the next day, updates reuse
+            # this file's finished weeks (website.PublishedLeague)
+            "refreshed_on": data.refreshed_on,
+            # games the starters played on each finished day of the week in progress (only games
+            # played in a starting slot, dropped players included), for the Teams page
+            "starter_games": self._starter_games(data.starter_games, teams),
             "season": self._in_order(self.stats.season, teams),
             "season_completed": self._in_order(self.stats.season_completed, teams),
             "weeks": [{"number": wk.number, "final": wk.final,
@@ -53,6 +59,14 @@ class LeagueJson:
         return json.dumps(self.payload(), ensure_ascii=False, separators=(",", ":"))
 
     # ---------------------------------------------------------------- rows
+    @staticmethod
+    def _starter_games(sg, teams):
+        if not sg:
+            return {}
+        return {"week": int(sg["week"]),
+                "days": {day: {t: int(n) for t, n in counts.items() if t in teams}
+                         for day, counts in sorted(sg["days"].items())}}
+
     @staticmethod
     def compact(v, digits=4):
         """Round floats so the JSON stays small; keep whole numbers as ints."""

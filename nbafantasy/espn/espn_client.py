@@ -2,6 +2,7 @@ import json
 import urllib.request
 from datetime import datetime, timezone
 from typing import Dict
+from zoneinfo import ZoneInfo
 
 from ..common.logger import Logger
 from ..common.retry_policy import RetryPolicy
@@ -14,6 +15,7 @@ from ..models.player_week import PlayerWeek
 from ..models.team_roster import TeamRoster
 from ..models.week import Week
 from .nba_season import NbaSeason
+from .starter_days import StarterDays
 
 
 class EspnClient:
@@ -27,10 +29,17 @@ class EspnClient:
     # Public: ESPN's fantasy basketball game, including the season it currently runs (currentSeasonId).
     GAME_URL = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba"
 
-    def __init__(self, config, retry=None, current_season=None):
+    ZONE = ZoneInfo("America/New_York")
+
+    def __init__(self, config, retry=None, current_season=None, previous=None, today=None):
+        """previous: the last published league (website.PublishedLeague) or None. Unless today's full
+        refresh hasn't happened yet, its finished weeks, draft order and season are reused instead
+        of asked from ESPN again. today: the New York date, "2026-12-03" (default: now)."""
         self.config = config
         self.retry = retry or RetryPolicy()
         self._current_season = current_season or self._espn_current_season
+        self.previous = previous
+        self.today = today or datetime.now(self.ZONE).date().isoformat()
         self.year = 0  # the season being read, set by fetch()
 
     # ---------------------------------------------------------------- public
@@ -62,28 +71,56 @@ class EspnClient:
         with urllib.request.urlopen(req, timeout=30) as res:
             return json.load(res).get("currentSeasonId")
 
-    def _connect(self):
+    def _connect(self, draft=True):
+        """espn_api's League, read like League(...) does, but skipping the draft when draft is False
+        (one request fewer; the draft order is reused from the last published league)."""
         from espn_api.basketball import League
+        from espn_api.basketball.box_score import get_box_scoring_type_class
 
-        kw = {"league_id": self.config.league_id, "year": self.year}
+        kw = {"league_id": self.config.league_id, "year": self.year, "fetch_league": False}
         if self.config.has_cookies:
             kw.update(espn_s2=self.config.espn_s2, swid=self.config.swid)
-        return League(**kw)
+        league = League(**kw)
+        if draft:
+            league.fetch_league()
+        else:
+            league._fetch_teams(league._fetch_league())
+            league.BoxScoreClass = get_box_scoring_type_class(league.settings.scoring_type)
+        return league
+
+    def _reusable(self):
+        """The last published league if this update may reuse it, else None (a full refresh)."""
+        prev = self.previous
+        if prev and prev.reusable(self.today, self.config.season_year):
+            return prev
+        return None
 
     def _fetch(self):
-        self.year = self.season_year()
-        league = self._connect()
+        prev = self._reusable()
+        self.year = prev.season_year if prev else self.season_year()
+        league = self._connect(draft=prev is None)
         names = {t.team_id: t.team_name.strip() for t in league.teams}
+        if prev and sorted(prev.teams) != sorted(names.values()):
+            prev = None  # a team was renamed (or added): read everything again
+            league._fetch_draft()
         current = league.currentMatchupPeriod
-        weeks = [self._week(league, names, mp, current) for mp in range(1, current + 1)]
+        known = prev.final_weeks() if prev else {}
+        weeks = [known[mp] if mp < current and mp in known else self._week(league, names, mp, current)
+                 for mp in range(1, current + 1)]
+        season = self._nba_season(league)
+        starters = self._starter_lineups(league, names, current, season["nba_games"], prev)
         # Rosters come with the League object, so every team's roster costs no extra request.
-        # Each player's games this season take one more request for all of them.
-        player_weeks = self._player_weeks(league, current)
+        # Each player's games this season take one more request for all of them (plus the players
+        # who started this week and were dropped since).
+        cards = self._player_cards(league, extra_ids=starters["ids"] if starters else ())
+        player_weeks = self._player_weeks(league, current, cards)
         rosters = {names[t.team_id]: self._roster(names[t.team_id], t, player_weeks) for t in league.teams}
         order = [names[t.team_id] for t in sorted(league.teams, key=lambda t: t.team_id)]
-        return LeagueData(teams=order, weeks=weeks, rosters=rosters,
-                          season_year=self.year, draft_order=self.draft_order(league, names),
-                          nba_schedule=self._nba_schedule(league), **self._nba_season(league))
+        return LeagueData(teams=order, weeks=weeks, rosters=rosters, season_year=self.year,
+                          draft_order=prev.draft_order if prev else self.draft_order(league, names),
+                          refreshed_on=prev.refreshed_on if prev else self.today,
+                          starter_games=self._starter_games(starters, cards, current),
+                          nba_schedule=self._nba_schedule(league), **season)
 
     @staticmethod
     def draft_order(league, names):
@@ -146,11 +183,12 @@ class EspnClient:
         return out
 
     def _week(self, league, names, mp, current):
+        week = Week(number=mp, final=mp < current)
         winners = {}
-        for m in league.scoreboard(mp):
+        # Only a finished week has winners; the week in progress is "Live" whatever the scoreboard says.
+        for m in league.scoreboard(mp) if week.final else []:
             if m.home_team and m.away_team:
                 winners[(m.home_team.team_id, m.away_team.team_id)] = m.winner
-        week = Week(number=mp, final=mp < current)
         for box in league.box_scores(matchup_period=mp):
             h = getattr(box.home_team, "team_id", box.home_team)
             a = getattr(box.away_team, "team_id", box.away_team)
@@ -176,10 +214,11 @@ class EspnClient:
             cat_ties=getattr(box, f"{side}_ties"), result=result,
             stats={c: (stats.get(c) or {}).get("value", 0) for c in Categories.ALL})
 
-    def _player_weeks(self, league, current):
-        """{playerId: {week: PlayerWeek}} for every rostered player, from ESPN's player cards.
-        Empty if ESPN won't give them: the website then shows season stats only."""
-        ids = [p.playerId for t in league.teams for p in t.roster]
+    def _player_cards(self, league, extra_ids=()):
+        """{playerId: espn_api Player.stats} for every rostered player and `extra_ids`, from ESPN's
+        player cards (one request). Empty if ESPN won't give them: the website then shows season
+        stats only."""
+        ids = list(dict.fromkeys([p.playerId for t in league.teams for p in t.roster] + list(extra_ids)))
         if not ids:
             return {}
         try:
@@ -189,8 +228,42 @@ class EspnClient:
                              "the website shows season stats only.")
             return {}
         cards = cards if isinstance(cards, list) else [cards] if cards else []
+        return {c.playerId: c.stats or {} for c in cards}
+
+    def _player_weeks(self, league, current, cards):
+        """{playerId: {week: PlayerWeek}} from the player cards."""
         periods = {mp: league.matchup_ids.get(mp, []) for mp in range(1, current + 1)}
-        return {c.playerId: self.group_games(c.stats or {}, periods) for c in cards}
+        return {pid: self.group_games(stats, periods) for pid, stats in cards.items()}
+
+    def _starter_lineups(self, league, names, current, games, prev):
+        """Who started on each finished day of the week in progress (StarterDays), as
+        {"reused": {day: {team: games}}, "lineups": {period: {team: [playerId]}}, "ids": {playerId}}.
+        Days already counted by the last published league are reused. None if it can't be read
+        (the website then counts the current starters' games instead)."""
+        try:
+            opening = NbaSeason.opening_day(games)
+            if not opening:
+                return None
+            sd = StarterDays(league, names, current, opening)
+            known = prev.starter_days(current) if prev else {}
+            reused = {sd.day(p): known[sd.day(p)] for p in sd.finished_periods() if sd.day(p) in known}
+            lineups = {p: sd.lineups(p) for p in sd.finished_periods() if sd.day(p) not in reused}
+            ids = {pid for day in lineups.values() for team in day.values() for pid in team}
+            return {"days": sd, "reused": reused, "lineups": lineups, "ids": ids}
+        except Exception as e:  # a nice-to-have: never fail the whole update for it
+            Logger().warning(f"Couldn't read this week's daily lineups from ESPN ({e}); "
+                             "the Teams page counts the current starters' games instead.")
+            return None
+
+    @staticmethod
+    def _starter_games(starters, cards, current):
+        """{"week", "days": {day: {team: games}}} (see LeagueData.starter_games), or {} without data."""
+        if not starters or (starters["lineups"] and not cards):
+            return {}
+        days = dict(starters["reused"])
+        for period, lineups in starters["lineups"].items():
+            days[starters["days"].day(period)] = StarterDays.counts(lineups, period, cards)
+        return {"week": current, "days": dict(sorted(days.items()))}
 
     @staticmethod
     def group_games(stats, periods) -> Dict[int, PlayerWeek]:

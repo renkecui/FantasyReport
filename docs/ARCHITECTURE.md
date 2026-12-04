@@ -4,15 +4,17 @@ How the project fits together. Back to the [README](../README.md) · See also [S
 
 ## Overview
 
-**The scheduled update** (twice a day on GitHub Actions, or `python3 fantasy_update.py` by hand):
+**The scheduled update** (every 10 minutes from 8 AM to 1:30 AM New York time on GitHub Actions, or
+`python3 fantasy_update.py` by hand):
 
 ```mermaid
 flowchart LR
-    A["update.yml<br/>7 AM + 3 PM ET"] --> B["EspnClient<br/>fetch league"]
+    A["update.yml<br/>every 10 min, 8 AM–1:30 AM ET"] --> B["EspnClient<br/>fetch league"]
     B --> C{"LeagueValidator<br/>complete?"}
     C -- no --> X["Stop<br/>nothing changes"]
     C -- yes --> E["LeagueJson<br/>league.json"]
-    E --> G["SitePublisher + pages.yml<br/>GitHub Pages"]
+    E --> G["DataBranch<br/>data branch"]
+    G -- changed --> H["pages.yml<br/>GitHub Pages"]
 ```
 
 **The website** (static files on GitHub Pages; login and themes on a Cloudflare Worker):
@@ -27,19 +29,24 @@ flowchart LR
 
 ## How a run works
 
-1. **Start.** The **Update league data** workflow (`.github/workflows/update.yml`) runs
-   `fantasy_update.py` on GitHub's servers at 7:00 AM and 3:00 PM New York time. Cron is in UTC, so
-   each time is scheduled at both daylight-saving hours and only the one that is 8 / 5 in New York
-   continues. `Config` reads the secrets as environment variables because there is no `config.json`. You can also
-   run it by hand on a computer; then, if `.venv/` exists, the script restarts itself with that Python.
-   GitHub often starts scheduled runs late, so the cron has hourly tries and the first one after the
-   hour does the work; the Worker's `UpdateTrigger` also starts the workflow on time (see SETUP step 5).
+1. **Start.** The Worker's `UpdateTrigger` starts the **Update league data** workflow
+   (`.github/workflows/update.yml`) every 10 minutes from 8:00 AM to 1:30 AM New York time (SETUP
+   step 5), and the workflow runs `fantasy_update.py` on GitHub's servers. GitHub's own schedule is
+   only a backup (three tries a day, skipped when an update succeeded in the last hour), because it
+   often starts runs late or skips them. `Config` reads the secrets as environment variables because
+   there is no `config.json`. You can also run it by hand on a computer; then, if `.venv/` exists,
+   the script restarts itself with that Python.
 2. **Prepare.** `Paths.prepare()` creates `data/`.
 3. **Lock.** `RunLock` creates `data/.update.lock` holding the process ID, so two runs on one
    computer can't overlap (on GitHub, the workflow's `concurrency` group does the same).
 4. **Fetch.** `EspnClient` loads the league once, which includes every team's roster and the NBA
    schedule. It then reads the scoreboard and box scores for each matchup period up to the current
-   one, and the players' cards (one extra request) for the weekly player stats. `NbaSeason` turns
+   one, and the players' cards (one extra request) for the weekly player stats. To save ESPN
+   requests, it first reads the last published `league.json` back from the data branch
+   (`PublishedLeague`): if that file was already fully refreshed today (New York date, its
+   `refreshed_on`), finished weeks, the draft order and the season are taken from it and only the
+   week in progress is read from ESPN. The day's first update reads everything, so ESPN's stat
+   corrections still come through; so does any update after a team is renamed. `NbaSeason` turns
    ESPN's schedule into the season's games and the fantasy weeks' dates. The weekly player stats and
    the schedules are extras: if ESPN doesn't send one, the run logs a warning and carries on without it.
 5. **Validate.** `LeagueValidator` refuses data that looks incomplete. If it fails, nothing is
@@ -47,12 +54,13 @@ flowchart LR
 6. **Build the website.** `LeagueJson` uses `LeagueStats` to compute the ranks and totals;
    `SiteBuilder` copies `web/` and writes `league.json` into `data/site/`.
 7. **Publish the website** (when `publish_site` is `true`, which the GitHub run sets, or with
-   `--publish`; never with `--no-site`). `SitePublisher` keeps a detached checkout of `main` in
-   `data/site-deploy/` (so it never touches a working branch), copies the new `league.json` to
-   `web/league.json`, commits only that file and pushes to `main`. Nothing is committed when only the
-   timestamp changed; if someone else pushed meanwhile, it rebuilds on top and tries once more. The
-   **Deploy website** workflow (`.github/workflows/pages.yml`) then deploys `web/` to GitHub Pages
-   (`update.yml` calls it directly, because a push made by a workflow doesn't start other workflows).
+   `--publish`; never with `--no-site`). `DataBranch` puts the new `league.json` on the `data`
+   branch, which holds only that file in a single commit: each change replaces the commit
+   (force-push, guarded so it only replaces the commit it read), so the data never piles up in the
+   repository and `main` holds only code. It works on git objects directly, never touching a working
+   branch. Nothing is pushed when only the timestamp changed. Only when the data changed,
+   `update.yml` runs the **Deploy website** workflow (`.github/workflows/pages.yml`), which deploys
+   `web/` from `main` plus `league.json` from the data branch to GitHub Pages.
    GitHub Pages lets browsers keep files for 10 minutes, so each deploy renames `js/` to
    `js-<commit>/` and `style.css` to `style-<commit>.css` and points `index.html` at them; a visitor
    never gets a new page with old scripts.
@@ -92,6 +100,7 @@ nbafantasy/
 ├── espn/
 │   ├── espn_client.py            EspnClient: ESPN -> LeagueData
 │   ├── nba_season.py             NbaSeason: the NBA season's games and the fantasy weeks' dates
+│   ├── starter_days.py           StarterDays: each finished day's starters this week and their games
 │   └── league_validator.py       LeagueValidator: data checks before anything is replaced
 ├── stats/
 │   ├── ranking.py                Ranking: tie-aware ranks ("1, 2, 2, 4")
@@ -101,7 +110,8 @@ nbafantasy/
 └── website/
     ├── league_json.py            LeagueJson: what goes into league.json
     ├── site_builder.py           SiteBuilder: web/ + league.json -> data/site/
-    ├── site_publisher.py         SitePublisher: league.json -> web/league.json on main
+    ├── data_branch.py            DataBranch: league.json -> the data branch (one commit, replaced)
+    ├── published_league.py       PublishedLeague: the last league.json, read back to save ESPN requests
     └── site_publish_result.py    SitePublishResult
 web/
 ├── index.html, style.css         the page and its styles
@@ -112,8 +122,10 @@ tests/                            one test file per class (test_league_stats.py,
                                   holds SampleLeague, a made-up league for tests
 scripts/                          setup.sh (venv + a first run), preview.sh (site + Worker on localhost,
                                   see PREVIEW.md), remove-mac-schedule.sh (old launchd job)
-.github/workflows/update.yml      the scheduled update: 7 AM / 3 PM New York time, then deploys the site
-.github/workflows/pages.yml       deploys web/ to GitHub Pages when it changes on main (versioned script paths)
+.github/workflows/update.yml      the update (started by the Worker every 10 min, 8 AM–1:30 AM New York
+                                  time); deploys the site when the data changed
+.github/workflows/pages.yml       deploys web/ + the data branch's league.json to GitHub Pages (versioned
+                                  script paths)
 .github/workflows/worker.yml      tests and deploys worker/ to Cloudflare when it changes on main
 requirements.txt                  Python packages (used by setup.sh and the workflow)
 .githooks/pre-commit              blocks commits of private files and secrets
@@ -139,7 +151,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/api-client.js` | `ApiClient` (singleton) | Calls the Worker; its address is the `nbafantasy-api` meta tag in `index.html` |
 | `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage` |
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
-| `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games the current starters played this week / that plus their games left |
+| `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games played in a starting slot this week (`starter_games`) / that plus the current starters' games left |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches, the week picker |
 | `components/dropdown.js` | `Dropdown` | A drop-down list for the mouse and keyboard (the week and stat pickers); a week in progress shows a red "· Live" |
@@ -165,7 +177,7 @@ chips, dots) and the CSS colors it from there. The logged-in team's rows are tin
 | File | Class | Role |
 |---|---|---|
 | `index.js` | (none) | Worker entry point: every request goes to `ApiWorker`, the crons to `UpdateTrigger` |
-| `update-trigger.js` | `UpdateTrigger` | At 7 AM and 3 PM New York time, starts the "Update league data" workflow on GitHub (`GITHUB_TOKEN` secret) |
+| `update-trigger.js` | `UpdateTrigger` | Every 10 minutes from 8 AM to 1:30 AM New York time, starts the "Update league data" workflow on GitHub (`GITHUB_TOKEN` secret) |
 | `api-worker.js` | `ApiWorker` | Routes `GET /themes`, `POST /login`, `GET /me`, `PUT /me/theme`; CORS for the site |
 | `login-service.js` | `LoginService` | Checks team + league password (compared via SHA-256 digests), issues a session token |
 | `session-token.js` | `SessionToken` | Signs and verifies tokens (HMAC-SHA256). The key includes the password, so changing it logs everyone out |
@@ -181,7 +193,7 @@ The league password and token key are Worker secrets, never in the repo. `worker
 
 | Class | Holds |
 |---|---|
-| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `season_year`, `draft_order`, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
+| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `season_year`, `draft_order`, `refreshed_on` (the New York date of the last update that read everything from ESPN), and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
 | `Week` | `number`, `final` (finished or in progress), `rows` |
 | `MatchupRow` | One team's side of a matchup: opponent, category W/L/T, result (`W`/`L`/`T`/`Live`), the 9 category stats |
 | `TeamRoster` | A team's `players`, sortable into lineup order |
@@ -198,6 +210,14 @@ For TO, fewer is better.
 - `title`, `season_year`, `generated_at`, `categories`, `lower_is_better` (TO), `player_stats`
 - `teams`: names in ESPN order (no "my team": the site uses whoever is logged in)
 - `draft_order`: the first-round pick order, empty before the draft. The Season table's "Draft order" sort and the Charts legend use it.
+- `starter_games`: `{"week", "days": {"2026-11-30": {team: games}}}`, the games each team's starters
+  played on each finished day of the week in progress. A game counts when the player was in a
+  starting slot that day (not Bench or IR) and played, so a player dropped since still counts for
+  the days he started and a benched game doesn't. `StarterDays` reads each finished day's lineup
+  (one ESPN request per day; finished days are reused until the next full refresh) and checks the
+  game on the player cards, which include the dropped players.
+- `refreshed_on`: the New York date of the last update that read everything from ESPN (the next
+  update on the same date reuses finished weeks from this file).
 - `season`: record, category record, stats, league ranks, average rank, weeks played, and
   `per_week` averages with their own ranks; `season_completed` is the same from finished weeks only
 - `weeks`: each team's matchup row with stats, weekly ranks, average and overall rank
@@ -224,7 +244,7 @@ in progress, between including and excluding it. Switches are remembered in `loc
 - **Season:** standings and season totals or per-week averages.
 - **Weekly:** one week's matchups and category breakdown, picked from a drop-down (the week in
   progress is marked "· Live").
-- **Teams:** one team's record, standing, injuries and "Starter games" this week (played / played
+- **Teams:** one team's record, standing, injuries and "Starter games" this week (played in a starting slot / played
   + left, from `StarterGames`), rank per category, players per position against the league average,
   the roster (season or one week's stats, today's game after each name) and its matchup history.
 - **Schedule:** NBA games per fantasy week, by day and per NBA team, with game counts colored.
@@ -246,7 +266,8 @@ percentages, and league rank uses the same tie rule ("1, 2, 2, 4").
 | ESPN data incomplete | Validation fails and nothing changes. Checks: at least 2 teams; 2 rows per matchup in each finished week (one bye allowed when the team count is odd); category scores add up to 9; every team has a roster. |
 | Temporary errors | Up to 3 tries with growing waits for network and server errors. ESPN login errors and other 4xx errors fail immediately. |
 | Website publish fails | Logged, and the run exits with an error; the live site keeps the last good data. |
-| Website unchanged | No commit and no push. |
+| Website unchanged | No push and no deploy. |
+| Data branch can't be read | The update reads everything from ESPN instead (logged as a warning). |
 | Crash mid-write | `league.json` is written to a temp file and then renamed, so it's never left half-written. |
 
 ## External services
@@ -254,7 +275,7 @@ percentages, and league rank uses the same tie rule ("1, 2, 2, 4").
 | Service | Used for | Access |
 |---|---|---|
 | ESPN Fantasy API (`espn-api` package) | League, matchups, box scores, rosters | `espn_s2` + `SWID` cookies |
-| GitHub Actions | **Update league data**: the scheduled run at 7 AM / 3 PM New York time; **Deploy website**: publishes `web/` | Repository secrets (ESPN), read as environment variables; the built-in token pushes `web/league.json` and deploys Pages |
+| GitHub Actions | **Update league data**: every 10 minutes from 8 AM to 1:30 AM New York time (started by the Worker); **Deploy website**: publishes `web/` and `league.json` | Repository secrets (ESPN), read as environment variables; the built-in token pushes the `data` branch and deploys Pages |
 | GitHub Pages | Hosts the website | Public |
 
 ## Design decisions
@@ -264,8 +285,9 @@ percentages, and league rank uses the same tie rule ("1, 2, 2, 4").
   less code. The old Sheet was left as it was.
 - **The website is static and built by the same run**, so it reuses the validated data, needs no
   server, and the ESPN cookies stay in GitHub's encrypted secrets. Later ideas are in [TODO.md](TODO.md).
-- **Everything on `main`.** The site's code and its data (`web/league.json`) live on one branch;
-  a data commit is added only when the numbers change. New work happens on working branches merged
-  into `main`. GitHub Actions deploys `web/`, so no separate site branch is needed.
+- **Code on `main`, data on `data`.** With updates every 10 minutes, committing `league.json` to
+  `main` would add a commit (and a few KB) on almost every game-night update and make every
+  `git pull` noisy. The `data` branch holds only the latest file in one replaced commit, so it never
+  grows. New work happens on working branches merged into `main`.
 - **Files you provide vs. files the app writes**: `config.json` sits in the project folder;
   everything generated lives in `data/`. Both are git-ignored.
