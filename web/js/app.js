@@ -76,10 +76,19 @@ export class App {
     const league = League.instance();
     document.getElementById("league-title").textContent = league.title;
     const when = new Date(league.data.generated_at);
-    const stamp = isNaN(when) ? "" : when.toLocaleString(undefined, {
-      month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+    // League time (New York) for everyone, so the header and footer show the same time.
+    const eastern = (opts) => when.toLocaleString("en-US", {
+      timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", ...opts,
     });
+    const stamp = isNaN(when) ? "" : eastern();
     document.getElementById("updated").textContent =
       `${Format.season(league.data.season_year)} season · Updated ${stamp}`;
+    // generated_at only moves when the data changed, so this is when the numbers last changed
+    // (updates that find nothing new keep it). "EST" in winter, "EDT" in summer.
+    const footer = document.getElementById("footer-updated");
+    if (footer && !isNaN(when)) {
+      footer.textContent = "Last updated " + eastern({ timeZoneName: "short" });
+      footer.hidden = false;
+    }
   }
 }

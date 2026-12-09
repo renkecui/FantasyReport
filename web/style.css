@@ -631,6 +631,7 @@ thead th, .stat-tile .label, .rank-chip .cat, .toggle-label, .position-counts-la
 }
 
 .site-footer { color: var(--muted); font-size: 13px; padding-top: 18px; padding-bottom: 28px; }
+.site-footer #footer-updated { color: var(--text); margin-bottom: 4px; }
 
 @media (max-width: 640px) {
   body { font-size: 14px; }
