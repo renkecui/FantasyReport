@@ -22,6 +22,7 @@ class LeagueJsonTest(unittest.TestCase):
         self.assertEqual([t["name"] for t in self.p["teams"]], self.data.teams)  # ESPN order
         self.assertEqual([r["team"] for r in self.p["season"]], self.data.teams)
         self.assertEqual(self.p["lower_is_better"], ["TO"])
+        self.assertEqual(self.p["win_chance"], {})  # the sample league has no NBA schedule
 
     def test_weeks_rosters_and_season(self):
         self.assertEqual(len(self.p["weeks"]), len(self.data.weeks))
