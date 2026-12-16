@@ -106,6 +106,7 @@ nbafantasy/
 │   ├── ranking.py                Ranking: tie-aware ranks ("1, 2, 2, 4")
 │   ├── league_stats.py           LeagueStats: weekly ranks and season totals
 │   ├── weekly_row.py             WeeklyRow
+│   ├── win_chance.py             WinChance: each matchup's chance to win the week in progress (a simulation)
 │   └── season_row.py             SeasonRow
 └── website/
     ├── league_json.py            LeagueJson: what goes into league.json
@@ -152,6 +153,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage` |
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
 | `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games played in a starting slot this week (`starter_games`) / that plus the current starters' games left |
+| `state/win-chance.js` | `WinChance` | The Weekly page's win chances (`win_chance`) for the week in progress |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches, the week picker |
 | `components/dropdown.js` | `Dropdown` | A drop-down list for the mouse and keyboard (the week and stat pickers); a week in progress shows a red "· Live" |
@@ -232,6 +234,15 @@ For TO, fewer is better.
   is set), and `fantasy_weeks`: each fantasy week's first and last day, Monday to Sunday (from the
   league's matchup periods, so a longer week such as the All-Star break is one week). The Schedule
   page shows them; if ESPN doesn't send the schedule, the update still runs and the page is empty.
+- `win_chance`: `{"week", "simulations", "teams": {team: {"win": 0.62, "categories": {"FG%": 0.71, ...}}}}`,
+  each team's chance to win its matchup in the week in progress and each category (a tie counts
+  half), or `{}` with no week in progress or no NBA schedule. `WinChance` starts from the category
+  totals so far and plays the rest of the week out 10,000 times: each NBA game that hasn't started
+  adds the season per-game averages of the players with a game that day, most minutes first, up to
+  the number of starting slots (players on IR, out or suspended sit; each game is played 90% of the
+  time, 60% for day-to-day players), with game-to-game spread. FG%/FT% attempts so far are
+  estimated from the points so far. A fixed random seed keeps the numbers the same when nothing
+  changed, so such an update still publishes nothing.
 
 It is built from an allow-list of fields, so nothing from `config.json` can reach it.
 
@@ -243,7 +254,9 @@ in progress, between including and excluding it. Switches are remembered in `loc
 
 - **Season:** standings and season totals or per-week averages.
 - **Weekly:** one week's matchups and category breakdown, picked from a drop-down (the week in
-  progress is marked "· Live").
+  progress is marked "· Live"). In the week in progress, each matchup card shows both teams' win
+  chance with a bar in their colors, and a "Win chance" table gives each team's chance to win the
+  matchup and each category.
 - **Teams:** one team's record, standing, injuries and "Starter games" this week (played in a starting slot / played
   + left, from `StarterGames`), rank per category, players per position against the league average,
   the roster (season or one week's stats, today's game after each name) and its matchup history.

@@ -484,6 +484,10 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 .score { font-variant-numeric: tabular-nums; font-weight: 700; display: flex; gap: 8px; align-items: center; flex: none; white-space: nowrap; }
 .matchup-side .team-cell { overflow: hidden; }
 .matchup-side .team-cell a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score .chance { font-weight: 600; font-size: 13px; color: var(--muted); min-width: 3.2em; text-align: right; }
+.matchup-side.ahead .score .chance { color: var(--text); }
+.chance-bar { display: flex; gap: 2px; height: 5px; margin: 7px 0 1px; border-radius: 3px; overflow: hidden; }
+.chance-bar span { flex-basis: 0; min-width: 0; background: var(--team, var(--border)); }
 
 /* ---------------------------------------------------------------- team page */
 .team-picker { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: thin; }

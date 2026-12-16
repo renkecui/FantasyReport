@@ -1,6 +1,6 @@
 # TODO
 
-Open ideas. Done so far: the website, team color themes, login (team name + league password), the Charts tab (standings and weekly stat trends in team colors), the Schedule tab (NBA games per fantasy week), today's game next to each player on the Teams page, updates every 10 minutes from 8 AM to 1:30 AM, and removing the Google Sheet (the website is the only output).
+Open ideas. Done so far: the website, team color themes, login (team name + league password), the Charts tab (standings and weekly stat trends in team colors), the Schedule tab (NBA games per fantasy week), today's game next to each player on the Teams page, updates every 10 minutes from 8 AM to 1:30 AM, removing the Google Sheet (the website is the only output), and each matchup's win chance on the Weekly page.
 
 ## General Manager
 
@@ -23,15 +23,3 @@ that team's logged-in member.
 - Anything on GitHub Pages is public (the login screen doesn't protect files), so tips that should
   stay private to each team must be stored with the Worker (e.g. the run uploads them to Workers KV)
   and served only to the logged-in team.
-
-## Win chance
-
-Each matchup's chance to win this week, as a percentage for both teams (e.g. 62% / 38%), shown on
-the Weekly page and updated on every run.
-
-- Start from the 9 category totals so far this week, then estimate the rest of the week from each
-  player's per-game averages and the games they have left (a simulation run many times, counting
-  how often each team wins the most categories).
-- Games left this week come from the NBA schedule already in `league.json` (as the Teams page's
-  "Starter games" tile does).
-- Before the week starts it's based on averages only; on the last day it's close to 0% or 100%.

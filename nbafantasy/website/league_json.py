@@ -6,6 +6,7 @@ from ..models.league_data import LeagueData
 from ..stats.league_stats import LeagueStats
 from ..stats.season_row import SeasonRow
 from ..stats.weekly_row import WeeklyRow
+from ..stats.win_chance import WinChance
 
 
 class LeagueJson:
@@ -53,6 +54,8 @@ class LeagueJson:
             # the whole season's games and the fantasy weeks' dates, for the Schedule page
             "nba_games": [{k: g[k] for k in ("start", "away", "home", "tbd") if k in g} for g in data.nba_games],
             "fantasy_weeks": list(data.fantasy_weeks),
+            # each team's chance to win its matchup in the week in progress, for the Weekly page
+            "win_chance": WinChance(data, self.now).payload(),
         }
 
     def to_text(self):
