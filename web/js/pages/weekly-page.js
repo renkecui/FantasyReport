@@ -1,4 +1,3 @@
-import { SortableTable } from "../components/sortable-table.js";
 import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
 import { Session } from "../state/session.js";
@@ -64,40 +63,6 @@ export class WeeklyPage extends Page {
     part(a, ca), part(b, cb));
   }
 
-  /** Win chance by category: each team's chance to win the matchup and each category. */
-  chanceColumns() {
-    const p = WinChance.percent;
-    const of = r => this.chance.of(r.team);
-    return [
-      { key: "team", label: "Team", cls: "name", dir: "asc", value: r => r.team.toLowerCase(), cell: r => Widgets.team(r.team) },
-      { key: "opp", label: "Opponent", cls: "name", dir: "asc", value: r => r.opponent.toLowerCase(), cell: r => Widgets.team(r.opponent) },
-      { key: "score", label: "Now", title: "Category score so far", value: r => r.cat_wins - r.cat_losses, cell: Format.score },
-      { key: "win", label: "Win", cls: "strong", title: "Chance to win the matchup (a category tie counts half)",
-        value: r => of(r).win, cell: r => p(of(r).win), tint: r => 1 - of(r).win },
-      ...this.league.categories.map(cat => ({
-        key: "chance:" + cat, label: cat, group: "Chance to win each category",
-        title: `Chance to win ${cat}` + (cat === "TO" ? " (fewest turnovers)" : ""),
-        value: r => of(r).categories[cat], cell: r => p(of(r).categories[cat]),
-        tint: r => 1 - of(r).categories[cat],
-      })),
-    ];
-  }
-
-  winChance() {
-    const rows = this.week.rows.filter(r => this.chance.of(r.team));
-    if (!rows.length) return [];
-    const runs = this.chance.simulations.toLocaleString();
-    return [
-      el("div", { class: "page-head", style: { "margin-top": "22px" } },
-        el("div", {}, el("h3", { class: "section-title", style: { margin: 0 } }, "Win chance"),
-          el("p", {}, `The score so far plus the rest of the week played out ${runs} times, from each player's ` +
-            "season averages and the NBA games he has left (injured players sit). Updates with every refresh."))),
-      new SortableTable(this.chanceColumns(), {
-        id: "win-chance", rows, defaultSort: { key: "win", dir: "desc" }, rowClass: Widgets.mineRow, rowStyle: Widgets.teamRow,
-      }).render(),
-    ];
-  }
-
   columns() {
     const n = this.week.rows.length;
     return [
@@ -105,6 +70,11 @@ export class WeeklyPage extends Page {
       { key: "opp", label: "Opponent", cls: "name", group: "Matchup", dir: "asc", value: r => r.opponent.toLowerCase(),
         cell: r => Widgets.team(r.opponent) },
       { key: "result", label: "Result", group: "Matchup", value: r => Widgets.RESULT_ORDER[r.result] ?? 0, cell: Widgets.result },
+      ...(this.showChance ? [{ key: "win", label: "Win %", group: "Matchup",
+        title: "Chance to win the matchup: the score so far plus the rest of the week played out " +
+          `${this.chance.simulations.toLocaleString()} times from season averages and games left`,
+        value: r => this.chance.of(r.team)?.win ?? -1, cell: r => WinChance.percent(this.chance.of(r.team)?.win),
+        tint: r => (this.chance.of(r.team) ? 1 - this.chance.of(r.team).win : null) }] : []),
       { key: "cw", label: "Cat W", group: "Matchup", value: r => r.cat_wins },
       { key: "cl", label: "Cat L", group: "Matchup", dir: "asc", value: r => r.cat_losses },
       { key: "ct", label: "Cat T", group: "Matchup", value: r => r.cat_ties },
@@ -128,7 +98,6 @@ export class WeeklyPage extends Page {
       Page.head([`Week ${wk.number} `, status],
         wk.final ? "Final results." : "In progress: results update as games are played.", this.picker()),
       this.matchupCards(),
-      ...(this.showChance ? this.winChance() : []),
       el("div", { class: "page-head", style: { "margin-top": "22px" } },
         el("div", {}, el("h3", { class: "section-title", style: { margin: 0 } }, "Category breakdown"),
           el("p", {}, "Ranks compare every team this week. Ties share the better rank.")),

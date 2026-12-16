@@ -255,8 +255,8 @@ in progress, between including and excluding it. Switches are remembered in `loc
 - **Season:** standings and season totals or per-week averages.
 - **Weekly:** one week's matchups and category breakdown, picked from a drop-down (the week in
   progress is marked "· Live"). In the week in progress, each matchup card shows both teams' win
-  chance with a bar in their colors, and a "Win chance" table gives each team's chance to win the
-  matchup and each category.
+  chance with a bar in their colors, and the category breakdown has a "Win %" column (each team's
+  chance to win its matchup). The chances per category are in league.json but not shown.
 - **Teams:** one team's record, standing, injuries and "Starter games" this week (played in a starting slot / played
   + left, from `StarterGames`), rank per category, players per position against the league average,
   the roster (season or one week's stats, today's game after each name) and its matchup history.
