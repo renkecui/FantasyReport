@@ -32,7 +32,7 @@ export class HelpPage extends Page {
     ]],
     [["#/team", "Teams"], "One team in detail. Pick a team from the row of names at the top.", [
       ["Tiles", "Record, standing, category record, average league rank, and how many players are injured or out."],
-      ["Starter games", "Games this week: played in a starting slot so far / that plus the games the current starters have left. Bench and IR games don't count."],
+      ["Starter games", "Games this week: played in a starting slot so far / that plus the games left. Games left count, for each day still to come, the most players with a game that day who can fill your starting slots (IR left out), as ESPN counts games remaining. Bench and IR games already played don't count."],
       ["Category ranks", "The team's league rank in each category; hover for the value."],
       ["Players per position", "How many players (IR left out) can play each position, with the league average under each; hover to see who."],
       ["Roster", "Season per-game averages, or one week's games (per game or totals) with the Player stats switch. After each name is today's NBA game: the opponent (@ = away) and tip-off time in Eastern time, or - for no game."],

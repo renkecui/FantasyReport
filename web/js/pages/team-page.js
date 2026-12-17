@@ -46,7 +46,7 @@ export class TeamPage extends Page {
       this.starterGamesTile(tile));
   }
 
-  /** Games played in a starting slot this week / that plus the current starters' games left. */
+  /** Games played in a starting slot this week / that plus the most games the roster can still start. */
   starterGamesTile(tile) {
     const sg = new StarterGames(this.league);
     const c = sg.count(this.name);
@@ -54,9 +54,10 @@ export class TeamPage extends Page {
     const t = tile("Starter games", `${c.played} / ${c.total}`);
     t.title = c.byDay
       ? `Week ${sg.week.number}: ${c.played} games played in a starting slot (their stats counted, including players `
-        + `dropped since; games on the Bench or IR don't count) / that plus the current starters' ${c.left} games still scheduled.`
+        + `dropped since; games on the Bench or IR don't count) / that plus ${c.left} games left: on each day to come, `
+        + `the most players (IR left out) with a game who can fill the starting slots, as ESPN counts games remaining.`
       : `Week ${sg.week.number}: games the current starters (not Bench or IR) played / that total plus `
-        + `their ${c.left} games still scheduled. A game a starter sat out doesn't count.`;
+        + `${c.left} games left (the most the roster, IR left out, can start on each day to come). A game a starter sat out doesn't count.`;
     return t;
   }
 
