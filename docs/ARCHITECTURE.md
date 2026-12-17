@@ -161,9 +161,9 @@ deliberately *not* singletons, so tests can build them with different values.
 | `components/account-menu.js` | `AccountMenu` | The header's menu for the logged-in team: "Team theme…" and "Log out" |
 | `components/login-gate.js` | `LoginGate` | The login screen shown until someone logs in (username = team name, any case; league password) |
 | `components/theme-dialog.js` | `ThemeDialog` | Pick a free theme |
-| `pages/page.js` → `season-page.js`, `weekly-page.js`, `team-page.js`, `schedule-page.js`, `charts-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `TeamPage`, `SchedulePage`, `ChartsPage` | One class per page; the base class builds the category columns |
+| `pages/page.js` → `season-page.js`, `weekly-page.js`, `team-page.js`, `schedule-page.js`, `charts-page.js`, `help-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `TeamPage`, `SchedulePage`, `ChartsPage`, `HelpPage` | One class per page; the base class builds the category columns. `HelpPage` (linked from the footer) explains every page; update its text when a page changes |
 | `components/line-chart.js` | `LineChart` | A one-line-per-team SVG chart (legend, crosshair with a readout under the chart, table view); on a narrow chart the week labels shorten to numbers, and skip weeks if they still don't fit |
-| `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts` to a page |
+| `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help` to a page |
 | `app.js` | `App` (singleton) | Loads the data, then shows the login screen or the current page |
 | `main.js` | (none) | Entry point: `App.instance().start()` |
 
@@ -246,7 +246,7 @@ For TO, fewer is better.
 
 It is built from an allow-list of fields, so nothing from `config.json` can reach it.
 
-`web/js/` renders five hash-routed pages (`#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`) with no
+`web/js/` renders six hash-routed pages (`#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help`) with no
 libraries or build step. Every table sorts by any column, category cells are tinted by rank
 (green = 1st, red = last), and a Stats/Ranks switch shows values or ranks. The Season page also
 switches between totals and per-week averages (fair to teams that had a bye) and, while a week is

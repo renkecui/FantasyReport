@@ -1,0 +1,79 @@
+import { Page } from "./page.js";
+import { Dom } from "../util/dom.js";
+
+const el = Dom.el;
+
+/** #/help: what each page shows and how its switches work. Linked from the footer. */
+export class HelpPage extends Page {
+  get title() { return "Help"; }
+
+  /** The help text: [heading, intro, [[term, explanation], ...]]. A link is ["#/season", "Season"]. */
+  static SECTIONS = [
+    ["Reading the tables", "Every page uses the same conventions.", [
+      ["Colors", "Category cells are tinted by rank: green is the best in the league, red the worst. For TO (turnovers), fewer is better."],
+      ["Ranks", "1 = best. Tied teams share the better rank, so two teams tied for 2nd are both 2nd and the next team is 4th."],
+      ["Sorting", "Click any column heading to sort; click again to reverse. Each table remembers its sort while the page is open."],
+      ["Stats / Ranks", "This switch shows each category's value or its rank. The colors are the same either way."],
+      ["Your team", "Your team's rows are tinted with its color, and its matchup card has a colored border."],
+      ["Results", "W, L and T are finished matchups; Live is a week in progress. A * after a result means the categories were tied and the league tiebreaker decided it."],
+    ]],
+    [["#/season", "Season"], "Standings and season stats for every team.", [
+      ["Record", "Matchup wins, losses and ties from finished weeks, then category wins, losses and ties (these include the week in progress)."],
+      ["Total / Per week", "Season totals, or averages per week played, which is fairer to a team that had a bye. FG% and FT% are always the average of the weekly percentages."],
+      ["Include / Exclude", "While a week is in progress, choose whether its stats count yet."],
+      ["Avg rank", "The average of a team's 9 league ranks; Overall ranks the teams by it."],
+      ["Team column", "Click the Team heading to go back to draft order."],
+    ]],
+    [["#/weekly", "Weekly"], "One week's matchups. Pick the week with the arrows or the drop-down; the week in progress is marked Live.", [
+      ["Matchup cards", "Each matchup's category score (wins-losses-ties). The winner of a finished matchup is in bold."],
+      ["Win chance", "During the week in progress, each card shows both teams' chance to win, with a bar in their colors, and the table has a Win % column. It starts from the score so far and plays out the rest of the week 10,000 times, using each player's season averages and the NBA games they have left. Injured and out players sit, and day-to-day players count less. It's an estimate, refreshed with every update; by the last game it's 0% or 100% (50% if the categories end up tied)."],
+      ["Category breakdown", "Every team's stats that week, ranked against all teams, not only its opponent. Avg rank and Overall show who had the best week overall."],
+    ]],
+    [["#/team", "Teams"], "One team in detail. Pick a team from the row of names at the top.", [
+      ["Tiles", "Record, standing, category record, average league rank, and how many players are injured or out."],
+      ["Starter games", "Games this week: played in a starting slot so far / that plus the games the current starters have left. Bench and IR games don't count."],
+      ["Category ranks", "The team's league rank in each category; hover for the value."],
+      ["Players per position", "How many players (IR left out) can play each position, with the league average under each; hover to see who."],
+      ["Roster", "Season per-game averages, or one week's games (per game or totals) with the Player stats switch. After each name is today's NBA game: the opponent (@ = away) and tip-off time in Eastern time, or - for no game."],
+      ["Matchups", "The team's result, category score and weekly rank in every week."],
+    ]],
+    [["#/schedule", "Schedule"], "The NBA schedule by fantasy week (Monday to Sunday). Pick the week at the top.", [
+      ["Games", "Every NBA game that week, day by day, with tip-off times in Eastern time."],
+      ["Table", "Each NBA team's opponent on each day and its number of games that week (and games left, for the week in progress). Turn Analyze on to sort it, for example to find teams with the most games left."],
+      ["Season", "How many games each NBA team plays in every fantasy week."],
+      ["Colors", "Each number of games has its own color, so busy and light weeks stand out."],
+    ]],
+    [["#/charts", "Charts"], "Season trends, finished weeks only, one line per team in its color.", [
+      ["Standings", "Each team's place after every week, by matchup record, then category wins minus losses."],
+      ["Stats", "Each week's overall rank, or the weekly value of one category; pick it from the drop-down."],
+      ["Reading a week", "Move the mouse over the chart, tap it, or focus it and use the arrow keys. The list under the chart shows every team that week."],
+      ["Highlighting a team", "Click a team in the legend to highlight its line; click it again to stop."],
+      ["Show as table", "The same numbers as a table."],
+    ]],
+    ["Your account", null, [
+      ["Logging in", "Your username is your fantasy team's name, as on ESPN (any capitals). The password is the league password; ask the commissioner if you don't have it. Tick Remember me to stay logged in on this device."],
+      ["Team theme", "Open your team's menu at the top right and choose Team theme… to pick a color no other team has. Everyone sees your team in that color."],
+      ["Log out", "In the same menu."],
+    ]],
+    ["Where the data comes from", null, [
+      ["ESPN", "Everything comes from the league on ESPN Fantasy and is checked every 10 minutes from 8 AM to 1:30 AM Eastern. The time at the top and in the footer is when the numbers last changed."],
+      ["Stat corrections", "The first update each day reads the whole season again, so ESPN's stat corrections show up by the next morning."],
+      ["Missing something?", "If ESPN doesn't send part of the data (such as the NBA schedule or weekly player stats), the site still updates and that part is left out until the next update."],
+    ]],
+  ];
+
+  static heading(h) {
+    return Array.isArray(h) ? el("a", { href: h[0] }, h[1]) : h;
+  }
+
+  render() {
+    return [
+      Page.head("Help", "What each page shows and how to use it."),
+      el("div", { class: "help" }, HelpPage.SECTIONS.map(([heading, intro, items]) =>
+        el("section", { class: "help-section" },
+          el("h3", { class: "section-title" }, HelpPage.heading(heading)),
+          intro ? el("p", {}, intro) : null,
+          el("dl", {}, items.flatMap(([term, text]) => [el("dt", {}, term), el("dd", {}, text)]))))),
+    ];
+  }
+}

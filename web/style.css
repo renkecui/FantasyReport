@@ -636,6 +636,19 @@ thead th, .stat-tile .label, .rank-chip .cat, .toggle-label, .position-counts-la
 
 .site-footer { color: var(--muted); font-size: 13px; padding-top: 18px; padding-bottom: 28px; }
 .site-footer #footer-updated { color: var(--text); margin-bottom: 4px; }
+.site-footer a { color: var(--accent); font-weight: 600; }
+
+/* ---------------------------------------------------------------- help page */
+.help { max-width: 780px; }
+.help-section { margin-bottom: 8px; }
+.help-section .section-title a { color: inherit; text-decoration: none; }
+.help-section .section-title a:hover { color: var(--accent); }
+.help-section > p { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.help dl { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 4px 16px; }
+.help dt { font-weight: 700; margin-top: 12px; }
+.help dd { margin: 2px 0 12px; line-height: 1.5; }
+.help dd + dt { border-top: 1px solid var(--border); padding-top: 12px; }
 
 @media (max-width: 640px) {
   body { font-size: 14px; }
