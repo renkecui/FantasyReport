@@ -20,6 +20,10 @@ export class ChartsPage extends Page {
   /** Weeks that are over: a week in progress would show half a week's stats. */
   get weeks() { return this.league.weeks.filter(w => w.final); }
 
+  get weekLabels() { return this.weeks.map(w => `Wk ${w.number}`); }
+  /** For narrow charts: just the week numbers (the readout under the chart still says "Wk 8"). */
+  get shortWeekLabels() { return this.weeks.map(w => String(w.number)); }
+
   series(valueOf) {
     const themes = TeamThemes.instance(), session = Session.instance();
     return this.league.draftOrder.map(name => ({
@@ -54,7 +58,7 @@ export class ChartsPage extends Page {
     const table = this.standings(), n = this.league.teamNames.length;
     const chart = new LineChart({
       label: "League standings after each week (1 = first place)",
-      xLabels: this.weeks.map(w => `Wk ${w.number}`),
+      xLabels: this.weekLabels, xShort: this.shortWeekLabels,
       series: this.series((name, w, i) => table[i][name]?.place ?? null),
       y: { min: 1, max: n, invert: true, ticks: Array.from({ length: n }, (_, i) => i + 1), title: "Place" },
       format: v => Format.ordinal(v),
@@ -83,12 +87,12 @@ export class ChartsPage extends Page {
         label: "Stat", selected: cat, onPick: c => { ChartsPage.stat = c; draw(); },
         items: [ChartsPage.OVERALL, ...cats].map(c => ({ value: c, label: c })),
       }).render());
-      const xLabels = this.weeks.map(w => `Wk ${w.number}`);
+      const xLabels = this.weekLabels, xShort = this.shortWeekLabels;
       let chart;
       if (overall) {
         note.textContent = `Overall rank each week: teams ordered by their average rank across the ${cats.length} categories (1 = best).`;
         chart = new LineChart({
-          label: note.textContent, xLabels, series,
+          label: note.textContent, xLabels, xShort, series,
           y: { min: 1, max: n, invert: true, ticks: Array.from({ length: n }, (_, i) => i + 1), title: "Rank" },
           format: v => Format.ordinal(v), better: (a, b) => a - b,
           detail: (s, i) => `avg rank ${Format.two(row(s.name, this.weeks[i])?.avg_rank)}`,
@@ -100,7 +104,7 @@ export class ChartsPage extends Page {
         const values = series.flatMap(s => s.values).filter(v => v != null);
         const y = ChartsPage.axis(Math.min(...values), Math.max(...values), pct);
         chart = new LineChart({
-          label: note.textContent, xLabels, series,
+          label: note.textContent, xLabels, xShort, series,
           y: { ...y, format: pct ? Format.pct : Format.int }, format: pct ? Format.pct : Format.int,
           better: lower ? (a, b) => a - b : (a, b) => b - a,
         });

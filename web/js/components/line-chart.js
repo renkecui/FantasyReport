@@ -23,6 +23,8 @@ function svg(tag, attrs = {}, ...children) {
  * new LineChart({
  *   label,                      what the chart shows (for screen readers and the table caption)
  *   xLabels: ["Wk 1", ...],     one per point
+ *   xShort: ["1", "2", ...],    shorter axis labels for when xLabels don't fit (the readout keeps xLabels);
+ *                               if those don't fit either, only every 2nd (3rd, ...) one shows
  *   series: [{ name, color, values: [number | null], mine }],
  *   y: { min, max, ticks: [..], invert, title, format },   invert: smaller values drawn higher; format: tick text
  *   format: v => text,          a value as shown in the readout and table
@@ -33,6 +35,7 @@ function svg(tag, attrs = {}, ...children) {
 export class LineChart {
   static HEIGHT = 320;
   static MOBILE = 560;  // narrower than this: a shorter chart
+  static LABEL_GAP = 8;  // the least room between two x axis labels
 
   constructor(options) {
     Object.assign(this, { detail: () => "", better: (a, b) => b - a }, options);
@@ -71,10 +74,11 @@ export class LineChart {
     };
     Object.assign(this, { sx: x, sy: y, m, height });
 
+    const { labels, step } = this.#xAxis(x);
     const grid = svg("g", { class: "chart-grid" }, ticks.map(t => [
       svg("line", { x1: m.left, x2: width - m.right, y1: y(t), y2: y(t) }),
       svg("text", { x: width - m.right + 10, y: y(t), "dominant-baseline": "middle" }, (this.y.format ?? this.format)(t)),
-    ]), this.xLabels.map((label, i) =>
+    ]), labels.map((label, i) => i % step ? null :
       // The first and last week line up with the plot's edges.
       svg("text", { x: x(i), y: height - 8, "text-anchor": n > 1 && i === 0 ? "start" : n > 1 && i === n - 1 ? "end" : "middle" }, label)));
     // What the axis measures, top left (above the best end of the scale).
@@ -99,6 +103,33 @@ export class LineChart {
     this.plot.replaceChildren(this.svg);
     this.#applyFocus();
     this.#show(this.index);
+  }
+
+  /** The x axis labels that fit (at x(i)): xLabels, else xShort, else every 2nd (3rd, ...) xShort. */
+  #xAxis(x) {
+    const font = `13px ${getComputedStyle(this.plot).fontFamily}`;  // as .chart-grid text
+    const ctx = (LineChart.measure ??= document.createElement("canvas").getContext("2d"));
+    ctx.font = font;
+    const n = this.xLabels.length;
+    // Left and right edge of label i: the first starts at its point, the last ends at it.
+    const box = (label, i) => {
+      const w = ctx.measureText(label).width;
+      const left = n > 1 && i === 0 ? x(i) : n > 1 && i === n - 1 ? x(i) - w : x(i) - w / 2;
+      return [left, left + w];
+    };
+    const fits = (labels, step) => {
+      let prev = null;
+      for (let i = 0; i < n; i += step) {
+        const b = box(labels[i], i);
+        if (prev && b[0] < prev[1] + LineChart.LABEL_GAP) return false;
+        prev = b;
+      }
+      return true;
+    };
+    if (fits(this.xLabels, 1) || !this.xShort) return { labels: this.xLabels, step: 1 };
+    let step = 1;
+    while (step < n && !fits(this.xShort, step)) step++;
+    return { labels: this.xShort, step };
   }
 
   /** One team's line: a path through its points (gaps for weeks without a value). Its dots show only
