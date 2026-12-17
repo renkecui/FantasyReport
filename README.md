@@ -14,6 +14,7 @@ on GitHub Pages. It runs on GitHub's servers, so no computer needs to be on.
 | **Teams** | Each roster with per-game averages (season or one week), today's NBA game next to each player, starter games this week, players per position, ranks and matchup history |
 | **Schedule** | NBA games in each fantasy week, by day and by NBA team |
 | **Charts** | Standings and each category week by week, one line per team |
+| **Help** | What each page shows and how to use it (linked from the footer) |
 
 **The website** has sortable, rank-colored tables that work on phones. Visitors log in first:
 username = their team name, password = the league password. Each team has its own color theme,

@@ -12,8 +12,8 @@
  *   LineChart, Dropdown           a team-by-week line chart; a drop-down list
  *   LoginGate                     the login screen shown instead of the site until you log in
  *   AccountMenu, ThemeDialog      the header's account menu and its theme dialog
- *   Page → SeasonPage, WeeklyPage, TeamPage, ChartsPage
- *   Router                        #/season, #/weekly/<n>, #/team/<name>, #/charts → a page
+ *   Page → SeasonPage, WeeklyPage, TeamPage, SchedulePage, ChartsPage, HelpPage
+ *   Router                        #/season, #/weekly/<n>, #/team/<name>, #/schedule/<n>, #/charts, #/help → a page
  *   App (singleton)               loads everything, draws the header, starts the router
  */
 import { AccountMenu } from "./components/account-menu.js";
