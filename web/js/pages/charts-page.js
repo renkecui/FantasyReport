@@ -1,7 +1,6 @@
 import { Dropdown } from "../components/dropdown.js";
 import { LineChart } from "../components/line-chart.js";
 import { Page } from "./page.js";
-import { League } from "../state/league.js";
 import { Session } from "../state/session.js";
 import { TeamThemes } from "../state/team-themes.js";
 import { Dom } from "../util/dom.js";
@@ -28,7 +27,8 @@ export class ChartsPage extends Page {
     }));
   }
 
-  /** Each team's place in the standings after every finished week (same order as Season Totals). */
+  /** Each team's place in the standings after every finished week, by matchup record only (a tie
+   *  counts half a win): teams with the same record share a place, so their lines meet. */
   standings() {
     const totals = Object.fromEntries(this.league.teamNames.map(t =>
       [t, { wins: 0, losses: 0, ties: 0, cat_wins: 0, cat_losses: 0 }]));
@@ -42,9 +42,10 @@ export class ChartsPage extends Page {
         t.cat_wins += r.cat_wins;
         t.cat_losses += r.cat_losses;
       }
-      const all = Object.values(totals).map(League.standing);
+      const wins = t => t.wins + 0.5 * t.ties;
+      const all = Object.values(totals).map(wins);
       return Object.fromEntries(Object.entries(totals).map(([team, t]) => [team, {
-        place: 1 + all.filter(s => s > League.standing(t)).length,
+        place: 1 + all.filter(s => s > wins(t)).length,
         record: `${t.wins}-${t.losses}-${t.ties}`,
       }]));
     });
@@ -63,7 +64,7 @@ export class ChartsPage extends Page {
     });
     return el("section", { class: "chart-section" },
       el("h3", { class: "section-title" }, "Standings"),
-      el("p", { class: "table-note" }, "Place after each week, by matchup record, then category wins minus losses."),
+      el("p", { class: "table-note" }, "Place after each week, by matchup record. Teams with the same record share a place."),
       chart.render());
   }
 

@@ -261,7 +261,8 @@ in progress, between including and excluding it. Switches are remembered in `loc
   + left, from `StarterGames`), rank per category, players per position against the league average,
   the roster (season or one week's stats, today's game after each name) and its matchup history.
 - **Schedule:** NBA games per fantasy week, by day and per NBA team, with game counts colored.
-- **Charts:** finished weeks only. Standings (place after each week) and a stat chart whose
+- **Charts:** finished weeks only. Standings (place after each week by matchup record; teams with
+  the same record share a place) and a stat chart whose
   drop-down picks "Overall" (overall weekly rank) or one category's weekly values. Lines use team
   colors; the legend highlights a team, a crosshair (mouse, touch or arrow keys) reads a week, and
   "Show as table" lists the numbers.
