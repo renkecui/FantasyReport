@@ -3,7 +3,8 @@ import { Dom } from "../util/dom.js";
 
 const el = Dom.el;
 
-/** #/help: what each page shows and how its switches work. Linked from the footer. */
+/** #/help: what each page shows and how its switches work. Linked from the footer. A contents
+ *  sidebar jumps between the sections and marks the one in view; #/help/<section> opens at one. */
 export class HelpPage extends Page {
   get title() { return "Help"; }
 
@@ -66,14 +67,67 @@ export class HelpPage extends Page {
     return Array.isArray(h) ? el("a", { href: h[0] }, h[1]) : h;
   }
 
+  /** "Reading the tables" → "reading-the-tables"; a page section by its page's name. */
+  static id(h) { return (Array.isArray(h) ? h[1] : h).toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+
+  static label(h) { return Array.isArray(h) ? h[1] : h; }
+
+  /** Scroll to a section and put it in the address (without redrawing the page). */
+  static jump(id, e) {
+    const target = document.getElementById("help-" + id);
+    if (!target) return;
+    e?.preventDefault();
+    history.replaceState(null, "", "#/help/" + id);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    target.querySelector("h3")?.focus({ preventScroll: true });
+  }
+
+  contents() {
+    return el("nav", { class: "help-toc", "aria-label": "Help contents" },
+      el("div", { class: "help-toc-title" }, "Contents"),
+      el("ol", {}, HelpPage.SECTIONS.map(([heading]) => {
+        const id = HelpPage.id(heading);
+        return el("li", {}, el("a", { href: "#/help/" + id, "data-section": id, onclick: e => HelpPage.jump(id, e) },
+          HelpPage.label(heading)));
+      })));
+  }
+
+  /** Mark the contents entry of the section at the top of the screen. */
+  watch(toc, sections) {
+    const mark = id => toc.querySelectorAll("a").forEach(a => {
+      if (a.dataset.section === id) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    });
+    const update = () => {
+      if (!toc.isConnected) { removeEventListener("scroll", update); return; }  // the page changed
+      // The last section whose top has passed a line a quarter of the way down the screen.
+      const line = innerHeight / 4;
+      let current = sections[0];
+      for (const s of sections) if (s.getBoundingClientRect().top <= line) current = s;
+      // At the bottom of the page the last sections can't reach that line: mark the last one.
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = sections[sections.length - 1];
+      mark(current.dataset.section);
+    };
+    addEventListener("scroll", update, { passive: true });
+    requestAnimationFrame(update);
+  }
+
   render() {
+    const sections = HelpPage.SECTIONS.map(([heading, intro, items]) => {
+      const id = HelpPage.id(heading);
+      return el("section", { class: "help-section", id: "help-" + id, "data-section": id },
+        el("h3", { class: "section-title", tabindex: "-1" }, HelpPage.heading(heading)),
+        intro ? el("p", {}, intro) : null,
+        el("dl", {}, items.flatMap(([term, text]) => [el("dt", {}, term), el("dd", {}, text)])));
+    });
+    const toc = this.contents();
+    this.watch(toc, sections);
+    // Opened at a section (#/help/teams): go there once the page is drawn (the router scrolls to the top first).
+    if (this.param) requestAnimationFrame(() => HelpPage.jump(this.param));
     return [
       Page.head("Help", "What each page shows and how to use it."),
-      el("div", { class: "help" }, HelpPage.SECTIONS.map(([heading, intro, items]) =>
-        el("section", { class: "help-section" },
-          el("h3", { class: "section-title" }, HelpPage.heading(heading)),
-          intro ? el("p", {}, intro) : null,
-          el("dl", {}, items.flatMap(([term, text]) => [el("dt", {}, term), el("dd", {}, text)]))))),
+      el("div", { class: "help-layout" }, toc, el("div", { class: "help" }, sections)),
     ];
   }
 }
