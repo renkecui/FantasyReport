@@ -45,6 +45,11 @@ class PublishedLeague:
         sg = self.payload.get("starter_games") or {}
         return dict(sg.get("days") or {}) if sg.get("week") == week else {}
 
+    def starter_lineups(self, week: int) -> Dict[str, Dict[str, List[int]]]:
+        """{day: {team: [playerId in a starting slot]}} already read for `week`."""
+        sg = self.payload.get("starter_games") or {}
+        return dict(sg.get("lineups") or {}) if sg.get("week") == week else {}
+
     def reusable(self, today: str, season_year: int = 0) -> bool:
         """Whether this file can stand in for ESPN today: same season, and already fully refreshed
         today (otherwise this update is the day's full refresh)."""
