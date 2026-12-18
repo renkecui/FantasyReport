@@ -4,8 +4,11 @@ import { test } from "node:test";
 import { StarterGames } from "../../web/js/state/starter-games.js";
 
 // Week 7 runs Monday Nov 30 to Sunday Dec 6; today is Thursday Dec 3.
+// Lineup slots are the most any team has filled now: PG and C here. The bench player (SF) fits
+// neither, so the games left are the starters' own unless a test says otherwise.
 const league = {
   liveWeek: { number: 7 },
+  teamNames: ["Flightcrew"],
   data: {
     nba_games: [
       { start: "2026-12-01T00:30Z", away: "POR", home: "BOS" },  // Mon: BOS and POR
@@ -16,10 +19,10 @@ const league = {
     fantasy_weeks: [{ number: 7, start: "2026-11-30", end: "2026-12-06" }],
   },
   roster: () => [
-    { slot: "PG", nba_team: "BOS", weeks: { 7: { games: 2 } } },  // played both: Mon, Wed
-    { slot: "C", nba_team: "POR", weeks: {} },                     // sat out Monday's game
-    { slot: "Bench", nba_team: "ORL", weeks: { 7: { games: 1 } } },
-    { slot: "IR", nba_team: "BOS", weeks: {} },
+    { slot: "PG", nba_team: "BOS", positions: "PG", weeks: { 7: { games: 2 } } },  // played both: Mon, Wed
+    { slot: "C", nba_team: "POR", positions: "C", weeks: {} },                     // sat out Monday's game
+    { slot: "Bench", nba_team: "ORL", positions: "SF", weeks: { 7: { games: 1 } } },
+    { slot: "IR", nba_team: "BOS", positions: "PG", weeks: {} },
   ],
 };
 
@@ -63,11 +66,26 @@ test("nothing to show without a schedule", () => {
 test("adding a starter who plays more games raises the count; benching one lowers it", () => {
   const roster = league.roster();
   const before = new StarterGames(league, "2026-12-03").count("Flightcrew");
-  // A new pickup on POR (Thu and Sun still to play) takes the bench player's spot in the lineup.
-  const added = { ...league, roster: () => [...roster.slice(0, 2), { slot: "UTIL", nba_team: "POR", weeks: {} }, ...roster.slice(2)] };
+  // A new pickup on POR (Thu and Sun still to play) goes into a UTIL slot.
+  const added = { ...league, roster: () => [...roster.slice(0, 2), { slot: "UTIL", nba_team: "POR", positions: "SF", weeks: {} }, ...roster.slice(2)] };
   assert.deepEqual(new StarterGames(added, "2026-12-03").count("Flightcrew"), { played: 2, left: 5, total: 7, byDay: false });
   assert.equal(before.total, 5);
   // Moving the BOS starter to the bench drops his 2 played games and his Sunday game.
   const benched = { ...league, roster: () => [{ ...roster[0], slot: "Bench" }, ...roster.slice(1)] };
   assert.deepEqual(new StarterGames(benched, "2026-12-03").count("Flightcrew"), { played: 0, left: 2, total: 2, byDay: false });
+});
+
+test("a bench player who fits an open slot on a day still to come counts toward the games left", () => {
+  // The bench player (ORL) can play PG: on Thursday the BOS point guard has no game, so he can start.
+  const roster = league.roster();
+  const guard = { ...league, roster: () => [...roster.slice(0, 2), { ...roster[2], positions: "PG, SG" }, roster[3]] };
+  // left: Thu POR (C) + ORL (PG); Sun BOS (PG) + POR (C)
+  assert.deepEqual(new StarterGames(guard, "2026-12-03").count("Flightcrew"), { played: 2, left: 4, total: 6, byDay: false });
+});
+
+test("players on IR don't count toward the games left", () => {
+  const roster = league.roster();
+  // The BOS starter moved to IR: neither his Sunday game nor the other IR player's counts.
+  const hurt = { ...league, roster: () => [roster[1], roster[2], { ...roster[0], slot: "IR" }, roster[3]] };
+  assert.equal(new StarterGames(hurt, "2026-12-03").count("Flightcrew").left, 2);  // POR Thu and Sun only
 });
