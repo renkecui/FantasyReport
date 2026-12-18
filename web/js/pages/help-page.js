@@ -53,8 +53,8 @@ export class HelpPage extends Page {
     ]],
     ["Your account", null, [
       ["Logging in", "Your username is your fantasy team's name, as on ESPN (any capitals). The password is the league password; ask the commissioner if you don't have it. Tick Remember me to stay logged in on this device."],
-      ["Team theme", "Open your team's menu at the top right and choose Team theme… to pick a color no other team has. Everyone sees your team in that color."],
-      ["Log out", "In the same menu."],
+      ["Team theme", "Tap your team's name at the top right (on a phone, under the page tabs) and choose Team theme… to pick a color no other team has. Everyone sees your team in that color."],
+      ["Log out / switch team", "In the same menu. It brings back the login screen, where you can log in as another team."],
     ]],
     ["Where the data comes from", null, [
       ["ESPN", "Everything comes from the league on ESPN Fantasy and is checked every 10 minutes from 8 AM to 1:30 AM Eastern. The time at the top and in the footer is when the numbers last changed."],

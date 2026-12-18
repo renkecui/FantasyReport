@@ -166,23 +166,26 @@ tr.no-games td:not(.slot):not(.name) { color: var(--muted); }
 .account:empty { display: none; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .account-menu { position: relative; }
-.account-menu summary {
-  list-style: none;
+.account-button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   cursor: pointer;
   padding: 6px 12px;
   border: 1px solid rgb(255 255 255 / 0.25);
   border-radius: 999px;
   background: color-mix(in srgb, var(--team, var(--accent)) 25%, var(--header-bg));
   color: var(--header-text);
+  font: inherit;
   font-size: 14px;
   font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
-.account-menu summary::-webkit-details-marker { display: none; }
-.account-menu summary::after { content: "▾"; color: var(--header-muted); font-size: 11px; }
+.account-caret { color: var(--header-muted); font-size: 11px; }
 .account-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu .menu[hidden] { display: none; }
 .account-menu .menu {
   position: absolute;
   right: 0;
@@ -208,7 +211,9 @@ tr.no-games td:not(.slot):not(.name) { color: var(--muted); }
   border-radius: 6px;
   cursor: pointer;
 }
-.account-menu .menu button:hover, .account-menu .menu a:hover { background: var(--surface-2); }
+.account-menu .menu button:hover, .account-menu .menu a:hover,
+.account-menu .menu button:focus-visible, .account-menu .menu a:focus-visible { background: var(--surface-2); outline: none; }
+.account-menu .menu .logout { color: var(--loss); font-weight: 600; }
 .account-menu .menu a { box-sizing: border-box; text-decoration: none; }
 
 .dialog {
