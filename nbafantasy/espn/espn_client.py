@@ -14,6 +14,7 @@ from ..models.player import Player
 from ..models.player_week import PlayerWeek
 from ..models.team_roster import TeamRoster
 from ..models.week import Week
+from .live_totals import LiveTotals
 from .nba_season import NbaSeason
 from .starter_days import StarterDays
 
@@ -28,6 +29,12 @@ class EspnClient:
     SCHEDULE_DAYS = 8  # NBA games kept from today on: today's for the Teams page, the week ahead for later
     # Public: ESPN's fantasy basketball game, including the season it currently runs (currentSeasonId).
     GAME_URL = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba"
+    # The week in progress: mLiveScoring adds ESPN's live score (cumulativeScoreLive), which counts
+    # games still being played; the plain matchup score (cumulativeScore) can lag by hours.
+    LIVE_VIEWS = ["mMatchupScore", "mScoreboard", "mLiveScoring"]
+    # ESPN's stat ids for the 9 categories in a matchup score (as espn_api's basketball STATS_MAP)
+    CATEGORY_IDS = {"19": "FG%", "20": "FT%", "17": "3PM", "6": "REB", "3": "AST", "2": "STL",
+                    "1": "BLK", "11": "TO", "0": "PTS"}
 
     ZONE = ZoneInfo("America/New_York")
 
@@ -41,6 +48,7 @@ class EspnClient:
         self.previous = previous
         self.today = today or datetime.now(self.ZONE).date().isoformat()
         self.year = 0  # the season being read, set by fetch()
+        self._live_source = "matchup"  # which ESPN score the week in progress came from: "live" or "matchup"
 
     # ---------------------------------------------------------------- public
     def fetch(self) -> LeagueData:
@@ -105,14 +113,19 @@ class EspnClient:
             league._fetch_draft()
         current = league.currentMatchupPeriod
         known = prev.final_weeks() if prev else {}
-        weeks = [known[mp] if mp < current and mp in known else self._week(league, names, mp, current)
+        live = self._live_schedule(league, current) if current >= 1 else []
+        weeks = [known[mp] if mp < current and mp in known else self._week(league, names, mp, current, live)
                  for mp in range(1, current + 1)]
         season = self._nba_season(league)
         starters = self._starter_lineups(league, names, current, season["nba_games"], prev)
+        today = StarterDays.parse_lineups(live, names)  # today's starters, from the same answer
         # Rosters come with the League object, so every team's roster costs no extra request.
         # Each player's games this season take one more request for all of them (plus the players
         # who started this week and were dropped since).
-        cards = self._player_cards(league, extra_ids=starters["ids"] if starters else ())
+        extra = set(starters["ids"] if starters else ()) | {pid for ids in today.values() for pid in ids}
+        cards = self._player_cards(league, extra_ids=sorted(extra))
+        if weeks:
+            self._catch_up_live_week(weeks[-1], league, starters, today, cards)
         player_weeks = self._player_weeks(league, current, cards)
         rosters = {names[t.team_id]: self._roster(names[t.team_id], t, player_weeks) for t in league.teams}
         order = [names[t.team_id] for t in sorted(league.teams, key=lambda t: t.team_id)]
@@ -182,11 +195,21 @@ class EspnClient:
                 out[team] = sorted(games, key=lambda x: x["start"])
         return out
 
-    def _week(self, league, names, mp, current):
+    def _live_schedule(self, league, current):
+        """ESPN's matchups of the week in progress with their live scores and today's lineups
+        (the "schedule" of its answer)."""
+        filters = {"schedule": {"filterMatchupPeriodIds": {"value": [current]}}}
+        data = league.espn_request.league_get(
+            params={"view": self.LIVE_VIEWS, "scoringPeriodId": league.current_week},
+            headers={"x-fantasy-filter": json.dumps(filters)})
+        return data.get("schedule") or []
+
+    def _week(self, league, names, mp, current, live=None):
         week = Week(number=mp, final=mp < current)
+        if not week.final:
+            return self._live_week(week, names, live or [])
         winners = {}
-        # Only a finished week has winners; the week in progress is "Live" whatever the scoreboard says.
-        for m in league.scoreboard(mp) if week.final else []:
+        for m in league.scoreboard(mp):
             if m.home_team and m.away_team:
                 winners[(m.home_team.team_id, m.away_team.team_id)] = m.winner
         for box in league.box_scores(matchup_period=mp):
@@ -195,10 +218,75 @@ class EspnClient:
             if not h or not a:
                 continue  # bye
             win = winners.get((h, a), box.winner)
-            final = win in self.FINISHED and week.final
+            final = win in self.FINISHED
             for side, me, opp in (("home", h, a), ("away", a, h)):
                 week.rows.append(self._matchup_row(box, side, names[me], names[opp], win, final))
         return week
+
+    def _live_week(self, week, names, schedule):
+        """The week in progress from ESPN's live matchup scores; "Live" whatever ESPN says of a winner."""
+        live_sides = 0
+        for m in schedule:
+            h, a = (m.get("home") or {}), (m.get("away") or {})
+            if not names.get(h.get("teamId")) or not names.get(a.get("teamId")):
+                continue  # bye
+            for me, opp in ((h, a), (a, h)):
+                score, is_live = self.live_score(me)
+                live_sides += is_live
+                week.rows.append(MatchupRow(
+                    team=names[me["teamId"]], opponent=names[opp["teamId"]], cat_wins=score["wins"],
+                    cat_losses=score["losses"], cat_ties=score["ties"], result="Live",
+                    stats={c: score["stats"].get(c, 0) for c in Categories.ALL}))
+        self._live_source = "live" if live_sides else "matchup"
+        return week
+
+    @classmethod
+    def live_score(cls, side):
+        """({"wins", "losses", "ties", "stats": {category: value}}, from_live) for one side of a
+        matchup: ESPN's live score where it sent one, else its matchup score."""
+        base = side.get("cumulativeScore") or {}
+        live = side.get("cumulativeScoreLive") or {}
+        by_stat = live.get("scoreByStat") or base.get("scoreByStat") or {}
+        pick = lambda k: live[k] if live.get(k) is not None else base.get(k) or 0
+        stats = {cls.CATEGORY_IDS[k]: (v or {}).get("score") or 0 for k, v in by_stat.items() if k in cls.CATEGORY_IDS}
+        return ({"wins": pick("wins"), "losses": pick("losses"), "ties": pick("ties"), "stats": stats},
+                bool(live))
+
+    def _catch_up_live_week(self, week, league, starters, today, cards):
+        """Where ESPN's score of the week in progress is behind the players' games, use the totals
+        of the games the starters played (LiveTotals). Needs every day's lineup so far."""
+        source = self._live_source
+        if week.final or not week.rows:
+            return
+        lineups = self._week_lineups(league, starters, today)
+        if lineups is None or not cards:
+            Logger().info(f"Week {week.number} score: ESPN's {source} score "
+                          "(the starters' games couldn't be added up to check it).")
+            return
+        replaced = LiveTotals.apply(week, LiveTotals.team_totals(lineups, cards))
+        if replaced:
+            Logger().info(f"Week {week.number} score: ESPN's {source} score was behind the games played; "
+                          f"used the starters' games instead for {', '.join(replaced)}.")
+        else:
+            Logger().info(f"Week {week.number} score: ESPN's {source} score is up to date.")
+
+    @staticmethod
+    def _week_lineups(league, starters, today):
+        """{scoring period: {team: [playerId]}} for every day of the week so far, today included,
+        or None if a day's lineup is missing."""
+        if not starters or not today:
+            return None
+        sd = starters["days"]
+        by_day = dict(starters["reused_lineups"])
+        for period, lineup in starters["lineups"].items():
+            by_day[sd.day(period)] = lineup
+        out = {}
+        for period in sd.finished_periods():
+            if sd.day(period) not in by_day:
+                return None
+            out[period] = by_day[sd.day(period)]
+        out[league.scoringPeriodId] = today
+        return out
 
     def _matchup_row(self, box, side, team, opponent, win, final):
         stats = getattr(box, f"{side}_stats") or {}
@@ -246,10 +334,16 @@ class EspnClient:
                 return None
             sd = StarterDays(league, names, current, opening)
             known = prev.starter_days(current) if prev else {}
-            reused = {sd.day(p): known[sd.day(p)] for p in sd.finished_periods() if sd.day(p) in known}
+            known_lineups = prev.starter_lineups(current) if prev else {}
+            # a day is reused only with its lineups too (LiveTotals adds up the starters' games)
+            reused_days = [sd.day(p) for p in sd.finished_periods()
+                           if sd.day(p) in known and sd.day(p) in known_lineups]
+            reused = {d: known[d] for d in reused_days}
+            reused_lineups = {d: known_lineups[d] for d in reused_days}
             lineups = {p: sd.lineups(p) for p in sd.finished_periods() if sd.day(p) not in reused}
-            ids = {pid for day in lineups.values() for team in day.values() for pid in team}
-            return {"days": sd, "reused": reused, "lineups": lineups, "ids": ids}
+            ids = {pid for day in list(lineups.values()) + list(reused_lineups.values())
+                   for team in day.values() for pid in team}
+            return {"days": sd, "reused": reused, "reused_lineups": reused_lineups, "lineups": lineups, "ids": ids}
         except Exception as e:  # a nice-to-have: never fail the whole update for it
             Logger().warning(f"Couldn't read this week's daily lineups from ESPN ({e}); "
                              "the Teams page counts the current starters' games instead.")
@@ -257,13 +351,16 @@ class EspnClient:
 
     @staticmethod
     def _starter_games(starters, cards, current):
-        """{"week", "days": {day: {team: games}}} (see LeagueData.starter_games), or {} without data."""
+        """{"week", "days": {day: {team: games}}, "lineups": {day: {team: [playerId]}}} (see
+        LeagueData.starter_games), or {} without data."""
         if not starters or (starters["lineups"] and not cards):
             return {}
-        days = dict(starters["reused"])
-        for period, lineups in starters["lineups"].items():
-            days[starters["days"].day(period)] = StarterDays.counts(lineups, period, cards)
-        return {"week": current, "days": dict(sorted(days.items()))}
+        days, lineups = dict(starters["reused"]), dict(starters.get("reused_lineups") or {})
+        for period, lineup in starters["lineups"].items():
+            day = starters["days"].day(period)
+            days[day] = StarterDays.counts(lineup, period, cards)
+            lineups[day] = lineup
+        return {"week": current, "days": dict(sorted(days.items())), "lineups": dict(sorted(lineups.items()))}
 
     @staticmethod
     def group_games(stats, periods) -> Dict[int, PlayerWeek]:

@@ -84,6 +84,17 @@ class LeagueJsonTest(unittest.TestCase):
         self.assertEqual(back.starter_days(7), {"2026-11-30": {team: 3}})
         self.assertEqual(back.starter_days(8), {})
 
+    def test_starter_lineups_read_back_for_the_same_week_only(self):
+        from nbafantasy.website.published_league import PublishedLeague
+        team = self.data.teams[0]
+        self.data.starter_games = {"week": 7, "days": {"2026-11-30": {team: 2}},
+                                   "lineups": {"2026-11-30": {team: [11, 12], "Not a team": [13]}}}
+        payload = json.loads(LeagueJson(self.data, "T", 2027).to_text())
+        self.assertEqual(payload["starter_games"]["lineups"], {"2026-11-30": {team: [11, 12]}})
+        back = PublishedLeague.parse(payload, LeagueJson.SCHEMA_VERSION)
+        self.assertEqual(back.starter_lineups(7), {"2026-11-30": {team: [11, 12]}})
+        self.assertEqual(back.starter_lineups(8), {})
+
     def test_payload_is_json_and_has_no_config_fields(self):
         text = json.dumps(self.p)
         for secret in ("espn_s2", "swid", "league_id", "sheet_id"):

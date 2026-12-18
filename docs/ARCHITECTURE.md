@@ -101,6 +101,7 @@ nbafantasy/
 │   ├── espn_client.py            EspnClient: ESPN -> LeagueData
 │   ├── nba_season.py             NbaSeason: the NBA season's games and the fantasy weeks' dates
 │   ├── starter_days.py           StarterDays: each finished day's starters this week and their games
+│   ├── live_totals.py            LiveTotals: the week in progress added up from the starters' games
 │   └── league_validator.py       LeagueValidator: data checks before anything is replaced
 ├── stats/
 │   ├── ranking.py                Ranking: tie-aware ranks ("1, 2, 2, 4")
@@ -212,12 +213,18 @@ For TO, fewer is better.
 - `title`, `season_year`, `generated_at`, `categories`, `lower_is_better` (TO), `player_stats`
 - `teams`: names in ESPN order (no "my team": the site uses whoever is logged in)
 - `draft_order`: the first-round pick order, empty before the draft. The Season table's "Draft order" sort and the Charts legend use it.
-- `starter_games`: `{"week", "days": {"2026-11-30": {team: games}}}`, the games each team's starters
+- `starter_games`: `{"week", "days": {"2026-11-30": {team: games}}, "lineups": {"2026-11-30": {team: [ESPN player id]}}}`, the games each team's starters
   played on each finished day of the week in progress. A game counts when the player was in a
   starting slot that day (not Bench or IR) and played, so a player dropped since still counts for
   the days he started and a benched game doesn't. `StarterDays` reads each finished day's lineup
   (one ESPN request per day; finished days are reused until the next full refresh) and checks the
-  game on the player cards, which include the dropped players.
+  game on the player cards, which include the dropped players. `lineups` (who started each day)
+  is kept so later updates needn't ask ESPN for those days again.
+- The week in progress's scores: ESPN's live matchup score (`cumulativeScoreLive`, asked for with
+  the `mLiveScoring` view) where ESPN sends one, else its matchup score (`cumulativeScore`), which
+  can lag hours behind the games. `LiveTotals` checks it against the starters' own games (each
+  day's lineup plus the player cards, today's lineup included) and uses those totals for any
+  matchup where ESPN's count is behind. Each update logs which score it used ("Week 9 score: ...").
 - `refreshed_on`: the New York date of the last update that read everything from ESPN (the next
   update on the same date reuses finished weeks from this file).
 - `season`: record, category record, stats, league ranks, average rank, weeks played, and

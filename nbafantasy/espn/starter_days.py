@@ -25,9 +25,11 @@ class StarterDays:
 
     # ---------------------------------------------------------------- public
     def finished_periods(self) -> List[int]:
-        """The week's scoring periods (days) before today's."""
-        days = self.league.matchup_ids.get(self.matchup_period, [])
-        return sorted(int(d) for d in days if int(d) < self.league.scoringPeriodId)
+        """The week's scoring periods (days) before today's: from the week's first day to
+        yesterday. (ESPN's list of the week's days can miss a day whose score it hasn't counted
+        yet, so only its first day is taken from it.)"""
+        days = [int(d) for d in self.league.matchup_ids.get(self.matchup_period, [])]
+        return list(range(min(days), self.league.scoringPeriodId)) if days else []
 
     def day(self, period: int) -> str:
         """The New York date of a scoring period: "2026-11-30" (period 1 is opening day)."""
@@ -39,20 +41,27 @@ class StarterDays:
         data = self.league.espn_request.league_get(
             params={"view": ["mMatchupScore", "mScoreboard"], "scoringPeriodId": period},
             headers={"x-fantasy-filter": json.dumps(filters)})
+        out = self.parse_lineups(data.get("schedule"), self.names)
+        if not out:  # zeros for everyone would look real: better to show nothing
+            raise ValueError(f"no lineups for scoring period {period}")
+        return out
+
+    @classmethod
+    def parse_lineups(cls, schedule, names: Dict[int, str]) -> Dict[str, List[int]]:
+        """{team: [playerId, ...]} in a starting slot, from matchup scores asked for one scoring
+        period; {} if ESPN sent no roster entries."""
         out, seen = {}, False
-        for m in data.get("schedule") or []:
+        for m in schedule or []:
             for side in ("home", "away"):
                 t = m.get(side) or {}
-                team = self.names.get(t.get("teamId"))
+                team = names.get(t.get("teamId"))
                 if not team:
                     continue
                 entries = (t.get("rosterForCurrentScoringPeriod") or {}).get("entries") or []
                 seen = seen or bool(entries)
-                out[team] = [self.player_id(e) for e in entries
-                             if e.get("lineupSlotId") not in self.NOT_STARTING and self.player_id(e)]
-        if not seen:  # zeros for everyone would look real: better to show nothing
-            raise ValueError(f"no lineups for scoring period {period}")
-        return out
+                out[team] = [cls.player_id(e) for e in entries
+                             if e.get("lineupSlotId") not in cls.NOT_STARTING and cls.player_id(e)]
+        return out if seen else {}
 
     @staticmethod
     def counts(lineups: Dict[str, Iterable[int]], period: int, cards: Dict[int, dict]) -> Dict[str, int]:
