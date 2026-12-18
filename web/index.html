@@ -23,7 +23,7 @@
         <span class="brand-mark" aria-hidden="true">🏀</span>
         <div>
           <h1 id="league-title">Fantasy Report</h1>
-          <p class="updated" id="updated">Loading…</p>
+          <p class="updated" id="updated"><span class="skeleton skeleton-updated" aria-hidden="true"></span></p>
         </div>
       </div>
       <div class="header-right">
@@ -39,8 +39,34 @@
     </div>
   </header>
 
-  <main class="wrap" id="main" tabindex="-1">
-    <p class="state">Loading league data…</p>
+  <main class="wrap" id="main" tabindex="-1" aria-busy="true">
+    <!-- Skeleton shown until the league data loads: the shape of a page (title, switches, table). -->
+    <div class="skeleton-page" aria-hidden="true">
+      <div class="page-head">
+        <div>
+          <span class="skeleton skeleton-title"></span>
+          <span class="skeleton skeleton-text"></span>
+        </div>
+        <div class="controls">
+          <span class="skeleton skeleton-pill"></span>
+          <span class="skeleton skeleton-pill"></span>
+        </div>
+      </div>
+      <div class="table-card skeleton-table">
+        <div class="skeleton-row skeleton-head"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-name"></span><span class="skeleton skeleton-cells"></span></div>
+      </div>
+    </div>
+    <p class="sr-only" role="status">Loading league data…</p>
   </main>
 
   <footer class="wrap site-footer">

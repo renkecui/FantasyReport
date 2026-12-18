@@ -45,6 +45,7 @@ export class App {
   /** With login set up (the Worker's address in index.html), nobody sees the site until they log in. */
   get locked() { return ApiClient.instance().enabled && !Session.instance().loggedIn; }
 
+  /** Until this finishes, <main> shows the loading skeleton from index.html. */
   async start() {
     try {
       await League.instance().load();
@@ -54,6 +55,9 @@ export class App {
         `Couldn't load the league data (${e.message}). Try reloading the page.`));
       document.getElementById("updated").textContent = "";
       return;
+    } finally {
+      // index.html's loading skeleton is replaced by the page, the login screen or the error.
+      this.main.removeAttribute("aria-busy");
     }
     this.renderHeader();
     this.router.start();
