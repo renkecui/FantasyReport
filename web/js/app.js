@@ -32,6 +32,10 @@ const el = Dom.el;
 /** Starts the site: loads the league and themes, then shows the login screen or the current page. */
 export class App {
   static #instance = null;
+  // How often an open page checks for new data (the league updates every 10 minutes), and the
+  // shortest gap between checks when the page comes back into view.
+  static CHECK_EVERY_MS = 5 * 60 * 1000;
+  static MIN_GAP_MS = 60 * 1000;
 
   static instance() { return (App.#instance ??= new App()); }
 
@@ -69,6 +73,40 @@ export class App {
     // A saved login may have been revoked (e.g. the league password changed).
     const session = Session.instance();
     if (session.loggedIn) session.check().then(() => { if (!session.loggedIn) this.refresh(); });
+    this.watchForUpdates();
+  }
+
+  /** Keep an open page current: every few minutes while it's in view, and when it comes back into
+   *  view (e.g. the phone is unlocked), load league.json again and redraw if an update changed it. */
+  watchForUpdates() {
+    this.lastCheck = Date.now();
+    const check = (minGap) => {
+      if (document.visibilityState !== "visible" || Date.now() - this.lastCheck < minGap) return;
+      this.lastCheck = Date.now();
+      this.checkForUpdate();
+    };
+    setInterval(() => check(0), App.CHECK_EVERY_MS);
+    document.addEventListener("visibilitychange", () => check(App.MIN_GAP_MS));
+  }
+
+  /** Load league.json; if it changed, show it, keeping the page and the scroll position. Waits for
+   *  the next check while a menu, a drop-down or a dialog is open, so nothing closes under the viewer. */
+  async checkForUpdate() {
+    let fresh;
+    try {
+      fresh = await League.fetchData();
+    } catch {
+      return;  // offline or a failed request: try again at the next check
+    }
+    const league = League.instance();
+    if (!fresh?.teams || fresh.generated_at === league.data.generated_at) return;
+    if (this.account.isOpen || document.querySelector("dialog[open], .dropdown-list:not([hidden])")) return;
+    league.data = fresh;
+    this.renderHeader();
+    if (this.locked) return;  // the login screen: don't wipe what's being typed
+    const { scrollX, scrollY } = window;
+    this.refresh();
+    window.scrollTo(scrollX, scrollY);
   }
 
   /** Redraw after logging in or out, or a theme change: the login screen, or the current page. */

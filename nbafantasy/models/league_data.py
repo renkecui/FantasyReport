@@ -16,7 +16,9 @@ class LeagueData:
     refreshed_on: str = ""                # New York date of the last update that read everything from ESPN
     # Games the starters played on each finished day of the week in progress, counting only games
     # played in a starting slot (dropped players included): {"week": 7, "days": {"2026-11-30":
-    # {team: 3, ...}, ...}, "lineups": {"2026-11-30": {team: [ESPN playerId in a starting slot]}}};
+    # {team: 3, ...}, ...}, "lineups": {"2026-11-30": {team: [ESPN playerId in a starting slot]}},
+    # "today": {"day": "2026-12-03", "played": {team: [{"slot": "PG", "name": "..."}, ...]}}} (today's
+    # starters who have played today);
     # {} if ESPN didn't send the daily lineups
     starter_games: dict = field(default_factory=dict)
     # Each NBA team's games from today on, by its ESPN abbreviation (e.g. "ORL"):

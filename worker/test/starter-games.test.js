@@ -19,10 +19,10 @@ const league = {
     fantasy_weeks: [{ number: 7, start: "2026-11-30", end: "2026-12-06" }],
   },
   roster: () => [
-    { slot: "PG", nba_team: "BOS", positions: "PG", weeks: { 7: { games: 2 } } },  // played both: Mon, Wed
-    { slot: "C", nba_team: "POR", positions: "C", weeks: {} },                     // sat out Monday's game
-    { slot: "Bench", nba_team: "ORL", positions: "SF", weeks: { 7: { games: 1 } } },
-    { slot: "IR", nba_team: "BOS", positions: "PG", weeks: {} },
+    { slot: "PG", name: "BOS guard", nba_team: "BOS", positions: "PG", weeks: { 7: { games: 2 } } },  // played both: Mon, Wed
+    { slot: "C", name: "POR center", nba_team: "POR", positions: "C", weeks: {} },                     // sat out Monday's game
+    { slot: "Bench", name: "ORL forward", nba_team: "ORL", positions: "SF", weeks: { 7: { games: 1 } } },
+    { slot: "IR", name: "BOS injured", nba_team: "BOS", positions: "PG", weeks: {} },
   ],
 };
 
@@ -88,4 +88,61 @@ test("players on IR don't count toward the games left", () => {
   // The BOS starter moved to IR: neither his Sunday game nor the other IR player's counts.
   const hurt = { ...league, roster: () => [roster[1], roster[2], { ...roster[0], slot: "IR" }, roster[3]] };
   assert.equal(new StarterGames(hurt, "2026-12-03").count("Flightcrew").left, 2);  // POR Thu and Sun only
+});
+
+// Today, as games are played: each update says which of today's starters have played (slot and name).
+// Mon-Wed are counted (3 + 0 + 2 = 5); Thursday's ORL-POR game starts at 7:30 PM in New York (00:30 UTC).
+const MON_TO_WED = { "2026-11-30": { Flightcrew: 3 }, "2026-12-01": { Flightcrew: 0 }, "2026-12-02": { Flightcrew: 2 } };
+const withToday = (played, { days = MON_TO_WED, day = "2026-12-03", games = league.data.nba_games, roster = league.roster } = {}) => ({
+  ...league, roster,
+  data: { ...league.data, nba_games: games, starter_games: { week: 7, days, today: { day, played: { Flightcrew: played } } } },
+});
+const THU_3PM = new Date("2026-12-03T20:00:00Z"), THU_9PM = new Date("2026-12-04T02:00:00Z"), THU_1030PM = new Date("2026-12-04T03:30:00Z");
+const CENTER = { slot: "C", name: "POR center" };
+
+test("before tonight's games, today's games are all still left", () => {
+  const c = new StarterGames(withToday([]), "2026-12-03", THU_3PM).count("Flightcrew");
+  assert.deepEqual(c, { played: 5, left: 3, total: 8, byDay: true });  // left: POR Thu, BOS and POR Sun
+});
+
+test("once a starter's game is played it moves from left to played", () => {
+  // The POR center played tonight: played goes up by 1, Thursday has no game left.
+  const c = new StarterGames(withToday([CENTER]), "2026-12-03", THU_1030PM).count("Flightcrew");
+  assert.deepEqual(c, { played: 6, left: 2, total: 8, byDay: true });
+  // Also while his game is still under way: it isn't counted again as left.
+  assert.deepEqual(new StarterGames(withToday([CENTER]), "2026-12-03", THU_9PM).count("Flightcrew"),
+    { played: 6, left: 2, total: 8, byDay: true });
+});
+
+test("a game under way whose starter hasn't played yet is still left", () => {
+  // At 9 PM the POR game is on, but the center hasn't checked in (or the next update hasn't seen it yet).
+  const c = new StarterGames(withToday([]), "2026-12-03", THU_9PM).count("Flightcrew");
+  assert.deepEqual(c, { played: 5, left: 3, total: 8, byDay: true });
+});
+
+test("a starter who sat out a game that is over is neither played nor left", () => {
+  // 3 hours after the 7:30 PM start the game is taken as over.
+  const c = new StarterGames(withToday([]), "2026-12-03", THU_1030PM).count("Flightcrew");
+  assert.deepEqual(c, { played: 5, left: 2, total: 7, byDay: true });
+});
+
+test("a later game tonight is still left, in a slot no one has played in yet", () => {
+  // BOS also plays at 10 PM: at 9 PM the POR center has played (C used), the BOS guard is still to play (PG open).
+  const games = [...league.data.nba_games, { start: "2026-12-04T03:00Z", away: "BOS", home: "LAL" }];
+  const c = new StarterGames(withToday([CENTER], { games }), "2026-12-03", THU_9PM).count("Flightcrew");
+  assert.deepEqual(c, { played: 6, left: 3, total: 9, byDay: true });  // left: BOS Thu, BOS and POR Sun
+  // If the PG slot was already used today (by a guard dropped since), the BOS guard can't start in it.
+  const full = new StarterGames(withToday([CENTER, { slot: "PG", name: "" }], { games }), "2026-12-03", THU_9PM).count("Flightcrew");
+  assert.deepEqual(full, { played: 7, left: 2, total: 9, byDay: true });
+});
+
+test("just after midnight, the day ESPN hasn't closed yet counts its games played so far", () => {
+  const c = new StarterGames(withToday([CENTER]), "2026-12-04", new Date("2026-12-04T05:10:00Z")).count("Flightcrew");
+  assert.deepEqual(c, { played: 6, left: 2, total: 8, byDay: true });
+});
+
+test("a day already counted isn't counted again", () => {
+  const days = { ...MON_TO_WED, "2026-12-03": { Flightcrew: 1 } };
+  const c = new StarterGames(withToday([CENTER], { days }), "2026-12-04", new Date("2026-12-04T15:00:00Z")).count("Flightcrew");
+  assert.deepEqual(c, { played: 6, left: 2, total: 8, byDay: true });
 });

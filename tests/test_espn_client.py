@@ -412,3 +412,30 @@ class LiveTotalsTest(unittest.TestCase):
         week = Week(7, False, [self.row("A", "B", 1, 8, 0, 0), self.row("B", "A", 8, 1, 0, 0)])
         EspnClient(Config(league_id=1))._catch_up_live_week(week, league, starters, {"A": [2], "B": [3]}, self.cards())
         self.assertEqual(week.rows[0].cat_wins, 1)  # Tuesday's lineup (43) is unknown
+
+
+class TodaySoFarTest(unittest.TestCase):
+    """Today's starters who have played: their slots, so the website counts today's games as they're played."""
+
+    def test_slots_of_the_starters_who_have_played_today(self):
+        from nbafantasy.espn.starter_days import StarterDays
+        schedule = [{"home": {"teamId": 1, "rosterForCurrentScoringPeriod": {"entries": [
+                        {"playerId": 1, "lineupSlotId": 0}, {"playerId": 2, "lineupSlotId": 11},
+                        {"playerId": 3, "lineupSlotId": 9}, {"playerId": 4, "lineupSlotId": 12}]}},
+                     "away": {"teamId": 2, "rosterForCurrentScoringPeriod": {"entries": [{"playerId": 5, "lineupSlotId": 4}]}}}]
+        starters = StarterDays.parse_starters(schedule, {1: "A", 2: "B"})
+        self.assertEqual(starters, {"A": [(1, 0), (2, 11), (3, 9)], "B": [(5, 4)]})  # the bench player is left out
+        played = {"59": {"total": {"GP": 1, "MIN": 30}}}
+        cards = {1: played, 2: played, 3: {"59": {"total": {"GP": 0, "MIN": 0}}}, 4: played}
+        names = {1: "Guard", 2: "Wing", 3: "Big"}  # player 2's name kept; a dropped player has no name
+        self.assertEqual(StarterDays.played_today(starters, 59, cards, names),
+                         {"A": [{"slot": "PG", "name": "Guard"}, {"slot": "UTIL", "name": "Wing"}], "B": []})
+        self.assertEqual(StarterDays.played_today(starters, 59, cards, {})["A"][0], {"slot": "PG", "name": ""})
+
+    def test_no_today_without_player_cards(self):
+        from nbafantasy.espn.starter_days import StarterDays
+        sd = StarterDays(SimpleNamespace(matchup_ids={7: ["42"]}, scoringPeriodId=43), {}, 7, date(2026, 10, 20))
+        starters = {"days": sd, "reused": {}, "reused_lineups": {}, "lineups": {}, "ids": set()}
+        self.assertNotIn("today", EspnClient._starter_games(starters, {}, 7, (43, {"A": [(1, 0)]})))
+        sg = EspnClient._starter_games(starters, {1: {"43": {"total": {"GP": 1}}}}, 7, (43, {"A": [(1, 0)]}), {1: "Guard"})
+        self.assertEqual(sg["today"], {"day": "2026-12-01", "played": {"A": [{"slot": "PG", "name": "Guard"}]}})

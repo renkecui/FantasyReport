@@ -153,19 +153,19 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/api-client.js` | `ApiClient` (singleton) | Calls the Worker; its address is the `nbafantasy-api` meta tag in `index.html` |
 | `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage` |
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
-| `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games played in a starting slot this week (`starter_games`) / that plus the games left (each day to come: the most non-IR players with a game who can fill the starting slots, by position, as ESPN counts them) |
+| `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games played in a starting slot this week, today's so far included (`starter_games`) / that plus the games left (today: the games of players who haven't played yet and whose game isn't over, in the slots still open; each day to come: the most non-IR players with a game who can fill the starting slots, by position, as ESPN counts them) |
 | `state/win-chance.js` | `WinChance` | The Weekly page's win chances (`win_chance`) for the week in progress |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches, the week picker |
 | `components/dropdown.js` | `Dropdown` | A drop-down list for the mouse and keyboard (the week and stat pickers); a week in progress shows a red "· Live" |
 | `components/sortable-table.js` | `SortableTable` | A table whose columns sort on click; remembers each table's sort |
-| `components/account-menu.js` | `AccountMenu` | The header's menu for the logged-in team: "Team theme…" and "Log out" |
+| `components/account-menu.js` | `AccountMenu` | The header's menu for the logged-in team: "My team", "Team theme…" and "Log out / switch team" |
 | `components/login-gate.js` | `LoginGate` | The login screen shown until someone logs in (username = team name, any case; league password) |
 | `components/theme-dialog.js` | `ThemeDialog` | Pick a free theme |
 | `pages/page.js` → `season-page.js`, `weekly-page.js`, `team-page.js`, `schedule-page.js`, `charts-page.js`, `help-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `TeamPage`, `SchedulePage`, `ChartsPage`, `HelpPage` | One class per page; the base class builds the category columns. `HelpPage` (linked from the footer) explains every page, with a contents sidebar that jumps between sections (`#/help/<section>` opens at one); update its text when a page changes |
 | `components/line-chart.js` | `LineChart` | A one-line-per-team SVG chart (legend, crosshair with a readout under the chart, table view); on a narrow chart the week labels shorten to numbers, and skip weeks if they still don't fit |
 | `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help` to a page |
-| `app.js` | `App` (singleton) | Loads the data, then shows the login screen or the current page |
+| `app.js` | `App` (singleton) | Loads the data, then shows the login screen or the current page; an open page loads `league.json` again every 5 minutes (and when it comes back into view) and redraws if an update changed it |
 | `main.js` | (none) | Entry point: `App.instance().start()` |
 | `loading-skeleton.js` | `LoadingSkeleton` | A plain script (not a module) that `index.html` runs before the first paint: while the data loads, it draws gray blocks in the shape of the page being opened (or the login card), using the pages' own layout classes. Update it when a page's layout changes |
 
@@ -214,13 +214,15 @@ For TO, fewer is better.
 - `title`, `season_year`, `generated_at`, `categories`, `lower_is_better` (TO), `player_stats`
 - `teams`: names in ESPN order (no "my team": the site uses whoever is logged in)
 - `draft_order`: the first-round pick order, empty before the draft. The Season table's "Draft order" sort and the Charts legend use it.
-- `starter_games`: `{"week", "days": {"2026-11-30": {team: games}}, "lineups": {"2026-11-30": {team: [ESPN player id]}}}`, the games each team's starters
+- `starter_games`: `{"week", "days": {"2026-11-30": {team: games}}, "lineups": {"2026-11-30": {team: [ESPN player id]}}, "today": {"day", "played": {team: [{"slot", "name"}]}}}`, the games each team's starters
   played on each finished day of the week in progress. A game counts when the player was in a
   starting slot that day (not Bench or IR) and played, so a player dropped since still counts for
   the days he started and a benched game doesn't. `StarterDays` reads each finished day's lineup
   (one ESPN request per day; finished days are reused until the next full refresh) and checks the
   game on the player cards, which include the dropped players. `lineups` (who started each day)
-  is kept so later updates needn't ask ESPN for those days again.
+  is kept so later updates needn't ask ESPN for those days again. `today` lists, for the day in
+  progress, the starters who have already played (their player card has the game), with their slot
+  and name, so the Teams page counts tonight's games as played as soon as an update sees them.
 - The week in progress's scores: ESPN's live matchup score (`cumulativeScoreLive`, asked for with
   the `mLiveScoring` view) where ESPN sends one, else its matchup score (`cumulativeScore`), which
   can lag hours behind the games. `LiveTotals` checks it against the starters' own games (each
