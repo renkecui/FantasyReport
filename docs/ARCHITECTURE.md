@@ -167,6 +167,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help` to a page |
 | `app.js` | `App` (singleton) | Loads the data, then shows the login screen or the current page |
 | `main.js` | (none) | Entry point: `App.instance().start()` |
+| `loading-skeleton.js` | `LoadingSkeleton` | A plain script (not a module) that `index.html` runs before the first paint: while the data loads, it draws gray blocks in the shape of the page being opened (or the login card), using the pages' own layout classes. Update it when a page's layout changes |
 
 The JavaScript singletons are created with `X.instance()`; calling `new X()` a second time throws.
 

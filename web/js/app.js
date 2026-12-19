@@ -15,6 +15,7 @@
  *   Page → SeasonPage, WeeklyPage, TeamPage, SchedulePage, ChartsPage, HelpPage
  *   Router                        #/season, #/weekly/<n>, #/team/<name>, #/schedule/<n>, #/charts, #/help → a page
  *   App (singleton)               loads everything, draws the header, starts the router
+ * loading-skeleton.js (a plain script, not a module) draws the page's shape in gray while App loads.
  */
 import { AccountMenu } from "./components/account-menu.js";
 import { LoginGate } from "./components/login-gate.js";
@@ -45,6 +46,7 @@ export class App {
   /** With login set up (the Worker's address in index.html), nobody sees the site until they log in. */
   get locked() { return ApiClient.instance().enabled && !Session.instance().loggedIn; }
 
+  /** Until this finishes, <main> shows the loading skeleton (js/loading-skeleton.js). */
   async start() {
     try {
       await League.instance().load();
@@ -53,8 +55,14 @@ export class App {
       this.main.replaceChildren(el("p", { class: "state error" },
         `Couldn't load the league data (${e.message}). Try reloading the page.`));
       document.getElementById("updated").textContent = "";
+      document.body.classList.remove("locked");  // the skeleton may have assumed the login screen
       return;
+    } finally {
+      // The loading skeleton is replaced by the page, the login screen or the error.
+      this.main.removeAttribute("aria-busy");
     }
+    // The loading skeleton draws this many rows next time (js/loading-skeleton.js).
+    try { localStorage.setItem("nbafantasy.teams", String(League.instance().teamNames.length)); } catch { /* storage unavailable */ }
     this.renderHeader();
     this.router.start();
     this.refresh();

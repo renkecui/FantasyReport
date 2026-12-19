@@ -140,6 +140,105 @@ main.wrap { padding-top: 36px; padding-bottom: 8px; outline: none; }
 .state { color: var(--muted); padding: 40px 0; text-align: center; }
 .state.error { color: var(--loss); }
 
+/* The loading skeleton (js/loading-skeleton.js): gray blocks in the shape of the page being opened,
+   laid out by the pages' own classes, with a light sweep across them. */
+.skeleton {
+  --sk-base: color-mix(in srgb, var(--muted) 16%, transparent);
+  --sk-shine: color-mix(in srgb, var(--muted) 28%, transparent);
+  display: block;
+  flex: none;
+  max-width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--sk-base) 0 40%, var(--sk-shine) 50%, var(--sk-base) 60% 100%)
+    0 0 / 300% 100% var(--sk-base);
+  background-attachment: fixed;  /* one sweep across the whole page, not one per block */
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+.skeleton-page .page-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+.skeleton-title { height: 24px; max-width: 70%; }
+.skeleton-text { margin-top: 10px; }
+.skeleton-pill { height: 30px; border-radius: 8px; }
+.skeleton-label { height: 10px; }
+.skeleton-note { height: 10px; margin: 0 0 12px; }
+.skeleton-section-title { height: 18px; margin: 26px 0 12px; }
+.skeleton-gap { margin-top: 22px; }
+.skeleton-gap .skeleton-section-title { margin: 0; }
+/* Tables: a group header strip, a column header strip, then rows of a name and evenly cut cells. */
+.skeleton-table { padding: 0; overflow: hidden; }
+.skeleton-row { display: flex; align-items: center; gap: 24px; padding: 13px 12px; border-bottom: 1px solid var(--border); }
+.skeleton-row:last-child { border-bottom: 0; }
+.skeleton-groups { padding: 8px 12px 6px 186px; border-bottom: 0; }
+.skeleton-group-cells, .skeleton-cells { flex: 1 1 0; min-width: 0; border-radius: 0; }
+.skeleton-group-cells {
+  height: 8px;
+  -webkit-mask: repeating-linear-gradient(90deg, transparent 0 18%, #000 18% 32%, transparent 32% 50%);
+  mask: repeating-linear-gradient(90deg, transparent 0 18%, #000 18% 32%, transparent 32% 50%);
+}
+.skeleton-head { background: var(--surface-2); padding-top: 11px; padding-bottom: 11px; }
+.skeleton-head .skeleton { height: 10px; }
+.skeleton-cells {
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 46px, transparent 46px 66px);
+  mask: repeating-linear-gradient(90deg, #000 0 46px, transparent 46px 66px);
+}
+/* Weekly: matchup cards */
+.skeleton-matchup-side { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0 6px 9px;
+  border-left: 4px solid var(--border); margin: 3px 0; }
+.skeleton-chance { height: 5px; margin: 7px 0 1px; }
+/* Teams */
+.skeleton-team-picker .skeleton { height: 34px; border-radius: 999px; }
+.skeleton-team-head { padding: 14px 16px; border-left: 6px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.skeleton-page .stat-tile { border-top: 3px solid var(--border); }
+.skeleton-value { height: 22px; margin-top: 8px; }
+.skeleton-chip { height: 52px; border-color: transparent; }
+.skeleton-chip.tall { height: 62px; }
+.position-counts > .skeleton-label { margin-bottom: 8px; }
+.skeleton-page .roster-controls { margin-bottom: 12px; }
+/* Schedule: day columns of game cards */
+.skeleton-day-head { display: grid; gap: 6px; margin-bottom: 10px; }
+.skeleton-game { display: grid; grid-template-columns: 1fr auto; gap: 10px 6px; padding: 10px 8px; }
+.skeleton-game .skeleton { max-width: 100%; }
+.skeleton-game .skeleton-label { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+/* Charts: legend, gridlines, week labels */
+.skeleton-legend { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 4px 0 18px; }
+.skeleton-legend .skeleton { height: 10px; }
+.skeleton-plot { height: 270px; margin: 0 40px 0 4px;
+  background: repeating-linear-gradient(180deg, var(--border) 0 1px, transparent 1px 54px); }
+.skeleton-axis { display: flex; justify-content: space-between; margin: 10px 40px 8px 4px; }
+.skeleton-axis .skeleton { height: 10px; }
+/* Help: contents list and definition cards */
+.skeleton-toc-links { display: grid; gap: 18px; margin: 18px 0 0 12px; }
+.skeleton-toc > .skeleton-label { margin-left: 12px; }
+.skeleton-dl { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 4px 16px; }
+.skeleton-dl-item { display: grid; gap: 9px; padding: 14px 0; }
+.skeleton-dl-item + .skeleton-dl-item { border-top: 1px solid var(--border); }
+.skeleton-term { height: 13px; }
+.skeleton-line { height: 11px; }
+/* Login card */
+.login-card .skeleton-title { margin-bottom: 2px; }
+.login-card .skeleton-text { margin: 4px 0 14px; }
+.login-card .skeleton-label { margin-top: 10px; }
+.login-card .skeleton-note { margin: 2px 0 0; }
+.skeleton-input { height: 40px; border: 1px solid var(--border); border-radius: 8px; }
+.login-card .skeleton-check { margin-top: 16px; }
+.skeleton-button { height: 42px; margin-top: 18px; border-radius: 8px;
+  --sk-base: color-mix(in srgb, var(--accent) 30%, transparent); --sk-shine: color-mix(in srgb, var(--accent) 45%, transparent); }
+/* In the dark header bar, under the league name */
+.skeleton-updated { width: 210px; height: 11px; margin-top: 5px; --sk-base: rgb(255 255 255 / 0.12); --sk-shine: rgb(255 255 255 / 0.24); }
+@media (max-width: 900px) {
+  .skeleton-toc-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+  .skeleton-toc-links .skeleton { height: 30px; border-radius: 999px; }
+  .skeleton-toc > .skeleton-label { margin-left: 0; }
+}
+@media (max-width: 640px) {
+  .skeleton-name { flex-basis: 96px !important; width: 96px !important; }
+  .skeleton-groups { padding-left: 132px; }
+  .skeleton-plot { height: 200px; margin-right: 32px; }
+}
+
 .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }

@@ -23,7 +23,7 @@
         <span class="brand-mark" aria-hidden="true">🏀</span>
         <div>
           <h1 id="league-title">Fantasy Report</h1>
-          <p class="updated" id="updated">Loading…</p>
+          <p class="updated" id="updated"><span class="skeleton skeleton-updated" aria-hidden="true"></span></p>
         </div>
       </div>
       <div class="header-right">
@@ -39,9 +39,11 @@
     </div>
   </header>
 
-  <main class="wrap" id="main" tabindex="-1">
-    <p class="state">Loading league data…</p>
+  <main class="wrap" id="main" tabindex="-1" aria-busy="true">
+    <p class="sr-only" role="status">Loading league data…</p>
   </main>
+  <!-- Draws a skeleton of the page being opened while the data loads (before the first paint). -->
+  <script src="js/loading-skeleton.js"></script>
 
   <footer class="wrap site-footer">
     <p id="footer-updated" hidden></p>
