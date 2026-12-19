@@ -13,13 +13,18 @@ export class League {
   }
 
   async load() {
-    const res = await fetch(League.DATA_URL, { cache: "no-cache" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    this.data = await res.json();
+    this.data = await League.fetchData();
     if (this.data.schema_version !== League.SCHEMA_VERSION) {
       console.warn(`league.json schema ${this.data.schema_version}, page expects ${League.SCHEMA_VERSION}`);
     }
     return this;
+  }
+
+  /** The published league.json, asking the server for its latest copy. */
+  static async fetchData() {
+    const res = await fetch(League.DATA_URL, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
   }
 
   get title() { return this.data.title; }
