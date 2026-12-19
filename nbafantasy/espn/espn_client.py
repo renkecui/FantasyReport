@@ -134,7 +134,8 @@ class EspnClient:
                           draft_order=prev.draft_order if prev else self.draft_order(league, names),
                           refreshed_on=prev.refreshed_on if prev else self.today,
                           starter_games=self._starter_games(starters, cards, current,
-                                                            (league.scoringPeriodId, today_starters)),
+                                                            (league.scoringPeriodId, today_starters),
+                                                            {p.playerId: p.name for t in league.teams for p in t.roster}),
                           nba_schedule=self._nba_schedule(league), **season)
 
     @staticmethod
@@ -352,10 +353,11 @@ class EspnClient:
             return None
 
     @staticmethod
-    def _starter_games(starters, cards, current, today=None):
+    def _starter_games(starters, cards, current, today=None, player_names=None):
         """{"week", "days": {day: {team: games}}, "lineups": {day: {team: [playerId]}},
-        "today": {"day", "played": {team: [slot]}}} (see LeagueData.starter_games), or {} without
-        data. today: (today's scoring period, {team: [(playerId, lineupSlotId)]}) or None."""
+        "today": {"day", "played": {team: [{"slot", "name"}]}}} (see LeagueData.starter_games), or {}
+        without data. today: (today's scoring period, {team: [(playerId, lineupSlotId)]}) or None;
+        player_names: {playerId: name} of the rostered players."""
         if not starters or (starters["lineups"] and not cards):
             return {}
         days, lineups = dict(starters["reused"]), dict(starters.get("reused_lineups") or {})
@@ -367,7 +369,7 @@ class EspnClient:
         period, starters_now = today or (None, None)
         if starters_now and cards and period:
             out["today"] = {"day": starters["days"].day(period),
-                            "played": StarterDays.played_slots(starters_now, period, cards)}
+                            "played": StarterDays.played_today(starters_now, period, cards, player_names or {})}
         return out
 
     @staticmethod

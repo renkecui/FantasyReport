@@ -97,9 +97,11 @@ class LeagueJsonTest(unittest.TestCase):
 
     def test_todays_games_so_far_are_published_for_league_teams_only(self):
         team = self.data.teams[0]
-        self.data.starter_games = {"week": 7, "days": {}, "today": {"day": "2026-12-03", "played": {team: ["PG", "UTIL"], "Not a team": ["C"]}}}
+        played = [{"slot": "PG", "name": "A"}, {"slot": "UTIL", "name": ""}]
+        self.data.starter_games = {"week": 7, "days": {}, "today": {"day": "2026-12-03", "played": {
+            team: played, "Not a team": [{"slot": "C", "name": "B"}]}}}
         payload = json.loads(LeagueJson(self.data, "T", 2027).to_text())
-        self.assertEqual(payload["starter_games"]["today"], {"day": "2026-12-03", "played": {team: ["PG", "UTIL"]}})
+        self.assertEqual(payload["starter_games"]["today"], {"day": "2026-12-03", "played": {team: played}})
 
     def test_payload_is_json_and_has_no_config_fields(self):
         text = json.dumps(self.p)

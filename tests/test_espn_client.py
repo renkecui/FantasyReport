@@ -427,12 +427,15 @@ class TodaySoFarTest(unittest.TestCase):
         self.assertEqual(starters, {"A": [(1, 0), (2, 11), (3, 9)], "B": [(5, 4)]})  # the bench player is left out
         played = {"59": {"total": {"GP": 1, "MIN": 30}}}
         cards = {1: played, 2: played, 3: {"59": {"total": {"GP": 0, "MIN": 0}}}, 4: played}
-        self.assertEqual(StarterDays.played_slots(starters, 59, cards), {"A": ["PG", "UTIL"], "B": []})
+        names = {1: "Guard", 2: "Wing", 3: "Big"}  # player 2's name kept; a dropped player has no name
+        self.assertEqual(StarterDays.played_today(starters, 59, cards, names),
+                         {"A": [{"slot": "PG", "name": "Guard"}, {"slot": "UTIL", "name": "Wing"}], "B": []})
+        self.assertEqual(StarterDays.played_today(starters, 59, cards, {})["A"][0], {"slot": "PG", "name": ""})
 
     def test_no_today_without_player_cards(self):
         from nbafantasy.espn.starter_days import StarterDays
         sd = StarterDays(SimpleNamespace(matchup_ids={7: ["42"]}, scoringPeriodId=43), {}, 7, date(2026, 10, 20))
         starters = {"days": sd, "reused": {}, "reused_lineups": {}, "lineups": {}, "ids": set()}
         self.assertNotIn("today", EspnClient._starter_games(starters, {}, 7, (43, {"A": [(1, 0)]})))
-        sg = EspnClient._starter_games(starters, {1: {"43": {"total": {"GP": 1}}}}, 7, (43, {"A": [(1, 0)]}))
-        self.assertEqual(sg["today"], {"day": "2026-12-01", "played": {"A": ["PG"]}})
+        sg = EspnClient._starter_games(starters, {1: {"43": {"total": {"GP": 1}}}}, 7, (43, {"A": [(1, 0)]}), {1: "Guard"})
+        self.assertEqual(sg["today"], {"day": "2026-12-01", "played": {"A": [{"slot": "PG", "name": "Guard"}]}})

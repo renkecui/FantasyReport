@@ -55,7 +55,7 @@ export class TeamPage extends Page {
     t.title = c.byDay
       ? `Week ${sg.week.number}: ${c.played} games played in a starting slot, today's so far included (their stats `
         + `counted, including players dropped since; games on the Bench or IR don't count) / that plus ${c.left} games `
-        + `left: today's games not started yet, and on each day to come the most players (IR left out) with a game who `
+        + `left: today's games still to play, and on each day to come the most players (IR left out) with a game who `
         + `can fill the starting slots, as ESPN counts games remaining.`
       : `Week ${sg.week.number}: games the current starters (not Bench or IR) played / that total plus `
         + `${c.left} games left (the most the roster, IR left out, can start on each day to come). A game a starter sat out doesn't count.`;

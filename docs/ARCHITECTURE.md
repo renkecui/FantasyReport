@@ -153,7 +153,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/api-client.js` | `ApiClient` (singleton) | Calls the Worker; its address is the `nbafantasy-api` meta tag in `index.html` |
 | `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage` |
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
-| `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games played in a starting slot this week, today's so far included (`starter_games`) / that plus the games left (today: the games not started yet, in the slots still open; each day to come: the most non-IR players with a game who can fill the starting slots, by position, as ESPN counts them) |
+| `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games played in a starting slot this week, today's so far included (`starter_games`) / that plus the games left (today: the games of players who haven't played yet and whose game isn't over, in the slots still open; each day to come: the most non-IR players with a game who can fill the starting slots, by position, as ESPN counts them) |
 | `state/win-chance.js` | `WinChance` | The Weekly page's win chances (`win_chance`) for the week in progress |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches, the week picker |
@@ -214,15 +214,15 @@ For TO, fewer is better.
 - `title`, `season_year`, `generated_at`, `categories`, `lower_is_better` (TO), `player_stats`
 - `teams`: names in ESPN order (no "my team": the site uses whoever is logged in)
 - `draft_order`: the first-round pick order, empty before the draft. The Season table's "Draft order" sort and the Charts legend use it.
-- `starter_games`: `{"week", "days": {"2026-11-30": {team: games}}, "lineups": {"2026-11-30": {team: [ESPN player id]}}, "today": {"day", "played": {team: [slot]}}}`, the games each team's starters
+- `starter_games`: `{"week", "days": {"2026-11-30": {team: games}}, "lineups": {"2026-11-30": {team: [ESPN player id]}}, "today": {"day", "played": {team: [{"slot", "name"}]}}}`, the games each team's starters
   played on each finished day of the week in progress. A game counts when the player was in a
   starting slot that day (not Bench or IR) and played, so a player dropped since still counts for
   the days he started and a benched game doesn't. `StarterDays` reads each finished day's lineup
   (one ESPN request per day; finished days are reused until the next full refresh) and checks the
   game on the player cards, which include the dropped players. `lineups` (who started each day)
   is kept so later updates needn't ask ESPN for those days again. `today` lists, for the day in
-  progress, the slots of the starters who have already played (their player card has the game),
-  so the Teams page counts tonight's games as played as soon as an update sees them.
+  progress, the starters who have already played (their player card has the game), with their slot
+  and name, so the Teams page counts tonight's games as played as soon as an update sees them.
 - The week in progress's scores: ESPN's live matchup score (`cumulativeScoreLive`, asked for with
   the `mLiveScoring` view) where ESPN sends one, else its matchup score (`cumulativeScore`), which
   can lag hours behind the games. `LiveTotals` checks it against the starters' own games (each

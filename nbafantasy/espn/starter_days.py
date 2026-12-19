@@ -78,12 +78,14 @@ class StarterDays:
         return {team: sum(1 for pid in ids if cls.played(pid, period, cards)) for team, ids in lineups.items()}
 
     @classmethod
-    def played_slots(cls, starters: Dict[str, Iterable[Tuple[int, int]]], period: int,
-                     cards: Dict[int, dict]) -> Dict[str, List[str]]:
-        """{team: [slot name, ...]}: the slots of today's starters who have played today (their card
-        has today's game, finished or under way). The website counts those games as played and
-        leaves those slots out of today's games left."""
-        return {team: [cls.SLOT_NAMES.get(slot, "UTIL") for pid, slot in entries if cls.played(pid, period, cards)]
+    def played_today(cls, starters: Dict[str, Iterable[Tuple[int, int]]], period: int,
+                     cards: Dict[int, dict], player_names: Dict[int, str]) -> Dict[str, List[dict]]:
+        """{team: [{"slot", "name"}, ...]}: today's starters who have played today (their card has
+        today's game, finished or under way), with their slot and name ("" for a player no longer
+        on a roster). The website counts those games as played, leaves those slots out of today's
+        games left and doesn't count those players' games as left."""
+        return {team: [{"slot": cls.SLOT_NAMES.get(slot, "UTIL"), "name": player_names.get(pid, "")}
+                       for pid, slot in entries if cls.played(pid, period, cards)]
                 for team, entries in starters.items()}
 
     @staticmethod
