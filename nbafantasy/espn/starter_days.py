@@ -1,6 +1,6 @@
 import json
 from datetime import date, timedelta
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, Tuple
 
 
 class StarterDays:
@@ -16,6 +16,9 @@ class StarterDays:
     last published league until the next full refresh."""
 
     NOT_STARTING = (12, 13)  # ESPN lineupSlotId: Bench, IR
+    # ESPN lineupSlotId -> the website's slot name (espn_api's POSITION_MAP, with UT as "UTIL")
+    SLOT_NAMES = {0: "PG", 1: "SG", 2: "SF", 3: "PF", 4: "C", 5: "G", 6: "F", 7: "SG/SF", 8: "G/F",
+                  9: "PF/C", 10: "F/C", 11: "UTIL"}
 
     def __init__(self, league, names: Dict[int, str], matchup_period: int, opening_day: date):
         self.league = league
@@ -50,6 +53,11 @@ class StarterDays:
     def parse_lineups(cls, schedule, names: Dict[int, str]) -> Dict[str, List[int]]:
         """{team: [playerId, ...]} in a starting slot, from matchup scores asked for one scoring
         period; {} if ESPN sent no roster entries."""
+        return {team: [pid for pid, _ in starters] for team, starters in cls.parse_starters(schedule, names).items()}
+
+    @classmethod
+    def parse_starters(cls, schedule, names: Dict[int, str]) -> Dict[str, List[Tuple[int, int]]]:
+        """{team: [(playerId, lineupSlotId), ...]} in a starting slot (see parse_lineups)."""
         out, seen = {}, False
         for m in schedule or []:
             for side in ("home", "away"):
@@ -59,18 +67,29 @@ class StarterDays:
                     continue
                 entries = (t.get("rosterForCurrentScoringPeriod") or {}).get("entries") or []
                 seen = seen or bool(entries)
-                out[team] = [cls.player_id(e) for e in entries
+                out[team] = [(cls.player_id(e), e.get("lineupSlotId")) for e in entries
                              if e.get("lineupSlotId") not in cls.NOT_STARTING and cls.player_id(e)]
         return out if seen else {}
 
-    @staticmethod
-    def counts(lineups: Dict[str, Iterable[int]], period: int, cards: Dict[int, dict]) -> Dict[str, int]:
+    @classmethod
+    def counts(cls, lineups: Dict[str, Iterable[int]], period: int, cards: Dict[int, dict]) -> Dict[str, int]:
         """{team: games} on one day: starters whose player card has a game that day.
         cards: {playerId: espn_api Player.stats}, a game keyed by its scoring period."""
-        def played(pid):
-            game = ((cards.get(pid) or {}).get(str(period)) or {}).get("total") or {}
-            return bool(game.get("GP") or game.get("MIN"))
-        return {team: sum(1 for pid in ids if played(pid)) for team, ids in lineups.items()}
+        return {team: sum(1 for pid in ids if cls.played(pid, period, cards)) for team, ids in lineups.items()}
+
+    @classmethod
+    def played_slots(cls, starters: Dict[str, Iterable[Tuple[int, int]]], period: int,
+                     cards: Dict[int, dict]) -> Dict[str, List[str]]:
+        """{team: [slot name, ...]}: the slots of today's starters who have played today (their card
+        has today's game, finished or under way). The website counts those games as played and
+        leaves those slots out of today's games left."""
+        return {team: [cls.SLOT_NAMES.get(slot, "UTIL") for pid, slot in entries if cls.played(pid, period, cards)]
+                for team, entries in starters.items()}
+
+    @staticmethod
+    def played(pid, period, cards) -> bool:
+        game = ((cards.get(pid) or {}).get(str(period)) or {}).get("total") or {}
+        return bool(game.get("GP") or game.get("MIN"))
 
     # ---------------------------------------------------------------- internals
     @staticmethod

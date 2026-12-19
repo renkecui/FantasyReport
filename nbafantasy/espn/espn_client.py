@@ -118,7 +118,8 @@ class EspnClient:
                  for mp in range(1, current + 1)]
         season = self._nba_season(league)
         starters = self._starter_lineups(league, names, current, season["nba_games"], prev)
-        today = StarterDays.parse_lineups(live, names)  # today's starters, from the same answer
+        today_starters = StarterDays.parse_starters(live, names)  # today's starters, from the same answer
+        today = {team: [pid for pid, _ in s] for team, s in today_starters.items()}
         # Rosters come with the League object, so every team's roster costs no extra request.
         # Each player's games this season take one more request for all of them (plus the players
         # who started this week and were dropped since).
@@ -132,7 +133,8 @@ class EspnClient:
         return LeagueData(teams=order, weeks=weeks, rosters=rosters, season_year=self.year,
                           draft_order=prev.draft_order if prev else self.draft_order(league, names),
                           refreshed_on=prev.refreshed_on if prev else self.today,
-                          starter_games=self._starter_games(starters, cards, current),
+                          starter_games=self._starter_games(starters, cards, current,
+                                                            (league.scoringPeriodId, today_starters)),
                           nba_schedule=self._nba_schedule(league), **season)
 
     @staticmethod
@@ -350,9 +352,10 @@ class EspnClient:
             return None
 
     @staticmethod
-    def _starter_games(starters, cards, current):
-        """{"week", "days": {day: {team: games}}, "lineups": {day: {team: [playerId]}}} (see
-        LeagueData.starter_games), or {} without data."""
+    def _starter_games(starters, cards, current, today=None):
+        """{"week", "days": {day: {team: games}}, "lineups": {day: {team: [playerId]}},
+        "today": {"day", "played": {team: [slot]}}} (see LeagueData.starter_games), or {} without
+        data. today: (today's scoring period, {team: [(playerId, lineupSlotId)]}) or None."""
         if not starters or (starters["lineups"] and not cards):
             return {}
         days, lineups = dict(starters["reused"]), dict(starters.get("reused_lineups") or {})
@@ -360,7 +363,12 @@ class EspnClient:
             day = starters["days"].day(period)
             days[day] = StarterDays.counts(lineup, period, cards)
             lineups[day] = lineup
-        return {"week": current, "days": dict(sorted(days.items())), "lineups": dict(sorted(lineups.items()))}
+        out = {"week": current, "days": dict(sorted(days.items())), "lineups": dict(sorted(lineups.items()))}
+        period, starters_now = today or (None, None)
+        if starters_now and cards and period:
+            out["today"] = {"day": starters["days"].day(period),
+                            "played": StarterDays.played_slots(starters_now, period, cards)}
+        return out
 
     @staticmethod
     def group_games(stats, periods) -> Dict[int, PlayerWeek]:

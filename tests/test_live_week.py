@@ -168,6 +168,9 @@ class LiveWeekEndToEndTest(unittest.TestCase):
         payload = json.loads(LeagueJson(data, "T", 2027, now=now).to_text())
         self.assertEqual(sorted(payload["starter_games"]["lineups"]), ["2026-12-14", "2026-12-15", "2026-12-16"])
         self.assertEqual(payload["starter_games"]["days"]["2026-12-15"], {"J": 2, "F": 2})
+        # today (Thu, period 59) so far: J's two point guards have played (the center has no game yet),
+        # both of F's starters have
+        self.assertEqual(payload["starter_games"]["today"], {"day": "2026-12-17", "played": {"J": ["PG", "PG"], "F": ["PG", "C"]}})
         chance = payload["win_chance"]
         self.assertEqual(chance["week"], 9)
         self.assertGreater(chance["teams"]["J"]["win"], 0.9)  # from the live totals, not 2-7
