@@ -12,8 +12,9 @@ class StarterDays:
 
     ESPN keeps every day's lineup: the matchup scores for a past scoring period (one per day) list
     each team's roster as it was that day ("rosterForCurrentScoringPeriod"), with each player's
-    slot. That is one request per day; finished days don't change, so updates reuse them from the
-    last published league until the next full refresh."""
+    slot. That is one request per day; a finished day's lineup doesn't change, so updates reuse it
+    from the last published league until the next full refresh. The games are counted again on
+    every update, from the latest player cards."""
 
     NOT_STARTING = (12, 13)  # ESPN lineupSlotId: Bench, IR
     # ESPN lineupSlotId -> the website's slot name (espn_api's POSITION_MAP, with UT as "UTIL")

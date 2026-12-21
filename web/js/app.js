@@ -22,6 +22,7 @@ import { LoginGate } from "./components/login-gate.js";
 import { Router } from "./router.js";
 import { ApiClient } from "./state/api-client.js";
 import { League } from "./state/league.js";
+import { NbaSchedule } from "./state/nba-schedule.js";
 import { Session } from "./state/session.js";
 import { TeamThemes } from "./state/team-themes.js";
 import { Dom } from "./util/dom.js";
@@ -32,9 +33,9 @@ const el = Dom.el;
 /** Starts the site: loads the league and themes, then shows the login screen or the current page. */
 export class App {
   static #instance = null;
-  // How often an open page checks for new data (the league updates every 10 minutes), and the
-  // shortest gap between checks when the page comes back into view.
-  static CHECK_EVERY_MS = 5 * 60 * 1000;
+  // How often an open page checks for new data (the same 10 minutes as the league's updates), and
+  // the shortest gap between checks when the page comes back into view.
+  static CHECK_EVERY_MS = 10 * 60 * 1000;
   static MIN_GAP_MS = 60 * 1000;
 
   static instance() { return (App.#instance ??= new App()); }
@@ -76,8 +77,9 @@ export class App {
     this.watchForUpdates();
   }
 
-  /** Keep an open page current: every few minutes while it's in view, and when it comes back into
-   *  view (e.g. the phone is unlocked), load league.json again and redraw if an update changed it. */
+  /** Keep an open page current: every 10 minutes while it's in view, and when it comes back into view
+   *  (e.g. the phone is unlocked), load league.json and the team themes again, and redraw if an
+   *  update changed them or a new day started. */
   watchForUpdates() {
     this.lastCheck = Date.now();
     const check = (minGap) => {
@@ -89,21 +91,29 @@ export class App {
     document.addEventListener("visibilitychange", () => check(App.MIN_GAP_MS));
   }
 
-  /** Load league.json; if it changed, show it, keeping the page and the scroll position. Waits for
-   *  the next check while a menu, a drop-down or a dialog is open, so nothing closes under the viewer. */
+  /** Load league.json and the themes; if either changed (or the New York date did), show them,
+   *  keeping the page and the scroll position. Waits for the next check while a menu, a drop-down
+   *  or a dialog is open, so nothing closes under the viewer. */
   async checkForUpdate() {
-    let fresh;
-    try {
-      fresh = await League.fetchData();
-    } catch {
-      return;  // offline or a failed request: try again at the next check
+    const league = League.instance(), themes = TeamThemes.instance();
+    const before = JSON.stringify(themes.assignments);
+    const [fresh] = await Promise.all([
+      League.fetchData().catch(() => null),  // offline or a failed request: try again at the next check
+      ApiClient.instance().enabled ? themes.refresh() : null,
+    ]);
+    if (fresh?.teams && fresh.generated_at !== league.data.generated_at) {
+      league.data = fresh;
+      this.redrawPending = true;
     }
-    const league = League.instance();
-    if (!fresh?.teams || fresh.generated_at === league.data.generated_at) return;
+    if (JSON.stringify(themes.assignments) !== before) this.redrawPending = true;
+    if (NbaSchedule.nyDate(new Date()) !== this.renderedDay) this.redrawPending = true;
+    if (!this.redrawPending) return;
+    if (this.locked) {  // the login screen: only the header, so what's being typed stays
+      this.renderHeader();
+      return;
+    }
     if (this.account.isOpen || document.querySelector("dialog[open], .dropdown-list:not([hidden])")) return;
-    league.data = fresh;
     this.renderHeader();
-    if (this.locked) return;  // the login screen: don't wipe what's being typed
     const { scrollX, scrollY } = window;
     this.refresh();
     window.scrollTo(scrollX, scrollY);
@@ -112,6 +122,8 @@ export class App {
   /** Redraw after logging in or out, or a theme change: the login screen, or the current page. */
   refresh() {
     const locked = this.locked;
+    this.renderedDay = NbaSchedule.nyDate(new Date());  // pages show "today" (games, games left)
+    this.redrawPending = false;
     document.body.classList.toggle("locked", locked);
     this.account.render();
     if (locked) this.gate.render();

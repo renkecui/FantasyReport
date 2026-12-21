@@ -262,9 +262,24 @@ class StarterDaysTest(unittest.TestCase):
         starters = client._starter_lineups(league, {1: "A", 2: "B"}, 7, [{"start": "2026-10-20T23:00Z", "period": 1}], prev)
         self.assertEqual(league.asked, [44])
         self.assertEqual(starters["ids"], {1, 2, 3})  # reused days' starters get player cards too
-        sg = client._starter_games(starters, {1: self.card(44)}, 7)
+        cards = {1: self.card(42, 44), 2: self.card(42, 43), 3: self.card(42)}
+        sg = client._starter_games(starters, cards, 7)
         self.assertEqual(sg["days"], {"2026-11-30": {"A": 2, "B": 1}, "2026-12-01": {"A": 1, "B": 0}, "2026-12-02": {"A": 1, "B": 0}})
         self.assertEqual(sg["lineups"]["2026-11-30"], {"A": [1, 2], "B": [3]})
+
+    def test_a_reused_days_games_are_counted_again_from_the_latest_cards(self):
+        """The lineup is reused, but a game that finished late or a stat correction still comes through."""
+        league = self.FakeLeague({43: {1: [(1, 0)], 2: []}, 44: {1: [(1, 0)], 2: []}})
+        prev = SimpleNamespace(starter_days=lambda week: {"2026-11-30": {"A": 1, "B": 0}},  # counted early: B's game wasn't in yet
+                               starter_lineups=lambda week: {"2026-11-30": {"A": [1], "B": [3]}})
+        client = EspnClient(Config(league_id=1))
+        starters = client._starter_lineups(league, {1: "A", 2: "B"}, 7, [{"start": "2026-10-20T23:00Z", "period": 1}], prev)
+        sg = client._starter_games(starters, {1: self.card(42, 44), 3: self.card(42)}, 7)
+        self.assertEqual(sg["days"]["2026-11-30"], {"A": 1, "B": 1})
+        self.assertEqual(league.asked, [43, 44])  # still no request for Monday's lineup
+        # Without player cards the counts published before are kept.
+        starters = client._starter_lineups(league, {1: "A", 2: "B"}, 7, [{"start": "2026-10-20T23:00Z", "period": 1}], prev)
+        self.assertEqual(client._starter_games(dict(starters, lineups={}), {}, 7)["days"]["2026-11-30"], {"A": 1, "B": 0})
 
     def test_a_counted_day_without_its_lineups_is_asked_again(self):
         league = self.FakeLeague({42: {1: [(1, 0)], 2: [(3, 0)]}, 43: {1: [(1, 0)], 2: [(3, 0)]}, 44: {1: [(1, 0)], 2: []}})

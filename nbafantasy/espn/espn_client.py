@@ -361,6 +361,13 @@ class EspnClient:
         if not starters or (starters["lineups"] and not cards):
             return {}
         days, lineups = dict(starters["reused"]), dict(starters.get("reused_lineups") or {})
+        if cards:
+            # A reused day's lineup can't change, but its games are counted again from the latest
+            # player cards (a game that finished late, a stat correction).
+            periods = {starters["days"].day(p): p for p in starters["days"].finished_periods()}
+            for day, lineup in lineups.items():
+                if day in periods:
+                    days[day] = StarterDays.counts(lineup, periods[day], cards)
         for period, lineup in starters["lineups"].items():
             day = starters["days"].day(period)
             days[day] = StarterDays.counts(lineup, period, cards)
