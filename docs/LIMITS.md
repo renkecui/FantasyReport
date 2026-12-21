@@ -25,7 +25,9 @@ three savings, so the extra runs cost far less than 50 times as much:
   after the day's first update, takes finished weeks, the draft order and the season from it. Only
   the week in progress is read from ESPN: about 6 requests instead of 20 (week 7) to 45 (late
   season). The Teams page's "Starter games" adds one request per finished day of the week, read
-  once a day (up to 6, in the day's first update) and once more when a new day finishes. The day's first update still reads everything, so ESPN's stat corrections come through.
+  once a day (up to 6, in the day's first update) and once more when a new day finishes; the
+  games in those lineups are counted again on every update, from the player cards it reads anyway.
+  The day's first update still reads everything, so ESPN's stat corrections come through.
 - **Deploy only on change.** Between games nothing changes, so most updates end without a deploy.
 - **No data commits on `main`.** `league.json` lives on the `data` branch in a single commit that
   each change replaces, so the repository doesn't grow (51 data commits had piled up on `main` by then).
