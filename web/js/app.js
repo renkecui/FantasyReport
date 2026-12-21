@@ -33,11 +33,10 @@ const el = Dom.el;
 /** Starts the site: loads the league and themes, then shows the login screen or the current page. */
 export class App {
   static #instance = null;
-  // How often an open page checks for new data (the league updates every 10 minutes, at no fixed
-  // second), and the shortest gap between checks when the page comes back into view. A check that
-  // finds nothing new is normally a small "not modified" answer (GitHub Pages sends ETags).
-  static CHECK_EVERY_MS = 2 * 60 * 1000;
-  static MIN_GAP_MS = 30 * 1000;
+  // How often an open page checks for new data (the same 10 minutes as the league's updates), and
+  // the shortest gap between checks when the page comes back into view.
+  static CHECK_EVERY_MS = 10 * 60 * 1000;
+  static MIN_GAP_MS = 60 * 1000;
 
   static instance() { return (App.#instance ??= new App()); }
 
@@ -78,7 +77,7 @@ export class App {
     this.watchForUpdates();
   }
 
-  /** Keep an open page current: every 2 minutes while it's in view, and when it comes back into view
+  /** Keep an open page current: every 10 minutes while it's in view, and when it comes back into view
    *  (e.g. the phone is unlocked), load league.json and the team themes again, and redraw if an
    *  update changed them or a new day started. */
   watchForUpdates() {
