@@ -21,7 +21,7 @@ class SeasonRow:
 
     @property
     def record(self):
-        return f"{self.wins}-{self.losses}-{self.ties}"
+        return f"{self.wins}-{self.losses}"
 
     @property
     def avg_rank(self):

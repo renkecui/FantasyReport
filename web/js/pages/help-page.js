@@ -19,7 +19,7 @@ export class HelpPage extends Page {
       ["Results", "W, L and T are finished matchups; Live is a week in progress. A * after a result means the categories were tied and the league tiebreaker decided it."],
     ]],
     [["#/season", "Season"], "Standings and season stats for every team.", [
-      ["Record", "Matchup wins, losses and ties from finished weeks, then category wins, losses and ties (these include the week in progress)."],
+      ["Record", "Matchup wins and losses from finished weeks, then category wins, losses and ties (these include the week in progress)."],
       ["Total / Per week", "Season totals, or averages per week played, which is fairer to a team that had a bye. FG% and FT% are always the average of the weekly percentages."],
       ["Include / Exclude", "While a week is in progress, choose whether its stats count yet."],
       ["Avg rank", "The average of a team's 9 league ranks; Overall ranks the teams by it."],

@@ -67,8 +67,8 @@ class LeagueStatsTest(unittest.TestCase):
     def test_record_ignores_live_weeks(self):
         a = self.season("A")
         self.assertEqual((a.wins, a.losses, a.ties), (1, 0, 0))
-        self.assertEqual(a.record, "1-0-0")
-        self.assertEqual(self.season("C").record, "0-0-1")
+        self.assertEqual(a.record, "1-0")
+        self.assertEqual(self.season("C").record, "0-0")
 
     def test_category_record_and_counting_stats_include_live_week(self):
         a = self.season("A")
@@ -87,7 +87,7 @@ class LeagueStatsTest(unittest.TestCase):
 
     def test_completed_season_leaves_out_the_live_week(self):
         a = next(r for r in self.s.season_completed if r.team == "A")
-        self.assertEqual(a.record, "1-0-0")
+        self.assertEqual(a.record, "1-0")
         self.assertEqual((a.cat_wins, a.cat_losses, a.cat_ties), (6, 3, 0))
         self.assertEqual(a.stats["PTS"], 600)
         self.assertAlmostEqual(a.stats["FG%"], 0.50)

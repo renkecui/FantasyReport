@@ -49,7 +49,7 @@ export class ChartsPage extends Page {
       const all = Object.values(totals).map(League.standing);
       return Object.fromEntries(Object.entries(totals).map(([team, t]) => [team, {
         place: 1 + all.filter(s => s > League.standing(t)).length,
-        record: `${t.wins}-${t.losses}-${t.ties}`,
+        record: `${t.wins}-${t.losses}`,
       }]));
     });
   }
