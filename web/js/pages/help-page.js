@@ -35,6 +35,7 @@ export class HelpPage extends Page {
       ["Starter games", "Games this week: played in a starting slot so far / that plus the games left. Games left count, for each day still to come, the most players with a game that day who can fill your starting slots (IR left out), as ESPN counts games remaining. Tonight's games move from left to played as your starters play them (each update, every 10 minutes); a game a starter sits out drops out. Bench and IR games already played don't count."],
       ["Category ranks", "The team's league rank in each category; hover for the value."],
       ["Players per position", "How many players (IR left out) can play each position, with the league average under each; hover to see who."],
+      ["Stat leaders", "The current roster's leader in each category across all fantasy weeks. Open Week-by-week leaders to see each week. The live week is included so far, tied leaders are both shown, and FG% / FT% combine makes and attempts. Historical weeks include games a player played before joining this fantasy team."],
       ["Roster", "Season per-game averages, or one week's games (per game or totals) with the Player stats switch. After each name is today's NBA game: the opponent (@ = away) and tip-off time in Eastern time, or - for no game."],
       ["Matchups", "The team's result, category score and weekly rank in every week."],
     ]],
@@ -57,7 +58,7 @@ export class HelpPage extends Page {
       ["Log out / switch team", "In the same menu. It brings back the login screen, where you can log in as another team."],
     ]],
     ["Where the data comes from", null, [
-      ["ESPN", "Everything comes from the league on ESPN Fantasy and is checked every 10 minutes from 8 AM to 1:30 AM Eastern. The time at the top and in the footer is when the numbers last changed."],
+      ["ESPN", "Everything comes from the league on ESPN Fantasy and is checked every 10 minutes from 9 AM to 2:30 AM Eastern. The time at the top and in the footer is when the numbers last changed."],
       ["Stat corrections", "The first update each day reads the whole season again, so ESPN's stat corrections show up by the next morning."],
       ["Missing something?", "If ESPN doesn't send part of the data (such as the NBA schedule or weekly player stats), the site still updates and that part is left out until the next update."],
     ]],

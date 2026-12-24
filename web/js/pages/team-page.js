@@ -3,6 +3,7 @@ import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
 import { Session } from "../state/session.js";
 import { StarterGames } from "../state/starter-games.js";
+import { TeamLeaders } from "../state/team-leaders.js";
 import { Dom } from "../util/dom.js";
 import { Format } from "../util/format.js";
 import { RankColor } from "../util/rank-color.js";
@@ -98,6 +99,41 @@ export class TeamPage extends Page {
             el("span", { class: "rk" }, String(mine[pos].length)),
             el("span", { class: "avg" }, `avg ${Format.one(avg)}`));
         })));
+  }
+
+  leaderCard(result) {
+    const names = result.names.length ? result.names.join(" / ") : "No stats";
+    const value = Format.category(result.category, result.value);
+    const label = result.category === "TO" ? "TO (fewest)" : result.category;
+    return el("div", { class: "leader-card", title: `${label}: ${names}${result.value == null ? "" : ` (${value})`}` },
+      el("div", { class: "leader-category" }, label),
+      el("div", { class: "leader-player" }, names),
+      el("div", { class: "leader-value" }, value));
+  }
+
+  leaderGrid(results) {
+    return el("div", { class: "leader-grid" }, results.map(result => this.leaderCard(result)));
+  }
+
+  /** Current-roster leaders for the season's totals, with all weeks in a collapsed disclosure. */
+  statLeaders() {
+    if (!this.hasPlayerWeeks) return null;
+    const leaders = new TeamLeaders(this.players, this.league.weeks, this.league.categories,
+      this.league.lowerIsBetter);
+    return el("section", { class: "team-leaders" },
+      el("h3", { class: "section-title" }, "Stat leaders"),
+      el("p", { class: "table-note leader-note" },
+        "Current roster, counting all NBA games in the fantasy season; the live week is included so far. " +
+        "Percentages combine makes and attempts. Historical weeks include games played before a player joined this fantasy team."),
+      el("h4", { class: "leader-period-title" }, "Season totals"),
+      this.leaderGrid(leaders.season()),
+      el("details", { class: "leader-weeks" },
+        el("summary", {}, "Week-by-week leaders"),
+        el("div", { class: "leader-week-list" }, this.league.weeks.map(week =>
+          el("section", { class: "leader-week" },
+            el("h4", { class: "leader-period-title" }, `Week ${week.number}`,
+              week.final ? null : el("span", { class: "badge Live" }, "Live")),
+            this.leaderGrid(leaders.week(week.number)))))));
   }
 
   /** Whether league.json has players' weekly games (older files don't). */
@@ -232,10 +268,11 @@ export class TeamPage extends Page {
     return [
       this.picker(),
       el("div", { class: "team-theme", style: Widgets.teamStyle(this.name) },
-        Page.head(Widgets.team(this.name, { link: false }), "Season record, category ranks, roster and matchups."),
+        Page.head(Widgets.team(this.name, { link: false }), "Season record, category ranks, stat leaders, roster and matchups."),
         this.summary(),
         this.rankChips(),
         this.positionCounts(),
+        this.statLeaders(),
         this.roster(),
         el("h3", { class: "section-title" }, "Matchups"),
         this.historyTable()),

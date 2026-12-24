@@ -645,6 +645,7 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 .team-theme .page-head h2 { font-size: 24px; }
 .team-theme .page-head h2 .dot { width: 14px; height: 14px; }
 .team-theme .stat-tile, .team-theme .table-card { border-top: 3px solid var(--team); }
+.team-theme .leader-card { border-top: 3px solid var(--team); }
 .team-theme thead tr.groups th { color: var(--team-text); }
 
 .team-summary {
@@ -683,6 +684,60 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 .position-counts .rank-chips { margin: 0; }
 .position-counts-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
 .position-chip .avg { font-size: 10px; color: var(--muted); }
+
+/* Team page: the current roster's season and weekly category leaders. */
+.team-leaders { margin-bottom: 22px; }
+.team-leaders .section-title { margin-bottom: 6px; }
+.leader-note { max-width: 900px; line-height: 1.45; }
+.leader-period-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 7px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.leader-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.leader-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "category value" "player player";
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.leader-category { grid-area: category; color: var(--muted); font-size: 11px; font-weight: 700; }
+.leader-player { grid-area: player; min-width: 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.leader-value { grid-area: value; font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.leader-weeks {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.leader-weeks > summary {
+  padding: 10px 12px;
+  color: var(--team-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+.leader-weeks[open] > summary { border-bottom: 1px solid var(--border); }
+.leader-week { padding: 2px 12px 12px; }
+.leader-week + .leader-week { border-top: 1px solid var(--border); }
+.leader-week .leader-card { box-shadow: none; }
+@media (max-width: 900px) { .leader-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .leader-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 360px) { .leader-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------------------------------------------------------------- charts */
 .chart-section { margin-bottom: 28px; }
@@ -751,7 +806,7 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
   text-transform: uppercase;
   letter-spacing: 0;
 }
-thead th, .stat-tile .label, .rank-chip .cat, .toggle-label, .position-counts-label {
+thead th, .stat-tile .label, .rank-chip .cat, .toggle-label, .position-counts-label, .leader-category {
   font-family: var(--font-label);
   text-transform: uppercase;
   letter-spacing: 0.02em;

@@ -44,6 +44,7 @@ export class League {
     return [...this.season].sort((a, b) => League.standing(b) - League.standing(a)).map(r => r.team);
   }
   get categories() { return this.data.categories; }
+  get lowerIsBetter() { return this.data.lower_is_better || []; }
   get season() { return this.data.season; }
   /** Weeks up to the current one: a week after the one in progress isn't shown. */
   get weeks() {

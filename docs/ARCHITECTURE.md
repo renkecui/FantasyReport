@@ -154,6 +154,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage` |
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
 | `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games played in a starting slot this week, today's so far included (`starter_games`) / that plus the games left (today: the games of players who haven't played yet and whose game isn't over, in the slots still open; each day to come: the most non-IR players with a game who can fill the starting slots, by position, as ESPN counts them) |
+| `state/team-leaders.js` | `TeamLeaders` | The Teams page's current-roster leaders for each category, summed across all available fantasy weeks or calculated for one week; FG% / FT% combine makes and attempts |
 | `state/win-chance.js` | `WinChance` | The Weekly page's win chances (`win_chance`) for the week in progress |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches, the week picker |
