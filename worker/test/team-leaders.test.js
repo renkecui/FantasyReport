@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TeamLeaders } from "../../web/js/state/team-leaders.js";
 
-const CATEGORIES = ["FG%", "FT%", "3PM", "REB", "AST", "STL", "BLK", "TO", "PTS"];
 const player = (id, name, games, totals) => ({ id, name, games, totals });
 const weeks = [
   { number: 1, players: [
@@ -17,7 +16,7 @@ const weeks = [
 ];
 
 test("season leaders sum a player's credited weeks and show counting stats only", () => {
-  const leaders = new TeamLeaders(weeks, CATEGORIES, ["TO"]).season();
+  const leaders = new TeamLeaders(weeks).season();
   const byCategory = Object.fromEntries(leaders.map(result => [result.category, result]));
   assert.deepEqual(leaders.map(result => result.category), ["3PM", "REB", "AST", "STL", "BLK", "PTS"]);
   assert.deepEqual(byCategory.PTS, { category: "PTS", names: ["Alpha"], value: 35 });
@@ -26,18 +25,14 @@ test("season leaders sum a player's credited weeks and show counting stats only"
 });
 
 test("weekly leaders use that week's members, include ties, and exclude players without a game", () => {
-  const leaders = new TeamLeaders(weeks, CATEGORIES, ["TO"]);
+  const leaders = new TeamLeaders(weeks);
+  assert.deepEqual(leaders.week(1).map(result => result.category), ["3PM", "REB", "AST", "STL", "BLK", "PTS"]);
   const weekOne = Object.fromEntries(leaders.week(1).map(result => [result.category, result]));
   const weekTwo = Object.fromEntries(leaders.week(2).map(result => [result.category, result]));
   assert.deepEqual(weekOne.PTS, { category: "PTS", names: ["Alpha", "Bravo"], value: 25 });
   assert.deepEqual(weekTwo.PTS, { category: "PTS", names: ["Alpha"], value: 10 });
-  assert.deepEqual(weekTwo.TO, { category: "TO", names: ["Alpha"], value: 1 });
+  assert.equal(weekTwo["FG%"], undefined);
+  assert.equal(weekTwo["FT%"], undefined);
+  assert.equal(weekTwo.TO, undefined);
   assert.ok(!weekOne.PTS.names.includes("Added last week"));
-});
-
-test("a percentage has no leader when nobody attempted a shot", () => {
-  const noAttempts = [{ number: 1, players: [player(1, "Alpha", 1, { FGM: 0, FGA: 0, FTM: 0, FTA: 0 })] }];
-  const leaders = new TeamLeaders(noAttempts, CATEGORIES).week(1);
-  assert.deepEqual(leaders.find(result => result.category === "FG%"),
-    { category: "FG%", names: [], value: null });
 });

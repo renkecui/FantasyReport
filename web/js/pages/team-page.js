@@ -22,6 +22,7 @@ export class TeamPage extends Page {
     this.row = this.league.seasonRow(this.name);
     this.players = this.league.roster(this.name);
     this.n = this.league.season.length;
+    this.leaderWeekIndex = this.league.weeks.length - 1;  // leaders open on the latest week
     this.weekIndex = this.league.weeks.length - 1;  // the weekly player stats open on the latest week
     SortableTable.resetSort("roster");   // each team opens in lineup order
     SortableTable.resetSort("history");
@@ -104,39 +105,43 @@ export class TeamPage extends Page {
   leaderCard(result) {
     const names = result.names.length ? result.names.join(" / ") : "No stats";
     const value = Format.category(result.category, result.value);
-    const label = result.category === "TO" ? "TO (fewest)" : result.category;
-    return el("div", { class: "leader-card", title: `${label}: ${names}${result.value == null ? "" : ` (${value})`}` },
-      el("div", { class: "leader-category" }, label),
+    return el("div", { class: "leader-card", title: `${result.category}: ${names}${result.value == null ? "" : ` (${value})`}` },
+      el("div", { class: "leader-category" }, result.category),
       el("div", { class: "leader-player" }, names),
       el("div", { class: "leader-value" }, value));
   }
 
-  leaderGrid(results, extraClass = "") {
-    return el("div", { class: `leader-grid${extraClass ? ` ${extraClass}` : ""}` },
-      results.map(result => this.leaderCard(result)));
+  leaderGrid(results) {
+    return el("div", { class: "leader-grid" }, results.map(result => this.leaderCard(result)));
   }
 
-  /** Leaders from stats that counted for this team, with weekly details in a disclosure. */
+  /** Leaders from stats that counted for this team, with one selectable week shown at a time. */
   statLeaders() {
     if (!this.hasLeaderWeeks) return null;
     const weeks = this.league.weeks.map(week => ({
       number: week.number, players: this.league.teamPlayers(this.name, week),
     }));
-    const leaders = new TeamLeaders(weeks, this.league.categories, this.league.lowerIsBetter);
-    return el("section", { class: "team-leaders" },
-      el("h3", { class: "section-title" }, "Stat leaders"),
-      el("p", { class: "table-note leader-note" },
-        "Players whose stats counted for this fantasy team in each week; the live week is included so far. " +
-        "Season totals show counting stats only. Weekly percentages combine makes and attempts."),
-      el("h4", { class: "leader-period-title" }, "Season totals"),
-      this.leaderGrid(leaders.season(), "season-leader-grid"),
-      el("details", { class: "leader-weeks" },
-        el("summary", {}, "Week-by-week leaders"),
-        el("div", { class: "leader-week-list" }, this.league.weeks.map(week =>
-          el("section", { class: "leader-week" },
-            el("h4", { class: "leader-period-title" }, `Week ${week.number}`,
-              week.final ? null : el("span", { class: "badge Live" }, "Live")),
-            this.leaderGrid(leaders.week(week.number)))))));
+    const leaders = new TeamLeaders(weeks);
+    const box = el("section", { class: "team-leaders" });
+    const draw = () => {
+      const week = this.league.weeks[this.leaderWeekIndex];
+      box.replaceChildren(
+        el("h3", { class: "section-title" }, "Stat leaders"),
+        el("p", { class: "table-note leader-note" },
+          "Players whose stats counted for this fantasy team in each week; the live week is included so far. " +
+          "Season totals and the selected week show 3PM, REB, AST, STL, BLK and PTS."),
+        el("h4", { class: "leader-period-title" }, "Season totals"),
+        this.leaderGrid(leaders.season()),
+        el("div", { class: "leader-period-head" },
+          el("h4", { class: "leader-period-title" }, "Weekly leaders"),
+          Widgets.weekPicker(this.league.weeks, this.leaderWeekIndex, i => {
+            this.leaderWeekIndex = i;
+            draw();
+          })),
+        this.leaderGrid(leaders.week(week.number)));
+    };
+    draw();
+    return box;
   }
 
   /** Whether league.json has historical team-player contributions for this team. */

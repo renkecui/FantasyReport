@@ -1,12 +1,9 @@
 /** Finds team leaders from the player stats ESPN credited to that team in each matchup week. */
 export class TeamLeaders {
-  static PERCENT_PARTS = { "FG%": ["FGM", "FGA"], "FT%": ["FTM", "FTA"] };
-  static SEASON_CATEGORIES = ["3PM", "REB", "AST", "STL", "BLK", "PTS"];
+  static CATEGORIES = ["3PM", "REB", "AST", "STL", "BLK", "PTS"];
 
-  constructor(weeks, categories, lowerIsBetter = []) {
+  constructor(weeks) {
     this.weeks = weeks;
-    this.categories = categories;
-    this.lowerIsBetter = new Set(lowerIsBetter);
   }
 
   /** Counting-stat leaders across every available week, including the live week so far. */
@@ -24,37 +21,32 @@ export class TeamLeaders {
         players.set(key, total);
       }
     }
-    return this.#leaders([...players.values()], TeamLeaders.SEASON_CATEGORIES);
+    return this.#leaders([...players.values()]);
   }
 
   /** Leaders for one fantasy week. */
   week(number) {
-    return this.#leaders(this.weeks.find(week => week.number === number)?.players || [], this.categories);
+    return this.#leaders(this.weeks.find(week => week.number === number)?.players || []);
   }
 
-  #leaders(players, categories) {
-    const rows = players.map(player => ({ player, stats: this.#stats(player, categories) }))
+  #leaders(players) {
+    const rows = players.map(player => ({ player, stats: this.#stats(player) }))
       .filter(row => row.stats);
-    return categories.map(category => {
+    return TeamLeaders.CATEGORIES.map(category => {
       const candidates = rows.map(row => ({ name: row.player.name, value: row.stats[category] }))
         .filter(row => row.value != null && Number.isFinite(row.value));
       if (!candidates.length) return { category, names: [], value: null };
       const values = candidates.map(row => row.value);
-      const value = this.lowerIsBetter.has(category) ? Math.min(...values) : Math.max(...values);
+      const value = Math.max(...values);
       const tied = candidate => Math.abs(candidate.value - value) < 1e-9;
       return { category, names: candidates.filter(tied).map(row => row.name), value };
     });
   }
 
   /** Category totals for one team-player week (or an aggregated season player). */
-  #stats(player, categories) {
+  #stats(player) {
     if (!player.games) return null;
     const sums = player.totals || {};
-    return Object.fromEntries(categories.map(category => {
-      const parts = TeamLeaders.PERCENT_PARTS[category];
-      if (!parts) return [category, Number(sums[category]) || 0];
-      const [made, attempted] = parts;
-      return [category, Number(sums[attempted]) > 0 ? (Number(sums[made]) || 0) / Number(sums[attempted]) : null];
-    }));
+    return Object.fromEntries(TeamLeaders.CATEGORIES.map(category => [category, Number(sums[category]) || 0]));
   }
 }
