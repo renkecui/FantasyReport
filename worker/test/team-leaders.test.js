@@ -18,7 +18,7 @@ const weeks = [
 test("season leaders sum a player's credited weeks and show counting stats only", () => {
   const leaders = new TeamLeaders(weeks).season();
   const byCategory = Object.fromEntries(leaders.map(result => [result.category, result]));
-  assert.deepEqual(leaders.map(result => result.category), ["3PM", "REB", "AST", "STL", "BLK", "PTS"]);
+  assert.deepEqual(leaders.map(result => result.category), ["PTS", "REB", "AST", "STL", "BLK", "3PM"]);
   assert.deepEqual(byCategory.PTS, { category: "PTS", names: ["Alpha"], value: 35 });
   assert.equal(byCategory["FG%"], undefined);
   assert.equal(byCategory.TO, undefined);
@@ -26,7 +26,7 @@ test("season leaders sum a player's credited weeks and show counting stats only"
 
 test("weekly leaders use that week's members, include ties, and exclude players without a game", () => {
   const leaders = new TeamLeaders(weeks);
-  assert.deepEqual(leaders.week(1).map(result => result.category), ["3PM", "REB", "AST", "STL", "BLK", "PTS"]);
+  assert.deepEqual(leaders.week(1).map(result => result.category), ["PTS", "REB", "AST", "STL", "BLK", "3PM"]);
   const weekOne = Object.fromEntries(leaders.week(1).map(result => [result.category, result]));
   const weekTwo = Object.fromEntries(leaders.week(2).map(result => [result.category, result]));
   assert.deepEqual(weekOne.PTS, { category: "PTS", names: ["Alpha", "Bravo"], value: 25 });

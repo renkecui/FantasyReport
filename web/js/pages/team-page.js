@@ -129,7 +129,7 @@ export class TeamPage extends Page {
         el("h3", { class: "section-title" }, "Stat leaders"),
         el("p", { class: "table-note leader-note" },
           "Players whose stats counted for this fantasy team in each week; the live week is included so far. " +
-          "Season totals and the selected week show 3PM, REB, AST, STL, BLK and PTS."),
+          "Season totals and the selected week show PTS, REB, AST, STL, BLK and 3PM."),
         el("h4", { class: "leader-period-title" }, "Season totals"),
         this.leaderGrid(leaders.season()),
         el("div", { class: "leader-period-head" },

@@ -35,7 +35,7 @@ export class HelpPage extends Page {
       ["Starter games", "Games this week: played in a starting slot so far / that plus the games left. Games left count, for each day still to come, the most players with a game that day who can fill your starting slots (IR left out), as ESPN counts games remaining. Tonight's games move from left to played as your starters play them (each update, every 10 minutes); a game a starter sits out drops out. Bench and IR games already played don't count."],
       ["Category ranks", "The team's league rank in each category; hover for the value."],
       ["Players per position", "How many players (IR left out) can play each position, with the league average under each; hover to see who."],
-      ["Stat leaders", "Players whose stats counted for this fantasy team in each week. Season totals and the week selected from the dropdown show 3PM, REB, AST, STL, BLK and PTS; percentages and turnovers are left out. The latest week opens by default, the live week is included so far, and tied leaders are both shown."],
+      ["Stat leaders", "Players whose stats counted for this fantasy team in each week. Season totals and the week selected from the dropdown show PTS, REB, AST, STL, BLK and 3PM; percentages and turnovers are left out. The latest week opens by default, the live week is included so far, and tied leaders are both shown."],
       ["Roster", "Season per-game averages, or one week's games (per game or totals) with the Player stats switch. After each name is today's NBA game: the opponent (@ = away) and tip-off time in Eastern time, or - for no game."],
       ["Matchups", "The team's result, category score and weekly rank in every week."],
     ]],

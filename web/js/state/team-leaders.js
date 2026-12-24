@@ -1,6 +1,6 @@
 /** Finds team leaders from the player stats ESPN credited to that team in each matchup week. */
 export class TeamLeaders {
-  static CATEGORIES = ["3PM", "REB", "AST", "STL", "BLK", "PTS"];
+  static CATEGORIES = ["PTS", "REB", "AST", "STL", "BLK", "3PM"];
 
   constructor(weeks) {
     this.weeks = weeks;
