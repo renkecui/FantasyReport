@@ -97,16 +97,45 @@ class EspnClientPlayerWeeksTest(unittest.TestCase):
 
         def info(playerId):
             asked.append(playerId)
-            return SimpleNamespace(playerId=7, stats={"1": self.game(PTS=12)})
+            return SimpleNamespace(playerId=7, name="Seven", stats={"1": self.game(PTS=12)})
         client, league = EspnClient(Config(league_id=1)), self.league(info)
-        weeks = client._player_weeks(league, 1, client._player_cards(league, extra_ids=[9, 7]))
+        cards, names = client._player_cards(league, extra_ids=[9, 7])
+        weeks = client._player_weeks(league, 1, cards)
         self.assertEqual(asked, [[7, 9]])  # a dropped starter's card comes in the same request
+        self.assertEqual(names, {7: "Seven"})
         self.assertEqual(weeks[7][1].totals["PTS"], 12)
 
     def test_espn_failing_gives_no_weeks_instead_of_failing_the_update(self):
         def info(playerId):
             raise RuntimeError("HTTP 500")
-        self.assertEqual(EspnClient(Config(league_id=1))._player_cards(self.league(info)), {})
+        self.assertEqual(EspnClient(Config(league_id=1))._player_cards(self.league(info)), ({}, {}))
+
+
+class EspnClientTeamPlayersTest(unittest.TestCase):
+    """Team leaders use the stats ESPN credited to that team and week."""
+
+    def test_completed_matchup_players_keep_espns_applied_stats(self):
+        lineup = [
+            SimpleNamespace(playerId=11, name="Was here", points_breakdown={"GP": 3, "PTS": 42, "REB": 17}),
+            SimpleNamespace(playerId=12, name="No game", points_breakdown={}),
+        ]
+        players = EspnClient._box_players(lineup)
+        self.assertEqual([(p.player_id, p.name, p.games, p.totals["PTS"]) for p in players],
+                         [(11, "Was here", 3, 42), (12, "No game", 0, 0)])
+
+    def test_live_players_count_only_days_started_for_that_team(self):
+        lineups = {42: {"A": [1]}, 43: {"A": [2], "B": [1]}}
+        cards = {
+            1: {"42": {"total": {"GP": 1, "MIN": 20, "PTS": 10}},
+                "43": {"total": {"GP": 1, "MIN": 25, "PTS": 12}}},
+            2: {"43": {"total": {"GP": 1, "MIN": 30, "PTS": 15}}},
+        }
+        teams = EspnClient._team_players_from_lineups(lineups, cards, {1: "Moved", 2: "Added"})
+        a = {p.name: p for p in teams["A"]}
+        b = {p.name: p for p in teams["B"]}
+        self.assertEqual((a["Moved"].games, a["Moved"].totals["PTS"]), (1, 10))
+        self.assertEqual((a["Added"].games, a["Added"].totals["PTS"]), (1, 15))
+        self.assertEqual((b["Moved"].games, b["Moved"].totals["PTS"]), (1, 12))
 
 
 class EspnClientNbaScheduleTest(unittest.TestCase):
@@ -183,7 +212,7 @@ class EspnClientReuseTest(unittest.TestCase):
         row = lambda t, o: {"team": t, "opponent": o, "cat_wins": 5, "cat_losses": 4, "cat_ties": 0, "result": "W",
                             "stats": {c: 2 for c in self._C.ALL}}
         weeks = [{"number": n, "final": True, "rows": [row("A", "B"), row("B", "A")]} for n in final_weeks]
-        return PublishedLeague({"schema_version": 2, "season_year": 2027, "refreshed_on": refreshed_on,
+        return PublishedLeague({"schema_version": 3, "season_year": 2027, "refreshed_on": refreshed_on,
                                 "teams": [{"name": t} for t in teams], "draft_order": ["B", "A"], "weeks": weeks})
 
     def run_with(self, previous, league):

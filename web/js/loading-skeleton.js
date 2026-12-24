@@ -135,7 +135,7 @@ class LoadingSkeleton {
         this.div("rank-chips", Array.from({ length: 5 }, () => chip("tall")))),
       this.sectionTitle(130),
       this.note(560),
-      this.div("leader-grid", Array.from({ length: 9 }, () => this.div("leader-card",
+      this.div("leader-grid", Array.from({ length: 6 }, () => this.div("leader-card",
         this.bar(58, "skeleton-label"), this.bar(34), this.bar(110)))),
       this.div("controls roster-controls", this.bar(90, "skeleton-label"), this.pill(136)),
       this.note(560),

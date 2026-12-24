@@ -111,22 +111,25 @@ export class TeamPage extends Page {
       el("div", { class: "leader-value" }, value));
   }
 
-  leaderGrid(results) {
-    return el("div", { class: "leader-grid" }, results.map(result => this.leaderCard(result)));
+  leaderGrid(results, extraClass = "") {
+    return el("div", { class: `leader-grid${extraClass ? ` ${extraClass}` : ""}` },
+      results.map(result => this.leaderCard(result)));
   }
 
-  /** Current-roster leaders for the season's totals, with all weeks in a collapsed disclosure. */
+  /** Leaders from stats that counted for this team, with weekly details in a disclosure. */
   statLeaders() {
-    if (!this.hasPlayerWeeks) return null;
-    const leaders = new TeamLeaders(this.players, this.league.weeks, this.league.categories,
-      this.league.lowerIsBetter);
+    if (!this.hasLeaderWeeks) return null;
+    const weeks = this.league.weeks.map(week => ({
+      number: week.number, players: this.league.teamPlayers(this.name, week),
+    }));
+    const leaders = new TeamLeaders(weeks, this.league.categories, this.league.lowerIsBetter);
     return el("section", { class: "team-leaders" },
       el("h3", { class: "section-title" }, "Stat leaders"),
       el("p", { class: "table-note leader-note" },
-        "Current roster, counting all NBA games in the fantasy season; the live week is included so far. " +
-        "Percentages combine makes and attempts. Historical weeks include games played before a player joined this fantasy team."),
+        "Players whose stats counted for this fantasy team in each week; the live week is included so far. " +
+        "Season totals show counting stats only. Weekly percentages combine makes and attempts."),
       el("h4", { class: "leader-period-title" }, "Season totals"),
-      this.leaderGrid(leaders.season()),
+      this.leaderGrid(leaders.season(), "season-leader-grid"),
       el("details", { class: "leader-weeks" },
         el("summary", {}, "Week-by-week leaders"),
         el("div", { class: "leader-week-list" }, this.league.weeks.map(week =>
@@ -134,6 +137,11 @@ export class TeamPage extends Page {
             el("h4", { class: "leader-period-title" }, `Week ${week.number}`,
               week.final ? null : el("span", { class: "badge Live" }, "Live")),
             this.leaderGrid(leaders.week(week.number)))))));
+  }
+
+  /** Whether league.json has historical team-player contributions for this team. */
+  get hasLeaderWeeks() {
+    return this.league.weeks.some(week => this.league.teamPlayers(this.name, week).length);
   }
 
   /** Whether league.json has players' weekly games (older files don't). */

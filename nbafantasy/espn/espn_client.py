@@ -12,6 +12,7 @@ from ..models.league_data import LeagueData
 from ..models.matchup_row import MatchupRow
 from ..models.player import Player
 from ..models.player_week import PlayerWeek
+from ..models.team_player_week import TeamPlayerWeek
 from ..models.team_roster import TeamRoster
 from ..models.week import Week
 from .live_totals import LiveTotals
@@ -124,10 +125,14 @@ class EspnClient:
         # Each player's games this season take one more request for all of them (plus the players
         # who started this week and were dropped since).
         extra = set(starters["ids"] if starters else ()) | {pid for ids in today.values() for pid in ids}
-        cards = self._player_cards(league, extra_ids=sorted(extra))
+        cards, card_names = self._player_cards(league, extra_ids=sorted(extra))
         if weeks:
             self._catch_up_live_week(weeks[-1], league, starters, today, cards)
         player_weeks = self._player_weeks(league, current, cards)
+        if weeks and not weeks[-1].final:
+            lineups = self._week_lineups(league, starters, today)
+            weeks[-1].players = self._team_players_from_lineups(lineups, cards, card_names) \
+                or self._current_team_players(league, names, current, player_weeks)
         rosters = {names[t.team_id]: self._roster(names[t.team_id], t, player_weeks) for t in league.teams}
         order = [names[t.team_id] for t in sorted(league.teams, key=lambda t: t.team_id)]
         return LeagueData(teams=order, weeks=weeks, rosters=rosters, season_year=self.year,
@@ -231,6 +236,9 @@ class EspnClient:
         for box in league.box_scores(matchup_period=mp):
             h = getattr(box.home_team, "team_id", box.home_team)
             a = getattr(box.away_team, "team_id", box.away_team)
+            for side, team_id in (("home", h), ("away", a)):
+                if team_id in names:
+                    week.players[names[team_id]] = self._box_players(getattr(box, f"{side}_lineup", None) or [])
             if not h or not a:
                 continue  # bye
             win = winners.get((h, a), box.winner)
@@ -319,20 +327,76 @@ class EspnClient:
             stats={c: (stats.get(c) or {}).get("value", 0) for c in Categories.ALL})
 
     def _player_cards(self, league, extra_ids=()):
-        """{playerId: espn_api Player.stats} for every rostered player and `extra_ids`, from ESPN's
-        player cards (one request). Empty if ESPN won't give them: the website then shows season
-        stats only."""
+        """({playerId: Player.stats}, {playerId: name}) for rostered players and `extra_ids`, from
+        ESPN's player cards (one request). Empty mappings if ESPN won't give them."""
         ids = list(dict.fromkeys([p.playerId for t in league.teams for p in t.roster] + list(extra_ids)))
         if not ids:
-            return {}
+            return {}, {}
         try:
             cards = league.player_info(playerId=ids)
         except Exception as e:  # a nice-to-have: never fail the whole update for it
             Logger().warning(f"Couldn't get players' game-by-game stats from ESPN ({e}); "
                              "the website shows season stats only.")
-            return {}
+            return {}, {}
         cards = cards if isinstance(cards, list) else [cards] if cards else []
-        return {c.playerId: c.stats or {} for c in cards}
+        return ({c.playerId: c.stats or {} for c in cards},
+                {c.playerId: c.name for c in cards if getattr(c, "name", None)})
+
+    @staticmethod
+    def _box_players(lineup):
+        """The players and applied totals in one completed ESPN matchup-period lineup."""
+        out, seen = [], set()
+        for player in lineup:
+            pid = int(getattr(player, "playerId", 0) or 0)
+            name = str(getattr(player, "name", "") or "")
+            key = pid or name
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            raw = getattr(player, "points_breakdown", None) or {}
+            totals = {stat: float(raw.get(stat) or 0) for stat in Categories.PLAYER_STATS}
+            games = int(raw.get("GP") or 0)
+            if not games and any(totals.values()):
+                games = 1  # ESPN's matchup breakdown does not always include GP
+            out.append(TeamPlayerWeek(player_id=pid, name=name, games=games, totals=totals))
+        return out
+
+    @staticmethod
+    def _team_players_from_lineups(lineups, cards, names):
+        """Players' games that counted in this week's daily starting lineups, grouped by team."""
+        if not lineups or not cards:
+            return {}
+        sums = {}
+        for period, teams in lineups.items():
+            for team, ids in teams.items():
+                by_player = sums.setdefault(team, {})
+                for pid in ids:
+                    game = ((cards.get(pid) or {}).get(str(period)) or {}).get("total") or {}
+                    if not (game.get("GP") or game.get("MIN")):
+                        continue
+                    player = by_player.setdefault(pid, {"games": 0,
+                                                        "totals": {s: 0.0 for s in Categories.PLAYER_STATS}})
+                    player["games"] += 1
+                    for stat in Categories.PLAYER_STATS:
+                        player["totals"][stat] += float(game.get(stat) or 0)
+        return {team: [TeamPlayerWeek(player_id=pid, name=names.get(pid, ""), games=p["games"],
+                                     totals=p["totals"])
+                       for pid, p in players.items()]
+                for team, players in sums.items()}
+
+    @staticmethod
+    def _current_team_players(league, names, current, player_weeks):
+        """Fallback for a live week when ESPN's daily lineups could not be read."""
+        out = {}
+        for team in league.teams:
+            players = []
+            for player in team.roster:
+                week = (player_weeks.get(player.playerId) or {}).get(current)
+                if week:
+                    players.append(TeamPlayerWeek(player_id=player.playerId, name=player.name,
+                                                  games=week.games, totals=week.totals))
+            out[names[team.team_id]] = players
+        return out
 
     def _player_weeks(self, league, current, cards):
         """{playerId: {week: PlayerWeek}} from the player cards."""

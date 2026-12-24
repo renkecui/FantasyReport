@@ -3,7 +3,7 @@ export class League {
   static #instance = null;
   // Where the league data comes from (published next to the page by the daily run).
   static DATA_URL = "league.json";
-  static SCHEMA_VERSION = 2;
+  static SCHEMA_VERSION = 3;
 
   static instance() { return (League.#instance ??= new League()); }
 
@@ -63,6 +63,9 @@ export class League {
   }
 
   roster(name) { return this.data.rosters[name] || []; }
+
+  /** Players whose stats counted for `name` in a week. */
+  teamPlayers(name, week) { return week?.players?.[name] || []; }
 
   /** Whether the league has NBA schedules (older league.json files don't). */
   get hasNbaSchedule() { return !!this.data.nba_schedule; }

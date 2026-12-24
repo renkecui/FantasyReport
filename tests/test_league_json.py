@@ -45,6 +45,9 @@ class LeagueJsonTest(unittest.TestCase):
         player = self.p["rosters"][self.data.teams[0]][0]
         self.assertEqual(player["slot"], "PG")
         self.assertIn("FG%", player["stats"])
+        credited = self.p["weeks"][0]["players"][self.data.teams[0]][0]
+        self.assertEqual(set(credited), {"id", "name", "games", "totals"})
+        self.assertIn("PTS", credited["totals"])
 
     def test_player_weeks_are_summed_stats_with_shooting_percentages(self):
         source = self.data.rosters[self.data.teams[0]].in_lineup_order()[0]
@@ -76,6 +79,12 @@ class LeagueJsonTest(unittest.TestCase):
             got = back.final_weeks()[w.number]
             self.assertEqual([(r.team, r.result, r.cat_wins) for r in got.rows],
                              [(r.team, r.result, r.cat_wins) for r in w.rows])
+            team = self.data.teams[0]
+            self.assertEqual([(p.player_id, p.name, p.games) for p in got.players[team]],
+                             [(p.player_id, p.name, p.games) for p in w.players[team]])
+            if got.players[team]:
+                self.assertAlmostEqual(got.players[team][0].totals["PTS"],
+                                       w.players[team][0].totals["PTS"], places=1)
         self.assertIsNone(PublishedLeague.parse({"schema_version": 1, "weeks": [1]}, LeagueJson.SCHEMA_VERSION))
 
     def test_starter_games_read_back_for_the_same_week_only(self):

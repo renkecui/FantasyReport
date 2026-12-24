@@ -2,6 +2,7 @@ from typing import Dict, List, Optional
 
 from ..models.categories import Categories
 from ..models.matchup_row import MatchupRow
+from ..models.team_player_week import TeamPlayerWeek
 from ..models.week import Week
 
 
@@ -57,7 +58,7 @@ class PublishedLeague:
             and (not season_year or season_year == self.season_year)
 
     def final_weeks(self) -> Dict[int, Week]:
-        """{number: Week} for the finished weeks, rebuilt from their published rows."""
+        """{number: Week} for finished weeks, including their historical team players."""
         out = {}
         for wk in self.payload.get("weeks") or []:
             if not wk.get("final"):
@@ -69,5 +70,14 @@ class PublishedLeague:
                         for r in wk.get("rows") or []]
             except (KeyError, TypeError):
                 continue  # an odd row: ask ESPN for this week again
-            out[wk["number"]] = Week(number=wk["number"], final=True, rows=rows)
+            players = {}
+            for team, entries in (wk.get("players") or {}).items():
+                try:
+                    players[team] = [TeamPlayerWeek(
+                        player_id=int(p.get("id") or 0), name=str(p["name"]), games=int(p.get("games") or 0),
+                        totals={s: float((p.get("totals") or {}).get(s) or 0) for s in Categories.PLAYER_STATS})
+                        for p in entries]
+                except (KeyError, TypeError, ValueError):
+                    players[team] = []
+            out[wk["number"]] = Week(number=wk["number"], final=True, rows=rows, players=players)
         return out

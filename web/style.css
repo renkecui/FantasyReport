@@ -685,7 +685,7 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 .position-counts-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
 .position-chip .avg { font-size: 10px; color: var(--muted); }
 
-/* Team page: the current roster's season and weekly category leaders. */
+/* Team page: season and weekly leaders from stats credited to this fantasy team. */
 .team-leaders { margin-bottom: 22px; }
 .team-leaders .section-title { margin-bottom: 6px; }
 .leader-note { max-width: 900px; line-height: 1.45; }
@@ -702,6 +702,7 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
+.season-leader-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .leader-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

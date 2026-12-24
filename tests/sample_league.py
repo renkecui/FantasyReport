@@ -1,7 +1,8 @@
 """A made-up league for tests and for previewing the website without ESPN."""
 import random
 
-from nbafantasy.models import Categories, LeagueData, MatchupRow, Player, PlayerWeek, TeamRoster, Week
+from nbafantasy.models import (Categories, LeagueData, MatchupRow, Player, PlayerWeek,
+                               TeamPlayerWeek, TeamRoster, Week)
 
 
 class SampleLeague:
@@ -83,4 +84,13 @@ class SampleLeague:
                 wk.rows.append(MatchupRow(b, a, la, wa, ta, rb, sb))
             weeks.append(wk)
         rosters = {t: TeamRoster(t, [cls._player(rng, s, n_weeks) for s in cls.SLOTS]) for t in cls.TEAMS}
+        for wk in weeks:
+            for team_index, team in enumerate(cls.TEAMS, start=1):
+                wk.players[team] = []
+                for player_index, player in enumerate(rosters[team].players, start=1):
+                    played = player.weeks.get(wk.number)
+                    if played:
+                        wk.players[team].append(TeamPlayerWeek(
+                            player_id=team_index * 1000 + player_index, name=player.name,
+                            games=played.games, totals=played.totals))
         return LeagueData(teams=list(cls.TEAMS), weeks=weeks, rosters=rosters)

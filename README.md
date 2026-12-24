@@ -11,7 +11,7 @@ on GitHub Pages. It runs on GitHub's servers, so no computer needs to be on.
 |---|---|
 | **Season** | Records, category wins/losses, season stats and league ranks |
 | **Weekly** | Every matchup by week with category stats and weekly ranks; in the week in progress, each team's chance to win its matchup |
-| **Teams** | Each roster with per-game averages (season or one week), today's NBA game next to each player, starter games this week, players per position, ranks and matchup history |
+| **Teams** | Each roster with per-game averages (season or one week), historical team stat leaders, today's NBA game next to each player, starter games this week, positions, ranks and matchup history |
 | **Schedule** | NBA games in each fantasy week, by day and by NBA team |
 | **Charts** | Standings and each category week by week, one line per team |
 | **Help** | What each page shows and how to use it (linked from the footer) |
