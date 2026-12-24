@@ -487,6 +487,11 @@ thead tr.groups th {
 }
 thead tr.groups th + th, thead tr.cols th.group-start, tbody td.group-start { border-left: 2px solid var(--border); }
 
+th .sort-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 th button.sort {
   all: unset;
   cursor: pointer;
@@ -500,6 +505,20 @@ th[aria-sort="ascending"] button.sort::after { content: "▲"; opacity: 0.9; }
 th[aria-sort="descending"] button.sort::after { content: "▼"; opacity: 0.9; }
 th button.sort.reset::after { content: none; }  /* "back to the original order" has no direction */
 th[aria-sort] { color: var(--accent); }
+th button.sort-clear {
+  all: unset;
+  box-sizing: border-box;
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+th button.sort-clear:hover { border-color: currentColor; color: var(--accent); }
+th button.sort-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 td.name, th.name { text-align: left; }
 td.name { font-weight: 600; }

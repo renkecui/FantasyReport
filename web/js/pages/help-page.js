@@ -13,7 +13,7 @@ export class HelpPage extends Page {
     ["Reading the tables", "Every page uses the same conventions.", [
       ["Colors", "Category cells are tinted by rank: green is the best in the league, red the worst. For TO (turnovers), fewer is better."],
       ["Ranks", "1 = best. Tied teams share the better rank, so two teams tied for 2nd are both 2nd and the next team is 4th."],
-      ["Sorting", "Click any column heading to sort; click again to reverse. Each table remembers its sort while the page is open."],
+      ["Sorting", "Click any column heading to sort; click again to reverse. Use Reset beside the active heading to restore the table's original order. Each table remembers its sort while the page is open."],
       ["Stats / Ranks", "This switch shows each category's value or its rank. The colors are the same either way."],
       ["Your team", "Your team's rows are tinted with its color, and its matchup card has a colored border."],
       ["Results", "W, L and T are finished matchups; Live is a week in progress. A * after a result means the categories were tied and the league tiebreaker decided it."],

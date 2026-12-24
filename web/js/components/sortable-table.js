@@ -11,7 +11,8 @@ const el = Dom.el;
  *            rowStyle(row) -> { cssProperty: value }, pinned(row) -> true to keep the row at the
  *            bottom, in its original order, whatever the sort, stickyName: true to freeze the
  *            "name" column while scrolling sideways instead of the first column }
- * Each table id remembers its sort while the page is open.
+ * Each table id remembers its sort while the page is open. The active sort header also
+ * exposes a reset button that restores the original row order.
  */
 export class SortableTable {
   static #sorts = new Map();
@@ -60,6 +61,13 @@ export class SortableTable {
     if (btn) btn.focus();
   }
 
+  #onResetSort(col) {
+    this.sort = null;
+    this.#draw();
+    const btn = this.card.querySelector(`button[data-key="${CSS.escape(col.key)}"]`);
+    if (btn) btn.focus();
+  }
+
   /** Columns grouped under shared labels, and which column indexes start a new group. */
   #groups() {
     const starts = new Set();
@@ -90,7 +98,12 @@ export class SortableTable {
           scope: "col", class: classes(c.cls, starts.has(i) && "group-start"), title: c.title || null,
           "aria-sort": sorted ? (s.dir === "asc" ? "ascending" : "descending") : null,
         }, c.sortable === false && !c.resetsSort ? c.label
-          : el("button", { class: c.resetsSort ? "sort reset" : "sort", type: "button", "data-key": c.key, onclick: () => this.#onSort(c) }, c.label));
+          : el("span", { class: "sort-controls" },
+            el("button", { class: c.resetsSort ? "sort reset" : "sort", type: "button", "data-key": c.key, onclick: () => this.#onSort(c) }, c.label),
+            sorted ? el("button", {
+              class: "sort-clear", type: "button", title: "Restore original order",
+              "aria-label": "Reset table sort", onclick: () => this.#onResetSort(c),
+            }, "Reset") : null));
       })));
 
     const body = el("tbody", {}, this.#sortedRows().map(([r, i]) => el("tr", {
