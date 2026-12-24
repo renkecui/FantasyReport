@@ -13,7 +13,7 @@ never charges.
 
 | Where | Schedule | What it does |
 |---|---|---|
-| Cloudflare Worker cron (`worker/wrangler.toml`) | `*/10 0-6,12-23 * * *`: every 10 minutes through 19 UTC hours, 114 times a day | Only the runs from 8:00 AM to 1:30 AM New York time act (`worker/src/update-trigger.js`): each starts the GitHub update. So **106 updates a day**. |
+| Cloudflare Worker cron (`worker/wrangler.toml`) | `*/10 0-7,13-23 * * *`: every 10 minutes through 19 UTC hours, 114 times a day | Only the runs from 9:00 AM to 2:30 AM New York time act (`worker/src/update-trigger.js`): each starts the GitHub update. So **106 updates a day**. |
 | GitHub schedule (`.github/workflows/update.yml`) | `47 13,18,23 * * *`: 3 tries a day | Backup for the Worker. A try that finds an update in the last hour stops after a few seconds. |
 | Each update | about 45 seconds | Reads ESPN, puts `league.json` on the `data` branch if it changed. |
 | Website deploy (`pages.yml`) | only after an update that changed the data | Deploys `web/` from `main` plus the data branch's `league.json`. |

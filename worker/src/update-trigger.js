@@ -1,5 +1,5 @@
 /**
- * Starts the "Update league data" GitHub workflow every 10 minutes from 8 AM to 1:30 AM New York
+ * Starts the "Update league data" GitHub workflow every 10 minutes from 9 AM to 2:30 AM New York
  * time (the hours games and lineup changes happen).
  *
  * GitHub's own schedule often starts runs hours late or skips them, while Cloudflare's cron
@@ -9,8 +9,8 @@
  * nothing happens.
  */
 export class UpdateTrigger {
-  static START = 8 * 60;          // 8:00 AM New York time, in minutes after midnight
-  static END = 1 * 60 + 30;       // 1:30 AM the next night (inclusive)
+  static START = 9 * 60;          // 9:00 AM New York time, in minutes after midnight
+  static END = 2 * 60 + 30;       // 2:30 AM the next night (inclusive)
   static WORKFLOW = "update.yml";
   static ZONE = "America/New_York";
 
@@ -31,7 +31,7 @@ export class UpdateTrigger {
     return get("hour") * 60 + get("minute");
   }
 
-  /** Whether `date` is between 8:00 AM and 1:30 AM New York time. */
+  /** Whether `date` is between 9:00 AM and 2:30 AM New York time. */
   static isDue(date) {
     const m = UpdateTrigger.nyMinutes(date);
     return m >= UpdateTrigger.START || m <= UpdateTrigger.END;

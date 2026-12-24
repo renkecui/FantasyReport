@@ -3,7 +3,7 @@
 Daily reports for an ESPN fantasy basketball league (9-category head-to-head), as a members-only
 website.
 
-Every 10 minutes from 8:00 AM to 1:30 AM New York time, a GitHub Actions workflow pulls matchups,
+Every 10 minutes from 9:00 AM to 2:30 AM New York time, a GitHub Actions workflow pulls matchups,
 category stats, rosters and the NBA schedule from ESPN, checks them, and publishes them to a website
 on GitHub Pages. It runs on GitHub's servers, so no computer needs to be on.
 

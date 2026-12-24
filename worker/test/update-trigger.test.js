@@ -15,22 +15,22 @@ function fakeFetch(status = 204) {
   return { fn, calls };
 }
 
-test("due from 8 AM to 1:30 AM New York time, in winter and summer", () => {
+test("due from 9 AM to 2:30 AM New York time, in winter and summer", () => {
   const due = (iso) => UpdateTrigger.isDue(new Date(iso));
   // Winter (EST, UTC-5)
-  assert.equal(due("2026-11-11T12:50:00Z"), false);  // 7:50 AM
-  assert.equal(due("2026-11-11T13:00:00Z"), true);   // 8:00 AM
+  assert.equal(due("2026-11-11T13:50:00Z"), false);  // 8:50 AM
+  assert.equal(due("2026-11-11T14:00:00Z"), true);   // 9:00 AM
   assert.equal(due("2026-11-11T20:10:00Z"), true);   // 3:10 PM
   assert.equal(due("2026-11-12T04:50:00Z"), true);   // 11:50 PM
   assert.equal(due("2026-11-12T05:00:00Z"), true);   // midnight
-  assert.equal(due("2026-11-12T06:30:00Z"), true);   // 1:30 AM
-  assert.equal(due("2026-11-12T06:40:00Z"), false);  // 1:40 AM
+  assert.equal(due("2026-11-12T07:30:00Z"), true);   // 2:30 AM
+  assert.equal(due("2026-11-12T07:40:00Z"), false);  // 2:40 AM
   // Summer (EDT, UTC-4)
-  assert.equal(due("2027-04-01T11:50:00Z"), false);  // 7:50 AM
-  assert.equal(due("2027-04-01T12:00:00Z"), true);   // 8:00 AM
-  assert.equal(due("2027-04-02T05:30:00Z"), true);   // 1:30 AM
-  assert.equal(due("2027-04-02T05:40:00Z"), false);  // 1:40 AM
-  assert.equal(due("2027-04-02T06:30:00Z"), false);  // 2:30 AM (the cron still fires at 6 UTC)
+  assert.equal(due("2027-04-01T12:50:00Z"), false);  // 8:50 AM
+  assert.equal(due("2027-04-01T13:00:00Z"), true);   // 9:00 AM
+  assert.equal(due("2027-04-02T06:30:00Z"), true);   // 2:30 AM
+  assert.equal(due("2027-04-02T06:40:00Z"), false);  // 2:40 AM
+  assert.equal(due("2027-04-02T07:30:00Z"), false);  // 3:30 AM (the cron still fires at 7 UTC)
 });
 
 test("starts the workflow on main with the token", async () => {

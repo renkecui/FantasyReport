@@ -67,7 +67,7 @@ This:
 
 The **Update league data** workflow (`.github/workflows/update.yml`) runs the update on GitHub's
 servers: it fetches ESPN, puts `league.json` on the `data` branch and, when the data changed,
-deploys the website. The Worker (step 5) starts it every 10 minutes from 8:00 AM to 1:30 AM New
+deploys the website. The Worker (step 5) starts it every 10 minutes from 9:00 AM to 2:30 AM New
 York time; without the Worker, GitHub's own schedule runs it three times a day. It reads its
 settings from repository secrets instead of `config.json`.
 
@@ -131,7 +131,7 @@ tests and deploys `worker/` from GitHub.
    then commit and push to `main`. The site redeploys, and from then on visitors see a
    login screen (username = their team name, password = the league password) before any league data.
 8. **On-time updates:** GitHub often starts its scheduled runs hours late or skips them, so the Worker
-   starts the update itself every 10 minutes from 8 AM to 1:30 AM New York time. On GitHub, open **Settings (your profile)
+   starts the update itself every 10 minutes from 9 AM to 2:30 AM New York time. On GitHub, open **Settings (your profile)
    → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
    - Repository access: **Only select repositories** → this repository.
    - Permissions: **Actions → Read and write** (nothing else).

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
-    "test": "node --test test/*.test.js"
+    "test": "node --experimental-default-type=module --test test/*.test.js"
   },
   "devDependencies": {
     "wrangler": "4.45.0"

@@ -1,6 +1,6 @@
 # TODO
 
-Open ideas. Done so far: the website, team color themes, login (team name + league password), the Charts tab (standings and weekly stat trends in team colors), the Schedule tab (NBA games per fantasy week), today's game next to each player on the Teams page, updates every 10 minutes from 8 AM to 1:30 AM, removing the Google Sheet (the website is the only output), and each matchup's win chance on the Weekly page.
+Open ideas. Done so far: the website, team color themes, login (team name + league password), the Charts tab (standings and weekly stat trends in team colors), the Schedule tab (NBA games per fantasy week), today's game next to each player on the Teams page, updates every 10 minutes from 9 AM to 2:30 AM, removing the Google Sheet (the website is the only output), and each matchup's win chance on the Weekly page.
 
 ## General Manager
 

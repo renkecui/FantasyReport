@@ -1,6 +1,6 @@
 # Fetches the league from ESPN on GitHub's servers and puts league.json on the "data" branch; the
 # website is deployed only when the data changed.
-# The Worker (worker/src/update-trigger.js) starts it every 10 minutes from 8 AM to 1:30 AM New York
+# The Worker (worker/src/update-trigger.js) starts it every 10 minutes from 9 AM to 2:30 AM New York
 # time with "Run workflow". Settings come from repository secrets; see docs/SETUP.md step 4.
 name: Update league data
 

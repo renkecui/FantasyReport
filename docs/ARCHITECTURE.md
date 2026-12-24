@@ -4,12 +4,12 @@ How the project fits together. Back to the [README](../README.md) · See also [S
 
 ## Overview
 
-**The scheduled update** (every 10 minutes from 8 AM to 1:30 AM New York time on GitHub Actions, or
+**The scheduled update** (every 10 minutes from 9 AM to 2:30 AM New York time on GitHub Actions, or
 `python3 fantasy_update.py` by hand):
 
 ```mermaid
 flowchart LR
-    A["update.yml<br/>every 10 min, 8 AM–1:30 AM ET"] --> B["EspnClient<br/>fetch league"]
+    A["update.yml<br/>every 10 min, 9 AM–2:30 AM ET"] --> B["EspnClient<br/>fetch league"]
     B --> C{"LeagueValidator<br/>complete?"}
     C -- no --> X["Stop<br/>nothing changes"]
     C -- yes --> E["LeagueJson<br/>league.json"]
@@ -30,7 +30,7 @@ flowchart LR
 ## How a run works
 
 1. **Start.** The Worker's `UpdateTrigger` starts the **Update league data** workflow
-   (`.github/workflows/update.yml`) every 10 minutes from 8:00 AM to 1:30 AM New York time (SETUP
+   (`.github/workflows/update.yml`) every 10 minutes from 9:00 AM to 2:30 AM New York time (SETUP
    step 5), and the workflow runs `fantasy_update.py` on GitHub's servers. GitHub's own schedule is
    only a backup (three tries a day, skipped when an update succeeded in the last hour), because it
    often starts runs late or skips them. `Config` reads the secrets as environment variables because
@@ -124,7 +124,7 @@ tests/                            one test file per class (test_league_stats.py,
                                   holds SampleLeague, a made-up league for tests
 scripts/                          setup.sh (venv + a first run), preview.sh (site + Worker on localhost,
                                   see PREVIEW.md), remove-mac-schedule.sh (old launchd job)
-.github/workflows/update.yml      the update (started by the Worker every 10 min, 8 AM–1:30 AM New York
+.github/workflows/update.yml      the update (started by the Worker every 10 min, 9 AM–2:30 AM New York
                                   time); deploys the site when the data changed
 .github/workflows/pages.yml       deploys web/ + the data branch's league.json to GitHub Pages (versioned
                                   script paths)
@@ -181,7 +181,7 @@ chips, dots) and the CSS colors it from there. The logged-in team's rows are tin
 | File | Class | Role |
 |---|---|---|
 | `index.js` | (none) | Worker entry point: every request goes to `ApiWorker`, the crons to `UpdateTrigger` |
-| `update-trigger.js` | `UpdateTrigger` | Every 10 minutes from 8 AM to 1:30 AM New York time, starts the "Update league data" workflow on GitHub (`GITHUB_TOKEN` secret) |
+| `update-trigger.js` | `UpdateTrigger` | Every 10 minutes from 9 AM to 2:30 AM New York time, starts the "Update league data" workflow on GitHub (`GITHUB_TOKEN` secret) |
 | `api-worker.js` | `ApiWorker` | Routes `GET /themes`, `POST /login`, `GET /me`, `PUT /me/theme`; CORS for the site |
 | `login-service.js` | `LoginService` | Checks team + league password (compared via SHA-256 digests), issues a session token |
 | `session-token.js` | `SessionToken` | Signs and verifies tokens (HMAC-SHA256). The key includes the password, so changing it logs everyone out |
@@ -300,7 +300,7 @@ percentages, and league rank uses the same tie rule ("1, 2, 2, 4").
 | Service | Used for | Access |
 |---|---|---|
 | ESPN Fantasy API (`espn-api` package) | League, matchups, box scores, rosters | `espn_s2` + `SWID` cookies |
-| GitHub Actions | **Update league data**: every 10 minutes from 8 AM to 1:30 AM New York time (started by the Worker); **Deploy website**: publishes `web/` and `league.json` | Repository secrets (ESPN), read as environment variables; the built-in token pushes the `data` branch and deploys Pages |
+| GitHub Actions | **Update league data**: every 10 minutes from 9 AM to 2:30 AM New York time (started by the Worker); **Deploy website**: publishes `web/` and `league.json` | Repository secrets (ESPN), read as environment variables; the built-in token pushes the `data` branch and deploys Pages |
 | GitHub Pages | Hosts the website | Public |
 
 ## Design decisions
