@@ -34,6 +34,15 @@ export class League {
     const order = this.data.draft_order || [];
     return order.length === this.teamNames.length ? order : this.teamNames;
   }
+  /** Current ESPN standings order, including the league's configured tiebreakers. */
+  get standings() {
+    const order = this.data.standings || [];
+    const valid = order.length === this.teamNames.length && new Set(order).size === order.length
+      && order.every(t => this.teamNames.includes(t));
+    if (valid) return order;
+    // Older league.json files: preserve the former wins/category-margin behavior as a fallback.
+    return [...this.season].sort((a, b) => League.standing(b) - League.standing(a)).map(r => r.team);
+  }
   get categories() { return this.data.categories; }
   get season() { return this.data.season; }
   /** Weeks up to the current one: a week after the one in progress isn't shown. */
@@ -67,10 +76,13 @@ export class League {
   static nyDate(d) { return d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }); }
   seasonRow(name) { return this.data.season.find(r => r.team === name); }
 
-  /** Standings order: matchup wins (ties count half), then category win margin. */
+  /** Approximate standings for older data and historical charts, where ESPN gives no weekly seed. */
   static standing(r) { return (r.wins + 0.5 * r.ties) * 10000 + (r.cat_wins - r.cat_losses); }
 
-  place(row) { return 1 + this.season.filter(r => League.standing(r) > League.standing(row)).length; }
+  place(row) {
+    const index = this.standings.indexOf(row.team);
+    return index < 0 ? this.teamNames.length : index + 1;
+  }
 
   /** One team's matchup in every week. */
   history(name) {

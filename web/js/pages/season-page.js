@@ -41,8 +41,9 @@ export class SeasonPage extends Page {
     const perWeek = this.perWeek;
     return [
       { key: "team", label: "Team", cls: "name", resetsSort: true, title: "Draft order", cell: r => Widgets.team(r.team) },
-      { key: "record", label: "Record", group: "Record", cls: "strong", title: "Matchup W-L (finished weeks)",
-        value: League.standing, cell: r => r.record },
+      { key: "record", label: "Record", group: "Record", cls: "strong",
+        title: "Matchup W-L (finished weeks); ordered by ESPN standings and tiebreakers",
+        value: r => -this.league.place(r), cell: r => r.record },
       { key: "cw", label: "Cat W", group: "Record", value: r => r.cat_wins },
       { key: "cl", label: "Cat L", group: "Record", dir: "asc", value: r => r.cat_losses },
       { key: "ct", label: "Cat T", group: "Record", value: r => r.cat_ties },

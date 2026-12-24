@@ -46,6 +46,24 @@ class EspnClientDraftOrderTest(unittest.TestCase):
         self.assertEqual(EspnClient.draft_order(league, self.NAMES), [])
 
 
+class EspnClientStandingsTest(unittest.TestCase):
+    NAMES = {1: "A", 2: "B", 3: "C"}
+
+    @staticmethod
+    def team(team_id):
+        return SimpleNamespace(team_id=team_id)
+
+    def test_uses_espns_tiebreak_order(self):
+        teams = [self.team(1), self.team(2), self.team(3)]
+        league = SimpleNamespace(teams=teams, standings=lambda: [teams[1], teams[0], teams[2]])
+        self.assertEqual(EspnClient.standings_order(league, self.NAMES), ["B", "A", "C"])
+
+    def test_incomplete_answer_falls_back_to_team_order(self):
+        teams = [self.team(1), self.team(2), self.team(3)]
+        league = SimpleNamespace(teams=teams, standings=lambda: [teams[1]])
+        self.assertEqual(EspnClient.standings_order(league, self.NAMES), ["A", "B", "C"])
+
+
 class EspnClientPlayerWeeksTest(unittest.TestCase):
     """Game-by-game player stats summed into fantasy weeks."""
 

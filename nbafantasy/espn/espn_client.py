@@ -132,6 +132,7 @@ class EspnClient:
         order = [names[t.team_id] for t in sorted(league.teams, key=lambda t: t.team_id)]
         return LeagueData(teams=order, weeks=weeks, rosters=rosters, season_year=self.year,
                           draft_order=prev.draft_order if prev else self.draft_order(league, names),
+                          standings=self.standings_order(league, names),
                           refreshed_on=prev.refreshed_on if prev else self.today,
                           starter_games=self._starter_games(starters, cards, current,
                                                             (league.scoringPeriodId, today_starters),
@@ -146,6 +147,18 @@ class EspnClient:
                        key=lambda p: p.round_pick)
         order = [names.get(p.team.team_id) for p in first]
         return [t for t in order if t] if len(set(order)) == len(order) else []
+
+    @staticmethod
+    def standings_order(league, names):
+        """Team names in ESPN's standings order, including the league's configured tiebreakers.
+        Fall back to team-id order if an older espn-api object has no complete standings answer."""
+        teams = [names.get(t.team_id) for t in league.teams]
+        teams = [t for t in teams if t]
+        standings = getattr(league, "standings", None)
+        ranked = standings() if callable(standings) else []
+        order = [names.get(t.team_id) for t in ranked]
+        order = [t for t in order if t]
+        return order if len(order) == len(teams) and len(set(order)) == len(order) else teams
 
     def _nba_season(self, league):
         """{"nba_games", "fantasy_weeks"} for the Schedule page; empty if ESPN didn't send the schedule."""

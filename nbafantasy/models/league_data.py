@@ -13,6 +13,7 @@ class LeagueData:
     rosters: Dict[str, TeamRoster]        # every team's current roster, by team name
     season_year: int = 0                  # e.g. 2027 for the 2026-27 season
     draft_order: List[str] = field(default_factory=list)  # first-round pick order; empty before the draft
+    standings: List[str] = field(default_factory=list)    # ESPN order, including its league tiebreakers
     refreshed_on: str = ""                # New York date of the last update that read everything from ESPN
     # Games the starters played on each finished day of the week in progress, counting only games
     # played in a starting slot (dropped players included): {"week": 7, "days": {"2026-11-30":

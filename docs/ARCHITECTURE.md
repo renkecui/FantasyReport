@@ -230,6 +230,8 @@ For TO, fewer is better.
   matchup where ESPN's count is behind. Each update logs which score it used ("Week 9 score: ...").
 - `refreshed_on`: the New York date of the last update that read everything from ESPN (the next
   update on the same date reuses finished weeks from this file).
+- `standings`: team names in ESPN's current standings order, including the league's configured
+  tiebreakers such as head-to-head record.
 - `season`: record, category record, stats, league ranks, average rank, weeks played, and
   `per_week` averages with their own ranks; `season_completed` is the same from finished weeks only
 - `weeks`: each team's matchup row with stats, weekly ranks, average and overall rank

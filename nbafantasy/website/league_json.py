@@ -37,6 +37,8 @@ class LeagueJson:
             "player_stats": list(Categories.PLAYER_STATS),
             "teams": [{"name": t} for t in teams],  # colors come from the website's themes
             "draft_order": list(data.draft_order),  # first-round pick order; [] before the draft
+            # ESPN's order includes the league's configured tiebreakers, such as head-to-head record.
+            "standings": list(data.standings),
             # the New York date of the last full read from ESPN; until the next day, updates reuse
             # this file's finished weeks (website.PublishedLeague)
             "refreshed_on": data.refreshed_on,
