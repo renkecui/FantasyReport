@@ -28,6 +28,7 @@ class EspnClient:
     STATUS_ABBR = {"DAY_TO_DAY": "DTD", "OUT": "O", "INJURY_RESERVE": "IR", "SUSPENSION": "SUSP"}
     FINISHED = ("HOME", "AWAY", "TIE")
     SCHEDULE_DAYS = 8  # NBA games kept from today on: today's for the Teams page, the week ahead for later
+    FREE_AGENT_COUNT = 100  # enough choices for category and schedule fits without bloating league.json
     # Public: ESPN's fantasy basketball game, including the season it currently runs (currentSeasonId).
     GAME_URL = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba"
     # The week in progress: mLiveScoring adds ESPN's live score (cumulativeScoreLive), which counts
@@ -144,7 +145,8 @@ class EspnClient:
         player_names = {p.playerId: p.name for t in league.teams for p in t.roster}
         player_names.update(card_names)
         regular_season, playoff_teams = self.league_settings(league)
-        return LeagueData(teams=order, weeks=weeks, rosters=rosters, season_year=self.year,
+        return LeagueData(teams=order, weeks=weeks, rosters=rosters,
+                          free_agents=self._free_agents(league), season_year=self.year,
                           draft_order=prev.draft_order if prev else self.draft_order(league, names),
                           standings=self.standings_order(league, names),
                           refreshed_on=prev.refreshed_on if prev else self.today,
@@ -600,13 +602,27 @@ class EspnClient:
         return TeamRoster(team=team_name, players=[self._player(p, weeks.get(getattr(p, "playerId", None)))
                                                    for p in team.roster])
 
-    def _player(self, p, weeks=None):
+    def _free_agents(self, league):
+        """ESPN's available players, best-first. Recommendations are optional, so a failure here
+        never prevents the league's scores and rosters from being published."""
+        free_agents = getattr(league, "free_agents", None)
+        if not callable(free_agents):
+            return []
+        try:
+            return [self._player(p, slot="FA") for p in free_agents(size=self.FREE_AGENT_COUNT)]
+        except Exception as e:
+            Logger().warning(f"Couldn't get ESPN's free agents ({e}); "
+                             "the GM page will omit waiver recommendations.")
+            return []
+
+    def _player(self, p, weeks=None, slot=None):
         key = f"{self.year}_total"
-        avg = ((p.stats or {}).get(key) or {}).get("avg") or {}
-        status = "" if p.injuryStatus in self.HEALTHY else self.STATUS_ABBR.get(p.injuryStatus, p.injuryStatus)
+        avg = ((getattr(p, "stats", None) or {}).get(key) or {}).get("avg") or {}
+        injury = getattr(p, "injuryStatus", None)
+        status = "" if injury in self.HEALTHY else self.STATUS_ABBR.get(injury, injury)
         return Player(
-            slot=p.lineupSlot, name=p.name, nba_team=p.proTeam,
-            positions=", ".join(s for s in p.eligibleSlots if s in self.POSITIONS),
+            slot=slot or getattr(p, "lineupSlot", "FA"), name=p.name, nba_team=p.proTeam,
+            positions=", ".join(s for s in (getattr(p, "eligibleSlots", None) or []) if s in self.POSITIONS),
             status=status,
             stats={k: avg.get(k, 0) for k in Categories.PLAYER_STATS},
             weeks=weeks or {})

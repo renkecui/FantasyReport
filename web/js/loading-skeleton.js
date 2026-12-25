@@ -4,7 +4,7 @@
  * so it runs before the page is first painted. The real page, the login screen or an error
  * replaces it (App.start).
  *
- * It picks the shape the way the Router picks a page (#/season, #/weekly, #/projections, #/team,
+ * It picks the shape the way the Router picks a page (#/season, #/weekly, #/projections, #/gm, #/team,
  * #/schedule, #/charts, #/help; anything else is Season), and draws the login card instead while login is
  * required and nobody is logged in. It uses the pages' own layout classes (.page-head, .matchups,
  * .team-summary, .schedule-days, .help-layout, ...) so the blocks sit where the content will.
@@ -14,7 +14,7 @@ class LoadingSkeleton {
   static DEFAULT_TEAMS = 8;
   static ROSTER_ROWS = 13;
   static NBA_TEAMS = 30;
-  static PAGES = ["season", "weekly", "projections", "team", "schedule", "charts", "help"];
+  static PAGES = ["season", "weekly", "projections", "gm", "team", "schedule", "charts", "help"];
 
   constructor(main) {
     this.main = main;
@@ -131,6 +131,21 @@ class LoadingSkeleton {
       this.sectionTitle(260), this.note(700), this.table(this.teams),
       this.sectionTitle(260), this.note(620), this.div("projection-matchups", cards),
       this.sectionTitle(210), this.note(700), this.table(this.teams, { groups: false }),
+    ];
+  }
+
+  gm() {
+    const card = () => this.div("gm-card skeleton-gm-card",
+      this.bar(70, "skeleton-label"), this.bar(160), this.bar(120, "skeleton-text"),
+      this.bar(160), this.bar(120, "skeleton-text"), this.div("skeleton-gm-tags", [60, 70, 55].map(w => this.bar(w))));
+    return [
+      this.head(70, 300, this.pill(180)), this.note(760),
+      this.sectionTitle(250), this.note(720),
+      this.div("gm-needs", Array.from({ length: 4 }, () => this.div("gm-need", this.bar(45), this.bar(80)))),
+      this.div("gm-grid", Array.from({ length: 4 }, card)),
+      this.sectionTitle(230), this.note(720),
+      this.div("gm-needs", Array.from({ length: 4 }, () => this.div("gm-need", this.bar(45), this.bar(80)))),
+      this.div("gm-grid", Array.from({ length: 4 }, card)),
     ];
   }
 

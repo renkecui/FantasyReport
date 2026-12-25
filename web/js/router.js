@@ -1,5 +1,6 @@
 import { ChartsPage } from "./pages/charts-page.js";
 import { HelpPage } from "./pages/help-page.js";
+import { GmPage } from "./pages/gm-page.js";
 import { ProjectionsPage } from "./pages/projections-page.js";
 import { SchedulePage } from "./pages/schedule-page.js";
 import { SeasonPage } from "./pages/season-page.js";
@@ -7,9 +8,10 @@ import { TeamPage } from "./pages/team-page.js";
 import { WeeklyPage } from "./pages/weekly-page.js";
 import { League } from "./state/league.js";
 
-/** Maps the address hash (#/season, #/weekly/<n>, #/projections, #/team/<name>, #/schedule/<n>, #/charts, #/help) to a page and draws it. */
+/** Maps the address hash (#/season, #/weekly/<n>, #/projections, #/gm/<team>, #/team/<name>,
+ *  #/schedule/<n>, #/charts, #/help) to a page and draws it. */
 export class Router {
-  static PAGES = { season: SeasonPage, weekly: WeeklyPage, projections: ProjectionsPage, team: TeamPage,
+  static PAGES = { season: SeasonPage, weekly: WeeklyPage, projections: ProjectionsPage, gm: GmPage, team: TeamPage,
     schedule: SchedulePage, charts: ChartsPage, help: HelpPage };
   static DEFAULT = "season";
 

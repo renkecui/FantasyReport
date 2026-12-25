@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Dict, List
 
+from .player import Player
 from .team_roster import TeamRoster
 from .week import Week
 
@@ -11,6 +12,7 @@ class LeagueData:
     teams: List[str]                      # in ESPN team-id order
     weeks: List[Week]
     rosters: Dict[str, TeamRoster]        # every team's current roster, by team name
+    free_agents: List[Player] = field(default_factory=list)  # ESPN's best available players
     season_year: int = 0                  # e.g. 2027 for the 2026-27 season
     draft_order: List[str] = field(default_factory=list)  # first-round pick order; empty before the draft
     standings: List[str] = field(default_factory=list)    # ESPN order, including its league tiebreakers

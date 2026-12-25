@@ -176,6 +176,27 @@ class EspnClientTeamPlayersTest(unittest.TestCase):
         self.assertEqual((b["Moved"].games, b["Moved"].totals["PTS"]), (1, 12))
 
 
+class EspnClientFreeAgentsTest(unittest.TestCase):
+    @staticmethod
+    def player(name="Available", injury="ACTIVE"):
+        return SimpleNamespace(
+            name=name, proTeam="BOS", injuryStatus=injury, eligibleSlots=["PG", "G", "UT", "BE"],
+            stats={"2027_total": {"avg": {"MIN": 28, "FGA": 10, "FGM": 5, "PTS": 15}}})
+
+    def test_reads_the_top_free_agents_as_unrostered_players(self):
+        asked = []
+        league = SimpleNamespace(free_agents=lambda size: (asked.append(size), [self.player()])[1])
+        client = EspnClient(Config(league_id=1))
+        client.year = 2027
+        players = client._free_agents(league)
+        self.assertEqual(asked, [EspnClient.FREE_AGENT_COUNT])
+        self.assertEqual((players[0].slot, players[0].name, players[0].positions), ("FA", "Available", "PG"))
+        self.assertEqual((players[0].stats["MIN"], players[0].stats["PTS"]), (28, 15))
+
+    def test_missing_free_agent_method_is_an_empty_optional_extra(self):
+        self.assertEqual(EspnClient(Config(league_id=1))._free_agents(SimpleNamespace()), [])
+
+
 class EspnClientNbaScheduleTest(unittest.TestCase):
     """Each NBA team's games from today on: opponent, home or away, and start time in UTC."""
     ABBR = {0: "FA", 19: "ORL", 22: "POR", 2: "BOS"}

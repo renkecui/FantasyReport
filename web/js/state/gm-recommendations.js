@@ -1,0 +1,231 @@
+import { NbaSchedule } from "./nba-schedule.js";
+
+/** Category-fit recommendations for the GM page. Waivers optimize the live matchup and games
+ * left; trades optimize season-long category fit for both teams while keeping player values close. */
+export class GmRecommendations {
+  static PERCENT = new Set(["FG%", "FT%"]);
+  static UNAVAILABLE = new Set(["O", "IR", "SUSP"]);
+
+  constructor(league, { now = new Date() } = {}) {
+    this.league = league;
+    this.data = league.data || {};
+    this.now = now;
+    this.categories = league.categories || this.data.categories || [];
+    this.lower = new Set(league.lowerIsBetter || this.data.lower_is_better || []);
+    this.week = league.liveWeek;
+    this.chance = this.data.win_chance?.teams || {};
+    this.schedule = new NbaSchedule(this.data);
+    this.scheduleWeek = this.schedule.weeks.find(w => w.number === this.week?.number);
+    this.rostered = this.teamNames().flatMap(team => this.roster(team).map(player => ({ team, player })));
+    this.players = this.rostered.map(x => x.player);
+    this.freeAgents = this.data.free_agents || [];
+    this.pool = [...this.players, ...this.freeAgents].filter(p => this.number(p, "MIN") > 0);
+    this.baselines = this.percentageBaselines(this.pool);
+    this.distributions = new Map();
+    this.valuePercentiles = this.playerValuePercentiles();
+  }
+
+  teamNames() { return this.league.teamNames || (this.data.teams || []).map(t => t.name); }
+  roster(team) { return this.league.roster ? this.league.roster(team) : (this.data.rosters?.[team] || []); }
+  number(player, stat) { return Number(player?.stats?.[stat]) || 0; }
+
+  percentageBaselines(players) {
+    const rate = (made, attempted) => {
+      const totals = players.reduce((out, p) => {
+        out.made += this.number(p, made); out.attempted += this.number(p, attempted); return out;
+      }, { made: 0, attempted: 0 });
+      return totals.attempted ? totals.made / totals.attempted : 0;
+    };
+    return { "FG%": rate("FGM", "FGA"), "FT%": rate("FTM", "FTA") };
+  }
+
+  /** A player's per-game contribution in a category. Shooting rates are weighted by attempts. */
+  categoryValue(player, category) {
+    if (category === "FG%") return (this.number(player, "FG%") - this.baselines[category]) * this.number(player, "FGA");
+    if (category === "FT%") return (this.number(player, "FT%") - this.baselines[category]) * this.number(player, "FTA");
+    const value = this.number(player, category);
+    return this.lower.has(category) ? -value : value;
+  }
+
+  distribution(category) {
+    if (this.distributions.has(category)) return this.distributions.get(category);
+    const values = this.pool.map(p => this.categoryValue(p, category));
+    const mean = values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
+    const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / Math.max(1, values.length);
+    const result = { mean, sd: Math.sqrt(variance) || 1 };
+    this.distributions.set(category, result);
+    return result;
+  }
+
+  z(player, category) {
+    const { mean, sd } = this.distribution(category);
+    return (this.categoryValue(player, category) - mean) / sd;
+  }
+
+  /** NBA games that have not tipped off yet in the fantasy week in progress. */
+  gamesLeft(nbaTeam) {
+    if (!this.scheduleWeek || !nbaTeam) return 0;
+    return this.schedule.games.filter(game => game.start && new Date(game.start) > this.now
+      && game.day >= this.scheduleWeek.start && game.day <= this.scheduleWeek.end
+      && (game.away === nbaTeam || game.home === nbaTeam)).length;
+  }
+
+  matchup(team) {
+    const row = this.week?.rows?.find(r => r.team === team);
+    return row ? { row, opponent: row.opponent, mine: this.chance[team], theirs: this.chance[row.opponent] } : null;
+  }
+
+  projectedSpread(category) {
+    const values = Object.values(this.chance).map(t => Number(t.projected?.[category])).filter(Number.isFinite);
+    if (values.length < 2) return 1;
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    return Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length) || 1;
+  }
+
+  /** The matchup categories where an incremental move has the most leverage. */
+  matchupNeeds(team) {
+    const matchup = this.matchup(team);
+    if (!matchup?.mine?.projected || !matchup?.theirs?.projected) return [];
+    return this.categories.map(category => {
+      const mine = Number(matchup.mine.projected[category]);
+      const theirs = Number(matchup.theirs.projected[category]);
+      const chance = Number(matchup.mine.categories?.[category]);
+      const deficit = this.lower.has(category) ? mine - theirs : theirs - mine;
+      const gap = Math.max(0, deficit) / this.projectedSpread(category);
+      const leverage = Number.isFinite(chance) ? Math.max(0.08, 1 - Math.abs(chance - 0.5) * 2) : 0.5;
+      let weight = 0.25 + 1.5 * leverage + 0.75 * Math.min(2, gap) + (chance < 0.5 ? 0.25 : 0);
+      if (chance > 0.88 || (chance < 0.08 && gap > 1.5)) weight *= 0.25;
+      return { category, mine, theirs, chance: Number.isFinite(chance) ? chance : null, deficit, weight };
+    }).sort((a, b) => b.weight - a.weight);
+  }
+
+  playerValue(player) {
+    const categoryValue = this.categories.reduce((sum, category) => sum + this.z(player, category), 0);
+    const minutes = this.pool.map(p => this.number(p, "MIN"));
+    const mean = minutes.reduce((a, b) => a + b, 0) / Math.max(1, minutes.length);
+    const sd = Math.sqrt(minutes.reduce((sum, value) => sum + (value - mean) ** 2, 0) / Math.max(1, minutes.length)) || 1;
+    return categoryValue + 0.35 * ((this.number(player, "MIN") - mean) / sd);
+  }
+
+  playerValuePercentiles() {
+    const scored = this.players.map(player => ({ player, value: this.playerValue(player) }));
+    const out = new Map();
+    for (const { player, value } of scored) {
+      if (scored.length < 2) { out.set(player, 0.5); continue; }
+      const below = scored.filter(x => x.value < value - 1e-9).length;
+      const tied = scored.filter(x => Math.abs(x.value - value) <= 1e-9).length;
+      out.set(player, (below + (tied - 1) / 2) / (scored.length - 1));
+    }
+    return out;
+  }
+
+  /** Favorable raw weekly change, used only to explain a waiver move. */
+  waiverDelta(add, drop, category, addGames, dropGames) {
+    if (GmRecommendations.PERCENT.has(category)) {
+      return this.categoryValue(add, category) * addGames - this.categoryValue(drop, category) * dropGames;
+    }
+    const raw = this.number(add, category) * addGames - this.number(drop, category) * dropGames;
+    return this.lower.has(category) ? -raw : raw;
+  }
+
+  recommendWaivers(team, limit = 5) {
+    const needs = this.matchupNeeds(team);
+    if (!needs.length || !this.freeAgents.length || !this.scheduleWeek) return [];
+    const roster = this.roster(team);
+    const rosteredNames = new Set(this.players.map(p => p.name));
+    const rankedDrops = [...roster].sort((a, b) => (this.valuePercentiles.get(a) ?? 0) - (this.valuePercentiles.get(b) ?? 0));
+    const dropCandidates = rankedDrops.slice(0, Math.min(8, rankedDrops.length));
+    const addCandidates = this.freeAgents.filter(p => !rosteredNames.has(p.name)
+      && !GmRecommendations.UNAVAILABLE.has(p.status) && this.number(p, "MIN") >= 8 && this.gamesLeft(p.nba_team) > 0);
+    const choices = [];
+    for (const add of addCandidates) for (const drop of dropCandidates) {
+      const addGames = this.gamesLeft(add.nba_team), dropGames = this.gamesLeft(drop.nba_team);
+      const gains = needs.map(need => {
+        const delta = this.waiverDelta(add, drop, need.category, addGames, dropGames);
+        return { ...need, delta, normalized: delta / this.distribution(need.category).sd };
+      });
+      const totalWeight = needs.reduce((sum, need) => sum + need.weight, 0) || 1;
+      let score = gains.reduce((sum, gain) => sum + gain.weight * gain.normalized, 0) / totalWeight;
+      if (add.status === "DTD") score *= 0.8;
+      const addValue = this.playerValue(add), dropValue = this.playerValue(drop);
+      if (dropValue > addValue + 1.5) score -= (dropValue - addValue - 1.5) * 0.8;
+      const categories = gains.filter(g => g.normalized > 0.05)
+        .sort((a, b) => b.weight * b.normalized - a.weight * a.normalized).slice(0, 3);
+      if (categories.length) choices.push({ add, drop, addGames, dropGames, categories, score });
+    }
+    choices.sort((a, b) => b.score - a.score);
+    const result = [], adds = new Set(), dropUses = new Map();
+    for (const choice of choices) {
+      if (adds.has(choice.add.name) || (dropUses.get(choice.drop.name) || 0) >= 2) continue;
+      adds.add(choice.add.name); dropUses.set(choice.drop.name, (dropUses.get(choice.drop.name) || 0) + 1);
+      result.push(choice);
+      if (result.length === limit) break;
+    }
+    return result;
+  }
+
+  seasonRow(team) {
+    const completed = (this.data.season_completed || []).find(row => row.team === team);
+    return completed?.weeks ? completed : (this.data.season || []).find(row => row.team === team);
+  }
+
+  /** Long-term category needs, based on ranks against the whole league. */
+  seasonNeeds(team) {
+    const row = this.seasonRow(team), count = this.teamNames().length;
+    if (!row?.ranks) return [];
+    return this.categories.map(category => {
+      const rank = Number(row.ranks[category]) || count;
+      const weakness = count < 2 ? 0.5 : (rank - 1) / (count - 1);
+      return { category, rank, value: row.stats?.[category], weight: 0.35 + 1.65 * weakness ** 1.35 };
+    }).sort((a, b) => b.weight - a.weight);
+  }
+
+  fitGain(incoming, outgoing, needs) {
+    const total = needs.reduce((sum, need) => sum + need.weight, 0) || 1;
+    return needs.reduce((sum, need) => sum + need.weight
+      * (this.z(incoming, need.category) - this.z(outgoing, need.category)), 0) / total;
+  }
+
+  fitCategories(incoming, outgoing, needs) {
+    return needs.map(need => ({ ...need, gain: this.z(incoming, need.category) - this.z(outgoing, need.category) }))
+      .filter(x => x.gain > 0.12).sort((a, b) => b.weight * b.gain - a.weight * a.gain).slice(0, 3);
+  }
+
+  recommendTrades(team, limit = 5) {
+    const ownNeeds = this.seasonNeeds(team), ownRoster = this.roster(team);
+    if (!ownNeeds.length || !ownRoster.length) return [];
+    const eligible = player => this.number(player, "MIN") >= 10 && !GmRecommendations.UNAVAILABLE.has(player.status);
+    const outgoing = ownRoster.filter(eligible);
+    const choices = [];
+    for (const { team: partner, player: receive } of this.rostered) {
+      if (partner === team || !eligible(receive)) continue;
+      const partnerNeeds = this.seasonNeeds(partner);
+      for (const send of outgoing) {
+        const receiveValue = this.valuePercentiles.get(receive) ?? 0.5;
+        const sendValue = this.valuePercentiles.get(send) ?? 0.5;
+        const valueGap = Math.abs(receiveValue - sendValue);
+        if (valueGap > 0.2) continue;
+        const ownGain = this.fitGain(receive, send, ownNeeds);
+        const partnerGain = this.fitGain(send, receive, partnerNeeds);
+        if (ownGain <= 0.05 || partnerGain < -0.2) continue;
+        const categories = this.fitCategories(receive, send, ownNeeds);
+        if (!categories.length) continue;
+        choices.push({ receive, send, partner, categories,
+          partnerCategories: this.fitCategories(send, receive, partnerNeeds),
+          ownGain, partnerGain, valueGap, score: ownGain + 0.55 * partnerGain - 1.5 * valueGap });
+      }
+    }
+    choices.sort((a, b) => b.score - a.score);
+    const result = [], receives = new Set(), partners = new Map(), sends = new Map();
+    for (const choice of choices) {
+      if (receives.has(choice.receive.name) || (partners.get(choice.partner) || 0) >= 2
+        || (sends.get(choice.send.name) || 0) >= 2) continue;
+      receives.add(choice.receive.name);
+      partners.set(choice.partner, (partners.get(choice.partner) || 0) + 1);
+      sends.set(choice.send.name, (sends.get(choice.send.name) || 0) + 1);
+      result.push(choice);
+      if (result.length === limit) break;
+    }
+    return result;
+  }
+}

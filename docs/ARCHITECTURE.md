@@ -49,6 +49,8 @@ flowchart LR
    corrections still come through; so does any update after a team is renamed. `NbaSeason` turns
    ESPN's schedule into the season's games and the fantasy weeks' dates. The weekly player stats and
    the schedules are extras: if ESPN doesn't send one, the run logs a warning and carries on without it.
+   The current free-agent pool is one more optional request; a failure leaves only the GM page's
+   waiver section empty and does not block the rest of the update.
 5. **Validate.** `LeagueValidator` refuses data that looks incomplete. If it fails, nothing is
    written or published.
 6. **Build the website.** `LeagueJson` uses `LeagueStats` to compute the ranks and totals;
@@ -159,6 +161,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: active-slot starter games whose NBA game has begun this week (OUT/DNP included) / games scheduled in the starting lineups saved on ESPN for every day of the matchup; a missing saved day falls back to a games-left estimate from the current roster |
 | `state/team-leaders.js` | `TeamLeaders` | The Teams page's season and selected-week leaders from stats credited to that fantasy team; both use the six counting categories PTS, REB, AST, STL, BLK and 3PM |
 | `state/win-chance.js` | `WinChance` | The Weekly and Projections pages' win chances, category chances and projected final stats (`win_chance`) for the week in progress |
+| `state/gm-recommendations.js` | `GmRecommendations` | The GM page's matchup-weighted waiver scoring and season-rank trade fits |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches, the week picker |
 | `components/dropdown.js` | `Dropdown` | A drop-down list for the mouse and keyboard (the week and stat pickers); a week in progress shows a red "· Live" |
@@ -166,9 +169,9 @@ deliberately *not* singletons, so tests can build them with different values.
 | `components/account-menu.js` | `AccountMenu` | The header's menu for the logged-in team: "My team", "Team theme…" and "Log out / switch team" |
 | `components/login-gate.js` | `LoginGate` | The login screen shown until someone logs in (username = team name, any case; league password) |
 | `components/theme-dialog.js` | `ThemeDialog` | Pick a free theme |
-| `pages/page.js` → `season-page.js`, `weekly-page.js`, `projections-page.js`, `team-page.js`, `schedule-page.js`, `charts-page.js`, `help-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `ProjectionsPage`, `TeamPage`, `SchedulePage`, `ChartsPage`, `HelpPage` | One class per page; the base class builds the category columns. `HelpPage` (linked from the footer) explains every page, with a contents sidebar that jumps between sections (`#/help/<section>` opens at one); update its text when a page changes |
+| `pages/page.js` → `season-page.js`, `weekly-page.js`, `projections-page.js`, `gm-page.js`, `team-page.js`, `schedule-page.js`, `charts-page.js`, `help-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `ProjectionsPage`, `GmPage`, `TeamPage`, `SchedulePage`, `ChartsPage`, `HelpPage` | One class per page; the base class builds the category columns. `HelpPage` (linked from the footer) explains every page, with a contents sidebar that jumps between sections (`#/help/<section>` opens at one); update its text when a page changes |
 | `components/line-chart.js` | `LineChart` | A one-line-per-team SVG chart (legend, crosshair with a readout under the chart, table view); on a narrow chart the week labels shorten to numbers, and skip weeks if they still don't fit |
-| `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/projections`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help` to a page |
+| `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/projections`, `#/gm/<team>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help` to a page |
 | `app.js` | `App` (singleton) | Loads the data, then shows the login screen or the current page; an open page loads `league.json` and the team themes again every 10 minutes (and when it comes back into view) and redraws if an update changed them or a new New York day started |
 | `main.js` | (none) | Entry point: `App.instance().start()` |
 | `loading-skeleton.js` | `LoadingSkeleton` | A plain script (not a module) that `index.html` runs before the first paint: while the data loads, it draws gray blocks in the shape of the page being opened (or the login card), using the pages' own layout classes. Update it when a page's layout changes |
@@ -201,7 +204,7 @@ The league password and token key are Worker secrets, never in the repo. `worker
 
 | Class | Holds |
 |---|---|
-| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `season_year`, `draft_order`, `refreshed_on` (the New York date of the last update that read everything from ESPN), playoff settings and future fantasy matchups, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
+| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `free_agents`, `season_year`, `draft_order`, `refreshed_on` (the New York date of the last update that read everything from ESPN), playoff settings and future fantasy matchups, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
 | `Week` | `number`, `final` (finished or in progress), `rows`, `players` (team name → its `TeamPlayerWeek`s) |
 | `MatchupRow` | One team's side of a matchup: opponent, category W/L/T, result (`W`/`L`/`T`/`Live`), the 9 category stats |
 | `TeamRoster` | A team's `players`, sortable into lineup order |
@@ -248,6 +251,9 @@ For TO, fewer is better.
   `weeks`: `{"<week>": {"games", "totals"}}` with each week's summed stats (weeks without a game left out).
   They come from ESPN's player cards (one extra request), summed by the days in each week; if that
   request fails the update still runs and the Teams page shows season stats only.
+- `free_agents`: ESPN's top 100 available players with the same per-game stat, position, NBA-team
+  and injury fields as roster players (but no team roster or weekly history). The GM page uses this
+  optional pool for waiver suggestions; a failed ESPN request publishes an empty list.
 - `nba_schedule`: each NBA team (by ESPN abbreviation, e.g. `ORL`) → its games in the next 8 days
   (`start` in UTC, `opp`, `home`, `tbd`). The Teams page shows today's game (New York date) after
   each player's name: opponent (`@` for away) over the tip-off time, or `-`.
@@ -273,7 +279,7 @@ For TO, fewer is better.
 
 It is built from an allow-list of fields, so nothing from `config.json` can reach it.
 
-`web/js/` renders seven hash-routed pages (`#/season`, `#/weekly/<n>`, `#/projections`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help`) with no
+`web/js/` renders eight hash-routed pages (`#/season`, `#/weekly/<n>`, `#/projections`, `#/gm/<team>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help`) with no
 libraries or build step. Every table sorts by any column, category cells are tinted by rank
 (green = 1st, red = last), and a Stats/Ranks switch shows values or ranks. The Season page also
 switches between totals and per-week averages (fair to teams that had a bye) and, while a week is
@@ -285,7 +291,12 @@ in progress, between including and excluding it. Switches are remembered in `loc
   chance with a bar in their colors, and the category breakdown has a "Win %" column (each team's
   chance to win its matchup).
 - **Projections:** projected final category totals for the live week against each team's completed-week
-  averages, overall and category-by-category matchup win chances, and playoff likelihood (or, when every team qualifies, first-place chance and average finish).
+  averages, overall and category-by-category matchup win chances, and the regular-season chances
+  of a top-two first-round bye or last place, plus average finish.
+- **GM:** pick any team for waiver add/drop ideas that emphasize close projected categories against
+  this week's opponent and games that have not tipped off, plus one-for-one trade fits based on
+  completed-season category ranks. Trade candidates stay within a similar overall value band and
+  get extra weight when the exchange also helps the other team's category needs.
 - **Teams:** one team's record, standing, injuries and "Starter games" this week (active-slot games begun / whole-week
   saved active-slot schedule, from `StarterGames`; OUT/DNP included), rank per category, players per position against the league average,
   the roster (season or one week's stats, today's game after each name) and its matchup history.
@@ -316,7 +327,7 @@ percentages, and league rank uses the same tie rule ("1, 2, 2, 4").
 
 | Service | Used for | Access |
 |---|---|---|
-| ESPN Fantasy API (`espn-api` package) | League, matchups, box scores, rosters | `espn_s2` + `SWID` cookies |
+| ESPN Fantasy API (`espn-api` package) | League, matchups, box scores, rosters and free agents | `espn_s2` + `SWID` cookies |
 | GitHub Actions | **Update league data**: every 10 minutes from 9 AM to 2:30 AM New York time (started by the Worker); **Deploy website**: publishes `web/` and `league.json` | Repository secrets (ESPN), read as environment variables; the built-in token pushes the `data` branch and deploys Pages |
 | GitHub Pages | Hosts the website | Public |
 

@@ -60,6 +60,8 @@ class LeagueJson:
                                    for t in teams}}
                       for wk in data.weeks],
             "rosters": {t: self._roster(t) for t in teams},
+            # ESPN's available-player pool, best-first, for matchup-focused waiver suggestions.
+            "free_agents": [self._player(p, include_weeks=False) for p in data.free_agents],
             # each NBA team's games from today on, for "today's game" next to its players
             "nba_schedule": {t: list(g) for t, g in sorted(data.nba_schedule.items())},
             # the whole season's games and the fantasy weeks' dates, for the Schedule page
@@ -137,13 +139,16 @@ class LeagueJson:
     def _roster(self, team):
         roster = self.data.rosters.get(team)
         players = roster.in_lineup_order() if roster else []
-        out = []
-        for p in players:
-            out.append({"slot": p.slot_label, "name": p.name, "nba_team": p.nba_team,
-                        "positions": p.positions, "status": p.status, "stats": self._player_stats(p.stats, 2),
-                        # each week's summed stats; the website divides by games for per-game averages
-                        "weeks": {str(w): {"games": pw.games, "totals": self._player_stats(pw.totals, 1)}
-                                  for w, pw in sorted(p.weeks.items())}})
+        return [self._player(p) for p in players]
+
+    @classmethod
+    def _player(cls, p, include_weeks=True):
+        out = {"slot": p.slot_label, "name": p.name, "nba_team": p.nba_team,
+               "positions": p.positions, "status": p.status, "stats": cls._player_stats(p.stats, 2)}
+        if include_weeks:
+            # each week's summed stats; the website divides by games for per-game averages
+            out["weeks"] = {str(w): {"games": pw.games, "totals": cls._player_stats(pw.totals, 1)}
+                            for w, pw in sorted(p.weeks.items())}
         return out
 
     @classmethod
