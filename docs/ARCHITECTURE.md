@@ -247,11 +247,12 @@ For TO, fewer is better.
   `per_week` averages with their own ranks; `season_completed` is the same from finished weeks only
 - `weeks`: each team's matchup row with stats, weekly ranks, average and overall rank, and `players`: each team's players whose
   stats counted that week (the Teams page's stat leaders)
-- `rosters`: players in lineup order with per-game averages (FG%/FT% as made ÷ attempted), and
+- `rosters`: players in lineup order with ESPN athlete IDs (used for headshots), per-game averages
+  (FG%/FT% as made ÷ attempted), and
   `weeks`: `{"<week>": {"games", "totals"}}` with each week's summed stats (weeks without a game left out).
   They come from ESPN's player cards (one extra request), summed by the days in each week; if that
   request fails the update still runs and the Teams page shows season stats only.
-- `free_agents`: ESPN's top 100 available players with the same per-game stat, position, NBA-team
+- `free_agents`: ESPN's top 100 available players with the same ID, per-game stat, position, NBA-team
   and injury fields as roster players (but no team roster or weekly history). The GM page uses this
   optional pool for waiver suggestions; a failed ESPN request publishes an empty list.
 - `nba_schedule`: each NBA team (by ESPN abbreviation, e.g. `ORL`) → its games in the next 8 days
@@ -294,9 +295,11 @@ in progress, between including and excluding it. Switches are remembered in `loc
   averages, overall and category-by-category matchup win chances, and the regular-season chances
   of a top-two first-round bye or last place, plus average finish.
 - **GM:** pick any team for waiver add/drop ideas that emphasize close projected categories against
-  this week's opponent and games that have not tipped off, plus one-for-one trade fits based on
-  completed-season category ranks. Trade candidates stay within a similar overall value band and
-  get extra weight when the exchange also helps the other team's category needs.
+  this week's opponent and games that have not tipped off, plus one-for-one and 1-for-2 trade fits
+  based on completed-season category ranks. Trade candidates stay within a similar overall value
+  band (with a roster-slot discount on the second player) and get extra weight when the exchange
+  also helps the other team's category needs. Cards show ESPN headshots and put the recommendation
+  reasoning in a Details dialog.
 - **Teams:** one team's record, standing, injuries and "Starter games" this week (active-slot games begun / whole-week
   saved active-slot schedule, from `StarterGames`; OUT/DNP included), rank per category, players per position against the league average,
   the roster (season or one week's stats, today's game after each name) and its matchup history.

@@ -42,6 +42,47 @@ export class GmPage extends Page {
     return el("span", { class: "gm-player-meta" }, details.join(" · "));
   }
 
+  playerHeadshot(player) {
+    const initials = player.name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("");
+    const fallback = el("span", { class: "gm-headshot-fallback", "aria-hidden": "true" }, initials);
+    const id = Number(player.id);
+    return el("span", { class: "gm-headshot" }, fallback, id > 0 ? el("img", {
+      src: `https://a.espncdn.com/i/headshots/nba/players/full/${id}.png`, alt: "",
+      loading: "lazy", decoding: "async", onerror: event => event.currentTarget.remove(),
+    }) : null);
+  }
+
+  playerCard(player, tone, games = null) {
+    return el("div", { class: `gm-player ${tone}` }, this.playerHeadshot(player),
+      el("span", { class: "gm-player-copy" }, this.playerName(player), this.playerMeta(player, games)));
+  }
+
+  moveSide(label, players, tone, games = new Map()) {
+    return el("div", { class: `gm-side ${tone}` },
+      el("span", { class: "gm-action" }, label),
+      el("div", { class: "gm-package" }, players.map(player => this.playerCard(player, tone, games.get(player)))));
+  }
+
+  playerList(players) { return this.list(players.map(player => player.name)); }
+
+  openDetails(title, content) {
+    const dialog = el("dialog", { class: "dialog gm-details-dialog", "aria-labelledby": "gm-details-title" },
+      el("h2", { id: "gm-details-title" }, title), ...content,
+      el("div", { class: "dialog-actions" },
+        el("button", { type: "button", class: "btn primary", onclick: () => dialog.close() }, "Done")));
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  detailsButton(title, buildContent) {
+    return el("button", { type: "button", class: "btn gm-details-button", "aria-haspopup": "dialog",
+      onclick: () => this.openDetails(title, buildContent()) }, "Details");
+  }
+
   needChips(needs, kind) {
     return el("div", { class: "gm-needs", "aria-label": kind === "matchup" ? "Matchup category priorities" : "Season category needs" },
       needs.slice(0, 4).map(need => {
@@ -65,35 +106,58 @@ export class GmPage extends Page {
   }
 
   waiverCard(move, index) {
+    const games = new Map([[move.add, move.addGames], [move.drop, move.dropGames]]);
+    const title = `Add ${move.add.name}, drop ${move.drop.name}`;
     return el("article", { class: "gm-card", style: Widgets.teamStyle(this.name) },
       el("div", { class: "gm-card-number" }, `Option ${index + 1}`),
       el("div", { class: "gm-move" },
-        el("div", { class: "gm-player add" }, el("span", { class: "gm-action" }, "Add"),
-          this.playerName(move.add), this.playerMeta(move.add, move.addGames)),
+        this.moveSide("Add", [move.add], "add", games),
         el("span", { class: "gm-swap", "aria-hidden": "true" }, "↓"),
-        el("div", { class: "gm-player drop" }, el("span", { class: "gm-action" }, "Drop"),
-          this.playerName(move.drop), this.playerMeta(move.drop, move.dropGames))),
-      el("div", { class: "gm-category-tags" }, move.categories.map(c => this.categoryTag(c.category, c.delta))),
-      el("p", { class: "gm-rationale" }, `Uses the remaining schedule to attack ${this.list(move.categories.map(c => c.category))} `
-        + `against ${this.matchup?.opponent || "this week's opponent"}.`));
+        this.moveSide("Drop", [move.drop], "drop", games)),
+      el("div", { class: "gm-card-footer" },
+        el("div", { class: "gm-category-tags" }, move.categories.map(c => this.categoryTag(c.category, c.delta))),
+        this.detailsButton(title, () => [
+          el("p", { class: "muted" }, `A short-term Week ${this.gm.week.number} streaming option against `
+            + `${this.matchup?.opponent || "this week's opponent"}.`),
+          el("div", { class: "gm-detail-move" },
+            el("span", { class: "gm-detail-label" }, "Add"), this.playerCard(move.add, "add", move.addGames),
+            el("span", { class: "gm-detail-label" }, "Drop"), this.playerCard(move.drop, "drop", move.dropGames)),
+          el("p", { class: "gm-rationale" }, `Uses the remaining schedule to attack `
+            + `${this.list(move.categories.map(c => c.category))}. Only NBA games that have not tipped off are counted.`),
+        ])));
   }
 
   tradeCard(move, index) {
+    const receives = move.receives || [move.receive], sends = move.sends || [move.send];
     const partnerHelp = move.partnerCategories.length
       ? ` ${move.partner} gets help in ${this.list(move.partnerCategories.map(c => c.category))}.`
-      : " The players fall in a similar season-value range.";
+      : " The package falls in a similar season-value range for the other team.";
+    const title = `Trade with ${move.partner}`;
     return el("article", { class: "gm-card", style: Widgets.teamStyle(this.name) },
-      el("div", { class: "gm-card-number" }, `Trade idea ${index + 1}`),
+      el("div", { class: "gm-card-heading" },
+        el("div", { class: "gm-card-number" }, `Trade idea ${index + 1}`),
+        el("span", { class: "gm-trade-format" }, move.format || "1-for-1")),
       el("div", { class: "gm-trade-partner" }, "With ", Widgets.team(move.partner)),
       el("div", { class: "gm-move" },
-        el("div", { class: "gm-player add" }, el("span", { class: "gm-action" }, "Receive"),
-          this.playerName(move.receive), this.playerMeta(move.receive)),
+        this.moveSide(`Receive${receives.length > 1 ? ` ${receives.length}` : ""}`, receives, "add"),
         el("span", { class: "gm-swap", "aria-hidden": "true" }, "↕"),
-        el("div", { class: "gm-player drop" }, el("span", { class: "gm-action" }, "Send"),
-          this.playerName(move.send), this.playerMeta(move.send))),
-      el("div", { class: "gm-category-tags" }, move.categories.map(c => this.categoryTag(c.category))),
-      el("p", { class: "gm-rationale" }, `${move.receive.name} better fits ${this.name}'s season-long needs in `
-        + `${this.list(move.categories.map(c => c.category))}.${partnerHelp}`));
+        this.moveSide(`Send${sends.length > 1 ? ` ${sends.length}` : ""}`, sends, "drop")),
+      el("div", { class: "gm-card-footer" },
+        el("div", { class: "gm-category-tags" }, move.categories.map(c => this.categoryTag(c.category))),
+        this.detailsButton(title, () => [
+          el("p", { class: "muted" }, `${move.format || "1-for-1"} season-long category fit.`),
+          el("div", { class: "gm-detail-move" },
+            el("span", { class: "gm-detail-label" }, "Receive"),
+            el("div", { class: "gm-detail-package" }, receives.map(player => this.playerCard(player, "add"))),
+            el("span", { class: "gm-detail-label" }, "Send"),
+            el("div", { class: "gm-detail-package" }, sends.map(player => this.playerCard(player, "drop")))),
+          el("p", { class: "gm-rationale" }, `${this.playerList(receives)} better `
+            + `${receives.length === 1 ? "fits" : "fit"} ${this.name}'s season-long needs in `
+            + `${this.list(move.categories.map(c => c.category))}.${partnerHelp}`),
+          el("p", { class: "gm-rationale" }, move.format === "1-for-2"
+            ? "The second player is discounted for the extra roster spot when comparing overall value."
+            : "The players are kept in a similar overall nine-category value range."),
+        ])));
   }
 
   list(items) {
@@ -131,7 +195,7 @@ export class GmPage extends Page {
     return el("section", { class: "gm-section" },
       el("h3", { class: "section-title" }, "Trade recommendations"),
       el("p", { class: "section-note" },
-        "Long-term one-for-one trade fits based on completed-season category ranks against the whole league. Suggestions keep the players in a similar overall value range and prefer deals that address a need for both teams."),
+        "Long-term one-for-one and 1-for-2 trade fits based on completed-season category ranks against the whole league. Suggestions account for the extra roster spot, keep packages in a similar overall value range, and prefer deals that address a need for both teams."),
       needs.length ? this.needChips(needs, "season") : null,
       moves.length ? el("div", { class: "gm-grid" }, moves.map((move, i) => this.tradeCard(move, i)))
         : el("p", { class: "state projection-state" },

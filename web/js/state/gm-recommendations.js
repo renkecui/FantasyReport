@@ -180,52 +180,110 @@ export class GmRecommendations {
     }).sort((a, b) => b.weight - a.weight);
   }
 
+  packagePlayers(players) { return (Array.isArray(players) ? players : [players]).filter(Boolean); }
+
+  /** Two-player packages are discounted for the extra roster spot instead of being valued as the
+   * simple sum of two players. That keeps two ordinary players from automatically grading above a
+   * star while still giving useful depth some credit. */
+  packageValue(players) {
+    const values = this.packagePlayers(players).map(player => this.valuePercentiles.get(player) ?? 0.5)
+      .sort((a, b) => b - a);
+    if (!values.length) return 0;
+    if (values.length === 1) return values[0];
+    return Math.max(values[0], values[0] + 0.45 * values[1] - 0.12);
+  }
+
+  packageCategoryValue(players, category) {
+    const values = this.packagePlayers(players).map(player => this.z(player, category)).sort((a, b) => b - a);
+    if (!values.length) return 0;
+    return values[0] + (values[1] || 0) * 0.45;
+  }
+
   fitGain(incoming, outgoing, needs) {
+    const receives = this.packagePlayers(incoming), sends = this.packagePlayers(outgoing);
     const total = needs.reduce((sum, need) => sum + need.weight, 0) || 1;
     return needs.reduce((sum, need) => sum + need.weight
-      * (this.z(incoming, need.category) - this.z(outgoing, need.category)), 0) / total;
+      * (this.packageCategoryValue(receives, need.category)
+        - this.packageCategoryValue(sends, need.category)), 0) / total;
   }
 
   fitCategories(incoming, outgoing, needs) {
-    return needs.map(need => ({ ...need, gain: this.z(incoming, need.category) - this.z(outgoing, need.category) }))
+    const receives = this.packagePlayers(incoming), sends = this.packagePlayers(outgoing);
+    return needs.map(need => ({ ...need, gain: this.packageCategoryValue(receives, need.category)
+      - this.packageCategoryValue(sends, need.category) }))
       .filter(x => x.gain > 0.12).sort((a, b) => b.weight * b.gain - a.weight * a.gain).slice(0, 3);
   }
 
-  recommendTrades(team, limit = 5) {
+  playerPairs(players) {
+    const pairs = [];
+    for (let a = 0; a < players.length; a++) for (let b = a + 1; b < players.length; b++) {
+      pairs.push([players[a], players[b]]);
+    }
+    return pairs;
+  }
+
+  tradeChoice(partner, receives, sends, ownNeeds, partnerNeeds) {
+    const valueGap = Math.abs(this.packageValue(receives) - this.packageValue(sends));
+    const uneven = receives.length !== sends.length;
+    if (valueGap > (uneven ? 0.16 : 0.2)) return null;
+    const ownGain = this.fitGain(receives, sends, ownNeeds);
+    const partnerGain = this.fitGain(sends, receives, partnerNeeds);
+    if (ownGain <= 0.05 || partnerGain < -0.2) return null;
+    const categories = this.fitCategories(receives, sends, ownNeeds);
+    if (!categories.length) return null;
+    return {
+      receives, sends, receive: receives[0], send: sends[0], partner,
+      format: uneven ? "1-for-2" : "1-for-1", categories,
+      partnerCategories: this.fitCategories(sends, receives, partnerNeeds),
+      ownGain, partnerGain, valueGap,
+      score: ownGain + 0.55 * partnerGain - 1.5 * valueGap,
+    };
+  }
+
+  recommendTrades(team, limit = 6) {
     const ownNeeds = this.seasonNeeds(team), ownRoster = this.roster(team);
     if (!ownNeeds.length || !ownRoster.length) return [];
     const eligible = player => this.number(player, "MIN") >= 10 && !GmRecommendations.UNAVAILABLE.has(player.status);
     const outgoing = ownRoster.filter(eligible);
     const choices = [];
-    for (const { team: partner, player: receive } of this.rostered) {
-      if (partner === team || !eligible(receive)) continue;
+    for (const partner of this.teamNames()) {
+      if (partner === team) continue;
       const partnerNeeds = this.seasonNeeds(partner);
-      for (const send of outgoing) {
-        const receiveValue = this.valuePercentiles.get(receive) ?? 0.5;
-        const sendValue = this.valuePercentiles.get(send) ?? 0.5;
-        const valueGap = Math.abs(receiveValue - sendValue);
-        if (valueGap > 0.2) continue;
-        const ownGain = this.fitGain(receive, send, ownNeeds);
-        const partnerGain = this.fitGain(send, receive, partnerNeeds);
-        if (ownGain <= 0.05 || partnerGain < -0.2) continue;
-        const categories = this.fitCategories(receive, send, ownNeeds);
-        if (!categories.length) continue;
-        choices.push({ receive, send, partner, categories,
-          partnerCategories: this.fitCategories(send, receive, partnerNeeds),
-          ownGain, partnerGain, valueGap, score: ownGain + 0.55 * partnerGain - 1.5 * valueGap });
-      }
+      const partnerPlayers = this.roster(partner).filter(eligible);
+      const add = (receives, sends) => {
+        const choice = this.tradeChoice(partner, receives, sends, ownNeeds, partnerNeeds);
+        if (choice) choices.push(choice);
+      };
+      for (const receive of partnerPlayers) for (const send of outgoing) add([receive], [send]);
+      for (const receive of partnerPlayers) for (const sends of this.playerPairs(outgoing)) add([receive], sends);
+      for (const receives of this.playerPairs(partnerPlayers)) for (const send of outgoing) add(receives, [send]);
     }
     choices.sort((a, b) => b.score - a.score);
     const result = [], receives = new Set(), partners = new Map(), sends = new Map();
-    for (const choice of choices) {
-      if (receives.has(choice.receive.name) || (partners.get(choice.partner) || 0) >= 2
-        || (sends.get(choice.send.name) || 0) >= 2) continue;
-      receives.add(choice.receive.name);
+    const take = choice => {
+      if (!choice || choice.receives.some(player => receives.has(player.name))
+        || (partners.get(choice.partner) || 0) >= 2
+        || choice.sends.some(player => (sends.get(player.name) || 0) >= 2)) return false;
+      choice.receives.forEach(player => receives.add(player.name));
       partners.set(choice.partner, (partners.get(choice.partner) || 0) + 1);
-      sends.set(choice.send.name, (sends.get(choice.send.name) || 0) + 1);
+      choice.sends.forEach(player => sends.set(player.name, (sends.get(player.name) || 0) + 1));
       result.push(choice);
-      if (result.length === limit) break;
+      return true;
+    };
+    // Keep the strongest overall idea, then preserve a mix of straight swaps and packages when
+    // both qualify so the higher raw gain of two-player returns does not crowd out every 1-for-1.
+    take(choices[0]);
+    const minimumPerFormat = Math.min(2, Math.floor(limit / 2));
+    for (const format of ["1-for-1", "1-for-2"]) {
+      for (const choice of choices) {
+        if (result.filter(item => item.format === format).length >= minimumPerFormat) break;
+        if (choice.format === format && !result.includes(choice)) take(choice);
+      }
     }
-    return result;
+    for (const choice of choices) {
+      if (result.length === limit) break;
+      if (!result.includes(choice)) take(choice);
+    }
+    return result.sort((a, b) => b.score - a.score);
   }
 }

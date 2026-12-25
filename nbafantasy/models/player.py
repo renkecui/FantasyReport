@@ -15,6 +15,7 @@ class Player:
     status: str      # "" when healthy, else "DTD", "O", "IR", "SUSP", ...
     stats: Dict[str, float]  # season per-game averages, keys from PLAYER_STATS
     weeks: Dict[int, PlayerWeek] = field(default_factory=dict)  # by fantasy week; weeks without games left out
+    player_id: int = 0  # ESPN athlete id; used for the public headshot URL
 
     # ESPN slot names (espn_api POSITION_MAP). Starters first, then UTIL, bench, IR.
     SLOT_ORDER: ClassVar[Dict[str, int]] = {

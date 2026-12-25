@@ -625,4 +625,4 @@ class EspnClient:
             positions=", ".join(s for s in (getattr(p, "eligibleSlots", None) or []) if s in self.POSITIONS),
             status=status,
             stats={k: avg.get(k, 0) for k in Categories.PLAYER_STATS},
-            weeks=weeks or {})
+            weeks=weeks or {}, player_id=int(getattr(p, "playerId", 0) or 0))

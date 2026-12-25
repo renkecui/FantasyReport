@@ -63,9 +63,19 @@ test("waiver ideas use the projected matchup, games left, and healthy free agent
 
 test("trade ideas target season weaknesses and keep player values close", () => {
   const gm = new GmRecommendations(leagueData(), { now: new Date("2026-11-30T12:00:00Z") });
+  const byName = new Map(gm.players.map(player => [player.name, player]));
+  gm.valuePercentiles = new Map([
+    [byName.get("A scorer"), .55], [byName.get("A reserve"), .35],
+    [byName.get("B passer"), .59], [byName.get("B wing"), .8],
+    ...gm.players.filter(player => !["A scorer", "A reserve", "B passer", "B wing"].includes(player.name))
+      .map(player => [player, .7]),
+  ]);
   assert.equal(gm.seasonNeeds("A")[0].category, "AST");
   const ideas = gm.recommendTrades("A");
   assert.ok(ideas.length > 0);
   assert.ok(ideas.every(idea => idea.partner !== "A" && idea.valueGap <= .2));
+  assert.ok(ideas.every(idea => idea.receives.length >= 1 && idea.sends.length >= 1));
   assert.ok(ideas[0].categories.some(category => category.category === "AST"));
+  assert.ok(ideas.some(idea => idea.format === "1-for-1"), "straight swaps should remain available");
+  assert.ok(ideas.some(idea => idea.format === "1-for-2"), "a fair uneven package should be included");
 });

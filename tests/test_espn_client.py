@@ -180,7 +180,7 @@ class EspnClientFreeAgentsTest(unittest.TestCase):
     @staticmethod
     def player(name="Available", injury="ACTIVE"):
         return SimpleNamespace(
-            name=name, proTeam="BOS", injuryStatus=injury, eligibleSlots=["PG", "G", "UT", "BE"],
+            playerId=12345, name=name, proTeam="BOS", injuryStatus=injury, eligibleSlots=["PG", "G", "UT", "BE"],
             stats={"2027_total": {"avg": {"MIN": 28, "FGA": 10, "FGM": 5, "PTS": 15}}})
 
     def test_reads_the_top_free_agents_as_unrostered_players(self):
@@ -191,6 +191,7 @@ class EspnClientFreeAgentsTest(unittest.TestCase):
         players = client._free_agents(league)
         self.assertEqual(asked, [EspnClient.FREE_AGENT_COUNT])
         self.assertEqual((players[0].slot, players[0].name, players[0].positions), ("FA", "Available", "PG"))
+        self.assertEqual(players[0].player_id, 12345)
         self.assertEqual((players[0].stats["MIN"], players[0].stats["PTS"]), (28, 15))
 
     def test_missing_free_agent_method_is_an_empty_optional_extra(self):
