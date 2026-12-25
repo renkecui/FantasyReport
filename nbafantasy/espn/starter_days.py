@@ -3,6 +3,8 @@ from collections import Counter
 from datetime import date, timedelta
 from typing import Dict, Iterable, List, Tuple
 
+from .nba_season import NbaSeason
+
 
 class StarterDays:
     """The games each team's starters played on each finished day of the week in progress.
@@ -38,6 +40,30 @@ class StarterDays:
 
     def periods(self) -> List[int]:
         """Every scoring period in this matchup week, including today and future days."""
+        # matchup_ids is populated from scored days and can stop at today. The league settings are
+        # the authoritative full matchup: each matchup period maps to one or more calendar weeks.
+        settings = getattr(self.league, "settings", None)
+        matchup_periods = getattr(settings, "matchup_periods", None) or {}
+        calendar_ids = matchup_periods.get(str(self.matchup_period),
+                                            matchup_periods.get(self.matchup_period))
+        # Without a custom mapping, fantasy matchup N is calendar week N.
+        if calendar_ids is None:
+            calendar_ids = [self.matchup_period]
+        try:
+            calendar_ids = sorted(int(i) for i in calendar_ids)
+        except (TypeError, ValueError):
+            calendar_ids = []
+        if calendar_ids and calendar_ids[0] >= 1:
+            # Ask calendar_weeks for enough dates to include the last configured week, then turn
+            # its New York dates back into ESPN scoring-period ids (opening day is period 1).
+            last = self.opening_day + timedelta(days=7 * calendar_ids[-1])
+            weeks = NbaSeason.calendar_weeks(self.opening_day, last)
+            if calendar_ids[-1] <= len(weeks):
+                start = weeks[calendar_ids[0] - 1][0]
+                end = weeks[calendar_ids[-1] - 1][1]
+                first_period = (start - self.opening_day).days + 1
+                last_period = (end - self.opening_day).days + 1
+                return list(range(first_period, last_period + 1))
         days = [int(d) for d in self.league.matchup_ids.get(self.matchup_period, [])]
         return list(range(min(days), max(days) + 1)) if days else []
 

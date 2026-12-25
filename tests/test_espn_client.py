@@ -264,6 +264,7 @@ class StarterDaysTest(unittest.TestCase):
         def __init__(self, lineups, today=45):
             self.matchup_ids = {7: [str(p) for p in range(42, 49)]}
             self.scoringPeriodId = today
+            self.settings = None
             self.lineups = lineups  # {period: {teamId: [(playerId, lineupSlotId)]}}
             self.asked = []
             self.espn_request = SimpleNamespace(league_get=self.league_get)
@@ -329,6 +330,20 @@ class StarterDaysTest(unittest.TestCase):
             "2026-12-05": {"A": 0, "B": 1},
             "2026-12-06": {"A": 0, "B": 0},
         })
+
+    def test_saved_lineups_use_the_full_calendar_week_when_matchup_ids_stop_at_today(self):
+        league = self.FakeLeague({
+            46: {1: [(1, 0)], 2: [(3, 0)]},
+            47: {1: [(1, 0)], 2: [(3, 0)]},
+            48: {1: [(1, 0)], 2: [(3, 0)]},
+        })
+        league.matchup_ids = {7: ["42", "43", "44", "45"]}
+        saved = EspnClient._saved_starter_lineups(
+            league, {1: "A", 2: "B"}, 7,
+            [{"start": "2026-10-20T23:00Z", "period": 1}],
+            {"A": [(1, 0)], "B": [(3, 0)]})
+        self.assertEqual(league.asked, [46, 47, 48])
+        self.assertEqual(sorted(saved), [45, 46, 47, 48])
 
     def test_counted_days_are_reused_and_only_new_ones_asked(self):
         league = self.FakeLeague({44: {1: [(1, 0)], 2: []}})

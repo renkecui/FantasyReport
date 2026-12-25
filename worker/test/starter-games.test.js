@@ -55,17 +55,17 @@ test("games left follow the starting lineups saved on ESPN for each exact day", 
   assert.deepEqual(c, { played: 5, left: 2, total: 7, byDay: true });
 });
 
-test("Flightcrew's denominator is the 45 games saved across the whole week's lineups", () => {
+test("Flightcrew's denominator is the 37 games saved across the whole week's lineups", () => {
   const planned = byDay({
     "2026-11-30": { Flightcrew: 7 }, "2026-12-01": { Flightcrew: 3 }, "2026-12-02": { Flightcrew: 8 },
   });
   planned.data.starter_games.scheduled = Object.fromEntries([
-    ["2026-11-30", 8], ["2026-12-01", 5], ["2026-12-02", 8], ["2026-12-03", 0],
-    ["2026-12-04", 8], ["2026-12-05", 8], ["2026-12-06", 8],
+    ["2026-11-30", 8], ["2026-12-01", 3], ["2026-12-02", 8], ["2026-12-03", 0],
+    ["2026-12-04", 6], ["2026-12-05", 6], ["2026-12-06", 6],
   ].map(([day, games]) => [day, { Flightcrew: games }]));
   const c = new StarterGames(planned, "2026-12-03").count("Flightcrew");
   assert.equal(c.played, 18);
-  assert.equal(c.total, 45);
+  assert.equal(c.total, 37);
 });
 
 test("a team missing from a day played no games in a starting slot that day", () => {

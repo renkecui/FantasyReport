@@ -159,7 +159,9 @@ class LiveWeekEndToEndTest(unittest.TestCase):
         self.assertEqual((j.cat_wins, j.cat_losses, j.cat_ties), (9, 0, 0))  # not ESPN's lagging 2-7
         self.assertEqual((j.result, f.result), ("Live", "Live"))
         # the day ESPN's list missed (58) was read too, and the dropped player's card was asked for
-        self.assertEqual([a for a in espn.asked if a[0] in ("live", "day")], [("live", 59), ("day", 56), ("day", 57), ("day", 58)])
+        self.assertEqual([a for a in espn.asked if a[0] in ("live", "day")],
+                         [("live", 59), ("day", 56), ("day", 57), ("day", 58),
+                          ("day", 60), ("day", 61), ("day", 62)])
         cards = [a for a in espn.asked if a[0] == "cards"]
         self.assertEqual(len(cards), 1)
         self.assertIn(3, cards[0][1])
@@ -183,7 +185,8 @@ class LiveWeekEndToEndTest(unittest.TestCase):
         # the next update the same day: finished days' lineups come from the published file
         espn2 = FakeEspn()
         data2 = self.run_update(espn2, PublishedLeague.parse(payload, LeagueJson.SCHEMA_VERSION))
-        self.assertEqual([a for a in espn2.asked if a[0] in ("live", "day")], [("live", 59)])
+        self.assertEqual([a for a in espn2.asked if a[0] in ("live", "day")],
+                         [("live", 59), ("day", 60), ("day", 61), ("day", 62)])
         self.assertIn(3, [a for a in espn2.asked if a[0] == "cards"][0][1])  # still counts the dropped player
         self.assertEqual([(r.team, r.cat_wins, r.cat_losses, r.cat_ties, r.stats) for r in data2.weeks[-1].rows],
                          [(r.team, r.cat_wins, r.cat_losses, r.cat_ties, r.stats) for r in live.rows])
