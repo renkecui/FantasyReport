@@ -304,7 +304,7 @@ percentages, and league rank uses the same tie rule ("1, 2, 2, 4").
 
 | Situation | What happens |
 |---|---|
-| ESPN data incomplete | Validation fails and nothing changes. Checks: at least 2 teams; 2 rows per matchup in each finished week (one bye allowed when the team count is odd); category scores add up to 9; every team has a roster. |
+| ESPN data incomplete | Validation fails and nothing changes. Checks: at least 2 teams; 2 rows per matchup in every week, the one in progress included (one bye allowed when the team count is odd; playoff weeks may have fewer matchups, but not none); category scores add up to 9; every team has a roster. |
 | Temporary errors | Up to 3 tries with growing waits for network and server errors. ESPN login errors and other 4xx errors fail immediately. |
 | Website publish fails | Logged, and the run exits with an error; the live site keeps the last good data. |
 | Website unchanged | No push and no deploy. |

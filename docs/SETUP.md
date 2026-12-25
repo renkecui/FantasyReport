@@ -7,7 +7,7 @@ Back to the [README](../README.md) · See also [Architecture](ARCHITECTURE.md)
 
 ## What you need
 
-- A computer with **Python 3** (`python3 --version` should work in a terminal), used once
+- A computer with **Python 3.10 or newer** (check with `python3 --version` in a terminal), used once
 - A **GitHub account** with this repository (public, for free GitHub Pages and Actions)
 - Access to the **ESPN fantasy basketball league** in Chrome
 
