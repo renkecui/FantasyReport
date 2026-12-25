@@ -96,7 +96,7 @@ export class WeeklyPage extends Page {
     const leaders = TeamLeaders.forLeague([this.week]).week(this.week.number);
     return el("section", { class: "stat-leaders" },
       el("h3", { class: "section-title" }, "Weekly stat leaders"),
-      StatLeaders.grid(leaders));
+      StatLeaders.grid(leaders, name => this.league.playerTeam(name)));
   }
 
   render() {

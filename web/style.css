@@ -858,6 +858,21 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 }
 .leader-category { grid-area: category; color: var(--muted); font-size: 11px; font-weight: 700; }
 .leader-player { grid-area: player; min-width: 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.leader-player.with-team { display: flex; flex-direction: column; gap: 6px; }
+.leader-player-entry, .leader-player-name { display: block; min-width: 0; }
+.leader-team {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+.leader-team .dot { width: 8px; height: 8px; }
+.leader-team .team-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leader-team.free-agent { font-style: italic; }
 .leader-value { grid-area: value; font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .leader-period-head {
   display: flex;

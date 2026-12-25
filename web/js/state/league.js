@@ -64,6 +64,11 @@ export class League {
 
   roster(name) { return this.data.rosters[name] || []; }
 
+  /** The fantasy team currently rostering a player, or null when the player is a free agent. */
+  playerTeam(playerName) {
+    return this.teamNames.find(team => this.roster(team).some(player => player.name === playerName)) || null;
+  }
+
   /** Players whose stats counted for `name` in a week. */
   teamPlayers(name, week) { return week?.players?.[name] || []; }
 
