@@ -60,6 +60,7 @@ class LeagueJsonTest(unittest.TestCase):
         player = self.p["rosters"][self.data.teams[0]][0]
         self.assertEqual(player["slot"], "PG")
         self.assertIn("id", player)
+        self.assertEqual(set(("percent_rostered", "acquired_at", "acquisition_type")) - set(player), set())
         self.assertIn("FG%", player["stats"])
         credited = self.p["weeks"][0]["players"][self.data.teams[0]][0]
         self.assertEqual(set(credited), {"id", "name", "games", "totals"})

@@ -136,17 +136,32 @@ class EspnClientPlayerWeeksTest(unittest.TestCase):
             asked.append(playerId)
             return SimpleNamespace(playerId=7, name="Seven", stats={"1": self.game(PTS=12)})
         client, league = EspnClient(Config(league_id=1)), self.league(info)
-        cards, names, teams = client._player_cards(league, extra_ids=[9, 7])
+        cards, names, teams, metadata = client._player_cards(league, extra_ids=[9, 7])
         weeks = client._player_weeks(league, 1, cards)
         self.assertEqual(asked, [[7, 9]])  # a dropped starter's card comes in the same request
         self.assertEqual(names, {7: "Seven"})
         self.assertEqual(teams, {})
+        self.assertEqual(metadata[7], {"percent_rostered": None, "acquired_at": None,
+                                       "acquisition_type": ""})
         self.assertEqual(weeks[7][1].totals["PTS"], 12)
 
     def test_espn_failing_gives_no_weeks_instead_of_failing_the_update(self):
         def info(playerId):
             raise RuntimeError("HTTP 500")
-        self.assertEqual(EspnClient(Config(league_id=1))._player_cards(self.league(info)), ({}, {}, {}))
+        self.assertEqual(EspnClient(Config(league_id=1))._player_cards(self.league(info)), ({}, {}, {}, {}))
+
+    def test_player_card_metadata_keeps_roster_percentage_and_latest_add(self):
+        item = lambda kind: SimpleNamespace(playerId=7, type=kind)
+        transactions = [
+            SimpleNamespace(status="EXECUTED", date=1000, items=[item("ADD")]),
+            SimpleNamespace(status="EXECUTED", date=2000, items=[item("DROP")]),
+            SimpleNamespace(status="EXECUTED", date=3000, items=[item("TRADE")]),
+        ]
+        card = SimpleNamespace(playerId=7, acquisitionType="TRADE", transactions=transactions)
+        wrap = {"ownership": {"percentOwned": 93.74}}
+        self.assertEqual(EspnClient._card_metadata(wrap, card), {
+            "percent_rostered": 93.74, "acquired_at": 3000, "acquisition_type": "TRADE",
+        })
 
 
 class EspnClientTeamPlayersTest(unittest.TestCase):

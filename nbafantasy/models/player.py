@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import ClassVar, Dict
+from typing import ClassVar, Dict, Optional
 
 from .player_week import PlayerWeek
 
@@ -16,6 +16,9 @@ class Player:
     stats: Dict[str, float]  # season per-game averages, keys from PLAYER_STATS
     weeks: Dict[int, PlayerWeek] = field(default_factory=dict)  # by fantasy week; weeks without games left out
     player_id: int = 0  # ESPN athlete id; used for the public headshot URL
+    percent_rostered: Optional[float] = None  # share of ESPN leagues rostering him, from 0 to 100
+    acquired_at: Optional[int] = None  # ESPN transaction time in Unix milliseconds, when available
+    acquisition_type: str = ""  # DRAFT, ADD, TRADE, etc.; ESPN may leave this blank
 
     # ESPN slot names (espn_api POSITION_MAP). Starters first, then UTIL, bench, IR.
     SLOT_ORDER: ClassVar[Dict[str, int]] = {

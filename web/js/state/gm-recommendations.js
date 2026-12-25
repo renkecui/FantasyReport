@@ -23,6 +23,7 @@ export class GmRecommendations {
     this.baselines = this.percentageBaselines(this.pool);
     this.distributions = new Map();
     this.valuePercentiles = this.playerValuePercentiles();
+    this.poolValuePercentiles = this.percentiles(this.pool.map(player => ({ player, value: this.playerValue(player) })));
   }
 
   teamNames() { return this.league.teamNames || (this.data.teams || []).map(t => t.name); }
@@ -143,6 +144,67 @@ export class GmRecommendations {
     return 1 + this.players.filter(other => (this.valuePercentiles.get(other) ?? -Infinity) > value + 1e-9).length;
   }
 
+  percentRostered(player) {
+    const percent = Number(player?.percent_rostered);
+    return player?.percent_rostered == null || !Number.isFinite(percent) ? null : Math.max(0, Math.min(1, percent / 100));
+  }
+
+  samePlayer(a, b) {
+    const aId = Number(a?.id), bId = Number(b?.id);
+    return aId > 0 && bId > 0 ? aId === bId : a?.name === b?.name;
+  }
+
+  /** Weeks this player has been contributing to this fantasy team. ESPN's acquisition timestamp
+   * wins when available; historical credited lineups are the fallback for older league files. */
+  teamTenureWeeks(team, player) {
+    let acquiredWeeks = 0;
+    const raw = player?.acquired_at;
+    const numeric = Number(raw);
+    const acquired = Number.isFinite(numeric) && numeric > 0
+      ? new Date(numeric < 1e12 ? numeric * 1000 : numeric)
+      : raw ? new Date(raw) : null;
+    if (acquired && !Number.isNaN(acquired.getTime()) && acquired <= this.now) {
+      acquiredWeeks = Math.max(1, Math.floor((this.now - acquired) / (7 * 24 * 60 * 60 * 1000)) + 1);
+    }
+    const creditedWeeks = (this.data.weeks || []).filter(week =>
+      (week.players?.[team] || []).some(entry => this.samePlayer(entry, player))).length;
+    return Math.max(acquiredWeeks, creditedWeeks);
+  }
+
+  /** Strictly screen drop candidates before considering this week's category and schedule boost.
+   * The bottom third of a roster is only a starting point: widely rostered players, high-usage
+   * producers, established contributors and useful drafted players remain protected. */
+  dropProfiles(team) {
+    const roster = this.roster(team);
+    const byValue = [...roster].sort((a, b) =>
+      (this.poolValuePercentiles.get(b) ?? 0) - (this.poolValuePercentiles.get(a) ?? 0));
+    const teamRanks = new Map(byValue.map((player, index) => [player, index + 1]));
+    const bottomSlots = Math.max(3, Math.ceil(roster.length * 0.35));
+    return roster.map(player => {
+      const poolValue = this.poolValuePercentiles.get(player) ?? this.valuePercentiles.get(player) ?? 0;
+      const percentRostered = this.percentRostered(player);
+      const tenureWeeks = this.teamTenureWeeks(team, player);
+      const minutes = this.number(player, "MIN");
+      const primaryProduction = this.number(player, "PTS") >= 16.5 || this.number(player, "AST") >= 6.5
+        || this.number(player, "REB") >= 8.5
+        || this.number(player, "STL") + this.number(player, "BLK") >= 2;
+      const coreRole = minutes >= 29 || (minutes >= 26 && primaryProduction);
+      const acquisitionType = String(player.acquisition_type || "").toUpperCase();
+      const teamRank = teamRanks.get(player) || roster.length;
+      const bottomOfRoster = teamRank > Math.max(0, roster.length - bottomSlots);
+      const highOwnership = percentRostered != null && percentRostered >= 0.6;
+      const strongValue = poolValue >= 0.62;
+      const established = tenureWeeks >= 6 && (poolValue >= 0.25 || minutes >= 24);
+      const drafted = acquisitionType.includes("DRAFT") && (poolValue >= 0.2 || minutes >= 22);
+      const protectedPlayer = !bottomOfRoster || highOwnership || strongValue || coreRole || established || drafted;
+      const protection = 0.38 * poolValue + 0.25 * (percentRostered ?? 0)
+        + 0.15 * Math.min(1, tenureWeeks / 8) + 0.12 * Math.min(1, minutes / 30)
+        + (acquisitionType.includes("DRAFT") ? 0.1 : 0);
+      return { player, teamRank, teamSize: roster.length, poolValue, percentRostered, tenureWeeks,
+        acquisitionType, coreRole, protection, protected: protectedPlayer };
+    });
+  }
+
   /** Favorable raw weekly change, used only to explain a waiver move. */
   waiverDelta(add, drop, category, addGames, dropGames) {
     if (GmRecommendations.PERCENT.has(category)) {
@@ -155,14 +217,14 @@ export class GmRecommendations {
   recommendWaivers(team, limit = 5) {
     const needs = this.matchupNeeds(team);
     if (!needs.length || !this.freeAgents.length || !this.scheduleWeek) return [];
-    const roster = this.roster(team);
     const rosteredNames = new Set(this.players.map(p => p.name));
-    const rankedDrops = [...roster].sort((a, b) => (this.valuePercentiles.get(a) ?? 0) - (this.valuePercentiles.get(b) ?? 0));
-    const dropCandidates = rankedDrops.slice(0, Math.min(8, rankedDrops.length));
+    const dropCandidates = this.dropProfiles(team).filter(profile => !profile.protected)
+      .sort((a, b) => a.protection - b.protection).slice(0, 6);
     const addCandidates = this.freeAgents.filter(p => !rosteredNames.has(p.name)
       && !GmRecommendations.UNAVAILABLE.has(p.status) && this.number(p, "MIN") >= 8 && this.gamesLeft(p.nba_team) > 0);
     const choices = [];
-    for (const add of addCandidates) for (const drop of dropCandidates) {
+    for (const add of addCandidates) for (const dropProfile of dropCandidates) {
+      const drop = dropProfile.player;
       const addGames = this.gamesLeft(add.nba_team), dropGames = this.gamesLeft(drop.nba_team);
       const gains = needs.map(need => {
         const delta = this.waiverDelta(add, drop, need.category, addGames, dropGames);
@@ -172,10 +234,15 @@ export class GmRecommendations {
       let score = gains.reduce((sum, gain) => sum + gain.weight * gain.normalized, 0) / totalWeight;
       if (add.status === "DTD") score *= 0.8;
       const addValue = this.playerValue(add), dropValue = this.playerValue(drop);
-      if (dropValue > addValue + 1.5) score -= (dropValue - addValue - 1.5) * 0.8;
+      const addPoolValue = this.poolValuePercentiles.get(add) ?? 0;
+      const longTermGap = dropProfile.poolValue - addPoolValue;
+      if (longTermGap > 0.12 || dropValue > addValue + 0.6) continue;
+      score -= Math.max(0, longTermGap) * 1.5 + dropProfile.protection * 0.2;
       const categories = gains.filter(g => g.normalized > 0.05)
         .sort((a, b) => b.weight * b.normalized - a.weight * a.normalized).slice(0, 3);
-      if (categories.length) choices.push({ add, drop, addGames, dropGames, categories, score });
+      if (categories.length && score > 0.05) {
+        choices.push({ add, drop, addGames, dropGames, categories, score, dropProfile });
+      }
     }
     choices.sort((a, b) => b.score - a.score);
     const result = [], adds = new Set(), dropUses = new Map();

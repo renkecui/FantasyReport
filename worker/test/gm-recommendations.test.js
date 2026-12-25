@@ -61,6 +61,42 @@ test("waiver ideas use the projected matchup, games left, and healthy free agent
   assert.ok(ideas[0].categories.some(category => category.category === "PTS"));
 });
 
+test("waiver ideas protect core, highly rostered, and established players", () => {
+  const league = leagueData();
+  const roster = league.roster("A");
+  roster[0].name = "Jaylen Brown";
+  roster[0].percent_rostered = 97;
+  roster[1].name = "Josh Giddey";
+  roster[1].stats = stats({ PTS: 10, AST: 9, REB: 7, MIN: 29 });
+  roster[1].percent_rostered = 94;
+  const fringe = player("Recent fringe player", "BBB", { PTS: 6, AST: 1, MIN: 14 },
+    { percent_rostered: 3, acquisition_type: "ADD", acquired_at: Date.parse("2026-11-29T12:00:00Z") });
+  roster.push(fringe);
+
+  const gm = new GmRecommendations(league, { now: new Date("2026-11-30T12:00:00Z") });
+  const profiles = new Map(gm.dropProfiles("A").map(profile => [profile.player.name, profile]));
+  const ideas = gm.recommendWaivers("A");
+
+  assert.equal(profiles.get("Jaylen Brown").protected, true);
+  assert.equal(profiles.get("Josh Giddey").protected, true);
+  assert.equal(profiles.get("Recent fringe player").protected, false);
+  assert.ok(ideas.length > 0);
+  assert.ok(ideas.every(idea => idea.drop.name === "Recent fringe player"));
+});
+
+test("waiver drop screening credits a player's history with that fantasy team", () => {
+  const league = leagueData();
+  const held = player("Held role player", "BBB", { PTS: 11, AST: 4, MIN: 25 }, { percent_rostered: 25 });
+  league.roster("A").push(held);
+  for (let week = 1; week <= 6; week++) {
+    league.data.weeks.unshift({ number: week, final: true, rows: [], players: { A: [{ name: held.name }] } });
+  }
+  const gm = new GmRecommendations(league, { now: new Date("2026-11-30T12:00:00Z") });
+
+  assert.equal(gm.teamTenureWeeks("A", held), 6);
+  assert.equal(gm.dropProfiles("A").find(profile => profile.player === held).protected, true);
+});
+
 test("trade ideas target season weaknesses and keep player values close", () => {
   const gm = new GmRecommendations(leagueData(), { now: new Date("2026-11-30T12:00:00Z") });
   const byName = new Map(gm.players.map(player => [player.name, player]));

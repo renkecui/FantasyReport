@@ -129,7 +129,7 @@ class EspnClient:
         # who started this week and were dropped since).
         extra = set(starters["ids"] if starters else ()) | {
             pid for lineup in saved_lineups.values() for ids in lineup.values() for pid in ids}
-        cards, card_names, card_teams = self._player_cards(league, extra_ids=sorted(extra))
+        cards, card_names, card_teams, card_meta = self._player_cards(league, extra_ids=sorted(extra))
         nba_teams = {p.playerId: p.proTeam for team in league.teams for p in team.roster}
         nba_teams.update(card_teams)
         scheduled = self._scheduled_starter_games(starters, saved_lineups, season["nba_games"], nba_teams)
@@ -140,7 +140,8 @@ class EspnClient:
             lineups = self._week_lineups(league, starters, today)
             weeks[-1].players = self._team_players_from_lineups(lineups, cards, card_names) \
                 or self._current_team_players(league, names, current, player_weeks)
-        rosters = {names[t.team_id]: self._roster(names[t.team_id], t, player_weeks) for t in league.teams}
+        rosters = {names[t.team_id]: self._roster(names[t.team_id], t, player_weeks, card_meta)
+                   for t in league.teams}
         order = [names[t.team_id] for t in sorted(league.teams, key=lambda t: t.team_id)]
         player_names = {p.playerId: p.name for t in league.teams for p in t.roster}
         player_names.update(card_names)
@@ -390,22 +391,72 @@ class EspnClient:
             cat_ties=getattr(box, f"{side}_ties"), result=result,
             stats={c: (stats.get(c) or {}).get("value", 0) for c in Categories.ALL})
 
+    @staticmethod
+    def _card_metadata(wrap, card):
+        """Roster percentage and acquisition context that espn-api parses but does not expose."""
+        raw = wrap if isinstance(wrap, dict) else {}
+        inner = raw.get("player") or (raw.get("playerPoolEntry") or {}).get("player") or raw
+        ownership = inner.get("ownership") or {}
+        percent = ownership.get("percentOwned")
+        try:
+            percent = float(percent) if percent is not None else None
+        except (TypeError, ValueError):
+            percent = None
+
+        acquired = raw.get("acquisitionDate") or (raw.get("playerPoolEntry") or {}).get("acquisitionDate")
+        dates = []
+        try:
+            if acquired is not None:
+                dates.append(int(acquired))
+        except (TypeError, ValueError):
+            pass
+        player_id = int(getattr(card, "playerId", 0) or 0)
+        for transaction in getattr(card, "transactions", None) or []:
+            if getattr(transaction, "status", None) != "EXECUTED":
+                continue
+            relevant = any(int(getattr(item, "playerId", 0) or 0) == player_id
+                           and getattr(item, "type", None) in ("ADD", "TRADE")
+                           for item in getattr(transaction, "items", None) or [])
+            try:
+                if relevant and getattr(transaction, "date", None) is not None:
+                    dates.append(int(transaction.date))
+            except (TypeError, ValueError):
+                pass
+        return {
+            "percent_rostered": percent,
+            "acquired_at": max(dates) if dates else None,
+            "acquisition_type": str(getattr(card, "acquisitionType", "") or ""),
+        }
+
     def _player_cards(self, league, extra_ids=()):
-        """({playerId: Player.stats}, {playerId: name}, {playerId: NBA team}) for rostered players and `extra_ids`, from
+        """Stats, names, NBA teams and roster context for rostered players and `extra_ids`, from
         ESPN's player cards (one request). Empty mappings if ESPN won't give them."""
         ids = list(dict.fromkeys([p.playerId for t in league.teams for p in t.roster] + list(extra_ids)))
         if not ids:
-            return {}, {}, {}
+            return {}, {}, {}, {}
         try:
-            cards = league.player_info(playerId=ids)
+            wraps = []
+            raw_request = getattr(getattr(league, "espn_request", None), "get_player_card", None)
+            if callable(raw_request):
+                raw = raw_request(ids, getattr(league, "finalScoringPeriod", 0)) or {}
+                wraps = raw.get("players") or []
+                from espn_api.basketball.player import Player as EspnPlayer
+                cards = [EspnPlayer(wrap, self.year, getattr(league, "pro_schedule", None),
+                                    player_map=getattr(league, "player_map", None),
+                                    get_team_data=getattr(league, "get_team_data", None))
+                         for wrap in wraps]
+            else:  # small fake leagues in tests, and compatibility with older espn-api objects
+                cards = league.player_info(playerId=ids)
         except Exception as e:  # a nice-to-have: never fail the whole update for it
             Logger().warning(f"Couldn't get players' game-by-game stats from ESPN ({e}); "
                              "the website shows season stats only.")
-            return {}, {}, {}
+            return {}, {}, {}, {}
         cards = cards if isinstance(cards, list) else [cards] if cards else []
+        wraps_by_id = {int(w.get("id") or 0): w for w in wraps if isinstance(w, dict)}
         return ({c.playerId: c.stats or {} for c in cards},
                 {c.playerId: c.name for c in cards if getattr(c, "name", None)},
-                {c.playerId: c.proTeam for c in cards if getattr(c, "proTeam", None)})
+                {c.playerId: c.proTeam for c in cards if getattr(c, "proTeam", None)},
+                {c.playerId: self._card_metadata(wraps_by_id.get(int(c.playerId), {}), c) for c in cards})
 
     @staticmethod
     def _box_players(lineup):
@@ -597,9 +648,12 @@ class EspnClient:
                 weeks[week] = PlayerWeek(games=games, totals=totals)
         return weeks
 
-    def _roster(self, team_name, team, player_weeks=None):
+    def _roster(self, team_name, team, player_weeks=None, player_meta=None):
         weeks = player_weeks or {}
-        return TeamRoster(team=team_name, players=[self._player(p, weeks.get(getattr(p, "playerId", None)))
+        metadata = player_meta or {}
+        return TeamRoster(team=team_name, players=[self._player(
+            p, weeks.get(getattr(p, "playerId", None)),
+            metadata=metadata.get(getattr(p, "playerId", None)))
                                                    for p in team.roster])
 
     def _free_agents(self, league):
@@ -615,14 +669,17 @@ class EspnClient:
                              "the GM page will omit waiver recommendations.")
             return []
 
-    def _player(self, p, weeks=None, slot=None):
+    def _player(self, p, weeks=None, slot=None, metadata=None):
         key = f"{self.year}_total"
         avg = ((getattr(p, "stats", None) or {}).get(key) or {}).get("avg") or {}
         injury = getattr(p, "injuryStatus", None)
         status = "" if injury in self.HEALTHY else self.STATUS_ABBR.get(injury, injury)
+        meta = metadata or {}
         return Player(
             slot=slot or getattr(p, "lineupSlot", "FA"), name=p.name, nba_team=p.proTeam,
             positions=", ".join(s for s in (getattr(p, "eligibleSlots", None) or []) if s in self.POSITIONS),
             status=status,
             stats={k: avg.get(k, 0) for k in Categories.PLAYER_STATS},
-            weeks=weeks or {}, player_id=int(getattr(p, "playerId", 0) or 0))
+            weeks=weeks or {}, player_id=int(getattr(p, "playerId", 0) or 0),
+            percent_rostered=meta.get("percent_rostered"), acquired_at=meta.get("acquired_at"),
+            acquisition_type=meta.get("acquisition_type") or str(getattr(p, "acquisitionType", "") or ""))

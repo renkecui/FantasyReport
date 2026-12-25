@@ -37,7 +37,9 @@ export class GmPage extends Page {
   }
 
   playerMeta(player, games = null) {
-    const details = [player.positions, player.nba_team, games == null ? null : `${games} game${games === 1 ? "" : "s"} left`]
+    const rostered = this.gm.percentRostered(player);
+    const details = [player.positions, player.nba_team, rostered == null ? null : `${Math.round(rostered * 100)}% rostered`,
+      games == null ? null : `${games} game${games === 1 ? "" : "s"} left`]
       .filter(Boolean);
     return el("span", { class: "gm-player-meta" }, details.join(" · "));
   }
@@ -115,6 +117,13 @@ export class GmPage extends Page {
   waiverCard(move, index) {
     const games = new Map([[move.add, move.addGames], [move.drop, move.dropGames]]);
     const title = `Add ${move.add.name}, drop ${move.drop.name}`;
+    const profile = move.dropProfile;
+    const dropContext = [
+      `#${profile.teamRank} of ${profile.teamSize} on ${this.name}'s roster by long-term value`,
+      profile.percentRostered == null ? null : `${Math.round(profile.percentRostered * 100)}% rostered across ESPN leagues`,
+      profile.tenureWeeks ? `${profile.tenureWeeks} week${profile.tenureWeeks === 1 ? "" : "s"} of known team tenure` : "no known prior team tenure",
+      profile.acquisitionType ? `${profile.acquisitionType.toLowerCase()} acquisition` : null,
+    ].filter(Boolean);
     return el("article", { class: "gm-card", style: Widgets.teamStyle(this.name) },
       el("div", { class: "gm-card-number" }, `Option ${index + 1}`),
       el("div", { class: "gm-move" },
@@ -129,6 +138,8 @@ export class GmPage extends Page {
             el("span", { class: "gm-detail-label" }, "Drop"), this.playerCard(move.drop, "drop", move.dropGames)),
           el("p", { class: "gm-rationale" }, `Uses the remaining schedule to attack `
             + `${this.list(move.categories.map(c => c.category))}. Only NBA games that have not tipped off are counted.`),
+          el("p", { class: "gm-rationale" }, `Drop screening: ${dropContext.join(" · ")}. `
+            + "Only expendable players near the bottom of the roster pass this screen; core roles, strong contextual ranks, high ESPN roster rates, and established or drafted contributors are protected."),
         ])));
   }
 
@@ -184,7 +195,7 @@ export class GmPage extends Page {
         "The ESPN free-agent pool will be available after the next league-data refresh.");
     } else if (!moves.length) {
       content = el("p", { class: "state projection-state" },
-        "No healthy free agent with a game left grades as a useful short-term swap right now.");
+        "No move pairs a useful short-term boost with an expendable drop right now.");
     } else {
       content = el("div", { class: "gm-grid" }, moves.map((move, i) => this.waiverCard(move, i)));
     }

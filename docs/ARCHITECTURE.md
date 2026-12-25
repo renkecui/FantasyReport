@@ -204,7 +204,7 @@ The league password and token key are Worker secrets, never in the repo. `worker
 
 | Class | Holds |
 |---|---|
-| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `free_agents`, `season_year`, `draft_order`, `refreshed_on` (the New York date of the last update that read everything from ESPN), playoff settings and future fantasy matchups, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
+| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`; players include ESPN roster percentage and acquisition context when available), `free_agents`, `season_year`, `draft_order`, `refreshed_on` (the New York date of the last update that read everything from ESPN), playoff settings and future fantasy matchups, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
 | `Week` | `number`, `final` (finished or in progress), `rows`, `players` (team name → its `TeamPlayerWeek`s) |
 | `MatchupRow` | One team's side of a matchup: opponent, category W/L/T, result (`W`/`L`/`T`/`Live`), the 9 category stats |
 | `TeamRoster` | A team's `players`, sortable into lineup order |
@@ -297,7 +297,9 @@ in progress, between including and excluding it. Switches are remembered in `loc
   (one-week first round; two-week semifinals and final) seeded from that average finish.
 - **GM:** pick any team for waiver add/drop ideas that emphasize close projected categories against
   this week's opponent and games that have not tipped off, plus one-for-one and 1-for-2 trade fits
-  based on completed-season category ranks. Contextual player ranks blend all-category value with
+  based on completed-season category ranks. Waiver drops are limited to expendable bottom-roster players
+  using contextual rank, ESPN roster percentage, playing time and production, team tenure and acquisition
+  context. Contextual player ranks blend all-category value with
   role and broad production. Uneven deals require the lone player to be meaningfully higher ranked
   than both useful players in the package, while still discounting the second player for the extra
   roster spot. The page targets three ideas of each format and gives extra weight to exchanges that

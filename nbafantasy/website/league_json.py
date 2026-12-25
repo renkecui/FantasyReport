@@ -144,7 +144,9 @@ class LeagueJson:
     @classmethod
     def _player(cls, p, include_weeks=True):
         out = {"id": p.player_id, "slot": p.slot_label, "name": p.name, "nba_team": p.nba_team,
-               "positions": p.positions, "status": p.status, "stats": cls._player_stats(p.stats, 2)}
+               "positions": p.positions, "status": p.status, "stats": cls._player_stats(p.stats, 2),
+               "percent_rostered": cls.compact(p.percent_rostered, 1), "acquired_at": p.acquired_at,
+               "acquisition_type": p.acquisition_type}
         if include_weeks:
             # each week's summed stats; the website divides by games for per-game averages
             out["weeks"] = {str(w): {"games": pw.games, "totals": cls._player_stats(pw.totals, 1)}
