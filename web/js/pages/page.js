@@ -41,14 +41,16 @@ export class Page {
   }
 
   /** A table with a Stats/Ranks switch that redraws it. Returns { toggle, table } holders.
-   *  options may be a function, re-read on every redraw; extraControls(redraw) adds more switches. */
-  switchableTable(makeColumns, options, extraControls = () => []) {
+   *  options may be a function, re-read on every redraw; extraControls(redraw) adds more switches,
+   *  and onDraw updates page content that must follow those switches. */
+  switchableTable(makeColumns, options, extraControls = () => [], onDraw = () => {}) {
     const table = el("div");
     const toggle = el("div", { class: "controls" });
     const draw = () => {
       toggle.replaceChildren(...extraControls(draw), Widgets.modeToggle(draw));
       const opts = typeof options === "function" ? options() : options;
       table.replaceChildren(new SortableTable(makeColumns(), opts).render());
+      onDraw();
     };
     draw();
     return { toggle, table };

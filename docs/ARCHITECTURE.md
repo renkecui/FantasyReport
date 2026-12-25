@@ -159,13 +159,14 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage` |
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
 | `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: active-slot starter games whose NBA game has begun this week (OUT/DNP included) / games scheduled in the starting lineups saved on ESPN for every day of the matchup; a missing saved day falls back to a games-left estimate from the current roster |
-| `state/team-leaders.js` | `TeamLeaders` | The Teams page's season and selected-week leaders from stats credited to that fantasy team; both use the six counting categories PTS, REB, AST, STL, BLK and 3PM |
+| `state/team-leaders.js` | `TeamLeaders` | Season and selected-week player leaders from credited stats for one team or the whole league; used by the Teams, Weekly and Season pages for PTS, REB, AST, STL, BLK and 3PM |
 | `state/win-chance.js` | `WinChance` | The Weekly and Projections pages' win chances, category chances and projected final stats (`win_chance`) for the week in progress |
 | `state/gm-recommendations.js` | `GmRecommendations` | The GM page's matchup-weighted waiver scoring and season-rank trade fits |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches, the week picker |
 | `components/dropdown.js` | `Dropdown` | A drop-down list for the mouse and keyboard (the week and stat pickers); a week in progress shows a red "· Live" |
 | `components/sortable-table.js` | `SortableTable` | A table whose columns sort on click; remembers each table's sort |
+| `components/stat-leaders.js` | `StatLeaders` | The shared six-card player-leader grid used by the Teams, Weekly and Season pages |
 | `components/account-menu.js` | `AccountMenu` | The header's menu for the logged-in team: "My team", "Team theme…" and "Log out / switch team" |
 | `components/login-gate.js` | `LoginGate` | The login screen shown until someone logs in (username = team name, any case; league password) |
 | `components/theme-dialog.js` | `ThemeDialog` | Pick a free theme |
@@ -246,7 +247,7 @@ For TO, fewer is better.
 - `season`: record, category record, stats, league ranks, average rank, weeks played, and
   `per_week` averages with their own ranks; `season_completed` is the same from finished weeks only
 - `weeks`: each team's matchup row with stats, weekly ranks, average and overall rank, and `players`: each team's players whose
-  stats counted that week (the Teams page's stat leaders)
+  stats counted that week (the Teams page's team leaders and the Weekly/Season league leaders)
 - `rosters`: players in lineup order with ESPN athlete IDs (used for headshots), per-game averages
   (FG%/FT% as made ÷ attempted), and
   `weeks`: `{"<week>": {"games", "totals"}}` with each week's summed stats (weeks without a game left out).
@@ -286,8 +287,9 @@ libraries or build step. Every table sorts by any column, category cells are tin
 switches between totals and per-week averages (fair to teams that had a bye) and, while a week is
 in progress, between including and excluding it. Switches are remembered in `localStorage`.
 
-- **Season:** standings and season totals or per-week averages.
-- **Weekly:** one week's matchups and category breakdown, picked from a drop-down (the week in
+- **Season:** standings and season totals or per-week averages, plus the whole league's cumulative
+  player leaders in the six counting categories.
+- **Weekly:** one week's matchups, whole-league player leaders and category breakdown, picked from a drop-down (the week in
   progress is marked "· Live"). In the week in progress, each matchup card shows both teams' win
   chance with a bar in their colors, and the category breakdown has a "Win %" column (each team's
   chance to win its matchup).
@@ -307,7 +309,7 @@ in progress, between including and excluding it. Switches are remembered in `loc
   and ranks in a Details dialog.
 - **Teams:** one team's record, standing, injuries and "Starter games" this week (active-slot games begun / whole-week
   saved active-slot schedule, from `StarterGames`; OUT/DNP included), rank per category, players per position against the league average,
-  the roster (season or one week's stats, today's game after each name) and its matchup history.
+  season and selected-week player leaders, the roster (season or one week's stats, today's game after each name) and its matchup history.
 - **Schedule:** NBA games per fantasy week, by day and per NBA team, with game counts colored.
 - **Charts:** finished weeks only. Standings (place after each week) and a stat chart whose
   drop-down picks "Overall" (overall weekly rank) or one category's weekly values. Lines use team

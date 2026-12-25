@@ -104,6 +104,9 @@ class LoadingSkeleton {
   season() {
     return [
       this.head(230, this.pill(190), this.pill(220), this.pill(116)),
+      this.sectionTitle(180),
+      this.div("leader-grid", Array.from({ length: 6 }, () => this.div("leader-card",
+        this.bar(58, "skeleton-label"), this.bar(34), this.bar(110)))),
       this.table(this.teams),
     ];
   }
@@ -115,6 +118,9 @@ class LoadingSkeleton {
     return [
       this.head(150, this.pill(150)),
       this.div("matchups", cards),
+      this.sectionTitle(180),
+      this.div("leader-grid", Array.from({ length: 6 }, () => this.div("leader-card",
+        this.bar(58, "skeleton-label"), this.bar(34), this.bar(110)))),
       this.div("page-head skeleton-gap", this.sectionTitle(230),
         this.div("controls", this.pill(116))),
       this.table(this.teams),

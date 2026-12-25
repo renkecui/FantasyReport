@@ -828,9 +828,9 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 .position-counts-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
 .position-chip .avg { font-size: 10px; color: var(--muted); }
 
-/* Team page: season and weekly leaders from stats credited to this fantasy team. */
-.team-leaders { margin-bottom: 22px; }
-.team-leaders .section-title { margin-bottom: 6px; }
+/* Counting-stat leader cards shared by the Teams, Weekly and Season pages. */
+.stat-leaders { margin: 22px 0; }
+.stat-leaders .section-title { margin-bottom: 7px; }
 .leader-period-title {
   display: flex;
   align-items: center;

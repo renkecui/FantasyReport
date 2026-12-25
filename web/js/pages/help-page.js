@@ -22,12 +22,14 @@ export class HelpPage extends Page {
       ["Record", "Matchup wins and losses from finished weeks. The default order follows ESPN's standings and league tiebreakers, including head-to-head record. Category wins, losses and ties, and the stats, include the week in progress unless you exclude it."],
       ["Total / Per week", "Season totals, or averages per week played, which is fairer to a team that had a bye. FG% and FT% are always the average of the weekly percentages."],
       ["Include / Exclude", "While a week is in progress, choose whether its stats count yet."],
+      ["Season stat leaders", "The players with the most PTS, REB, AST, STL, BLK and 3PM credited across the whole league. Percentages and turnovers are left out, tied leaders are both shown, and the live-week Include / Exclude choice applies to these totals too."],
       ["Avg rank", "The average of a team's 9 league ranks; Overall ranks the teams by it."],
       ["Team column", "Click the Team heading to go back to draft order."],
     ]],
     [["#/weekly", "Weekly"], "One week's matchups. Pick the week with the arrows or the drop-down; the week in progress is marked Live.", [
       ["Matchup cards", "Each matchup's category score (wins-losses-ties). The winner of a finished matchup is in bold."],
       ["Win chance", "During the week in progress, each card shows both teams' chance to win, with a bar in their colors, and the table has a Win % column. It starts from the score so far and plays out the rest of the week 10,000 times, using each player's season averages and the NBA games they have left. Injured and out players sit, and day-to-day players count less. It's an estimate, refreshed with every update; by the last game it's 0% or 100% (50% if the categories end up tied)."],
+      ["Weekly stat leaders", "The players with the most PTS, REB, AST, STL, BLK and 3PM credited across the whole league in the selected week. Percentages and turnovers are left out, and tied leaders are both shown."],
       ["Category breakdown", "Every team's stats that week, ranked against all teams, not only its opponent. Tied teams share the better rank. Avg rank is a team's average over the 9 categories, and Overall ranks the teams by it."],
     ]],
     [["#/projections", "Projections"], "Live estimates for the current week and the rest of the regular season.", [
@@ -48,7 +50,7 @@ export class HelpPage extends Page {
       ["Starter games", "Games this week: starter games used so far / games scheduled in the starting lineups currently saved on ESPN for every day of the matchup. A game moves into the first number when that player's NBA game begins; OUT/DNP players count when saved in an active slot, while Bench and IR do not. The schedule total reflects manual daily lineup changes. If ESPN does not return a saved lineup for every day, games left are estimated from the players who can fill your starting slots."],
       ["Category ranks", "The team's league rank in each category; hover for the value."],
       ["Players per position", "How many players (IR left out) can play each position, with the league average under each; hover to see who."],
-      ["Stat leaders", "Players whose stats counted for this fantasy team in each week. Season totals and the week selected from the dropdown show PTS, REB, AST, STL, BLK and 3PM; percentages and turnovers are left out. The latest week opens by default, the live week is included so far, and tied leaders are both shown."],
+      ["Team stat leaders", "Players whose stats counted for this fantasy team in each week. Season totals and the week selected from the dropdown show PTS, REB, AST, STL, BLK and 3PM; percentages and turnovers are left out. The latest week opens by default, the live week is included so far, and tied leaders are both shown."],
       ["Roster", "Season per-game averages, or one week's games (per game or totals) with the Player stats switch. After each name is today's NBA game: the opponent (@ = away) and tip-off time in Eastern time, or - for no game. Stats are colored from best (green) to worst (red) within the team; for TO, fewest is best. A week's numbers count every game the player had that week, even for another fantasy team."],
       ["Matchups", "The team's result, category score and weekly rank in every week."],
     ]],

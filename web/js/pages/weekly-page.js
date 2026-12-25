@@ -1,6 +1,8 @@
+import { StatLeaders } from "../components/stat-leaders.js";
 import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
 import { Session } from "../state/session.js";
+import { TeamLeaders } from "../state/team-leaders.js";
 import { WinChance } from "../state/win-chance.js";
 import { Dom } from "../util/dom.js";
 import { Format } from "../util/format.js";
@@ -87,6 +89,16 @@ export class WeeklyPage extends Page {
     ];
   }
 
+  /** This week's counting-stat leaders across every fantasy team. */
+  statLeaders() {
+    const players = Object.values(this.week.players || {}).flat();
+    if (!players.length) return null;
+    const leaders = TeamLeaders.forLeague([this.week]).week(this.week.number);
+    return el("section", { class: "stat-leaders" },
+      el("h3", { class: "section-title" }, "Weekly stat leaders"),
+      StatLeaders.grid(leaders));
+  }
+
   render() {
     if (!this.week) return [el("p", { class: "state" }, "No matchups yet.")];
     const wk = this.week;
@@ -97,6 +109,7 @@ export class WeeklyPage extends Page {
     return [
       Page.head([`Week ${wk.number} `, status], this.picker()),
       this.matchupCards(),
+      this.statLeaders(),
       el("div", { class: "page-head", style: { "margin-top": "22px" } },
         el("h3", { class: "section-title", style: { margin: 0 } }, "Category breakdown"),
         toggle),

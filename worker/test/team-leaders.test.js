@@ -36,3 +36,20 @@ test("weekly leaders use that week's members, include ties, and exclude players 
   assert.equal(weekTwo.TO, undefined);
   assert.ok(!weekOne.PTS.names.includes("Added last week"));
 });
+
+test("whole-league leaders combine every team's players and a midweek team change", () => {
+  const leagueWeeks = [{ number: 3, players: {
+    A: [player(10, "Moved player", 1, { PTS: 18, REB: 4, AST: 3, STL: 1, BLK: 0, "3PM": 2 })],
+    B: [
+      player(10, "Moved player", 1, { PTS: 14, REB: 5, AST: 2, STL: 0, BLK: 1, "3PM": 1 }),
+      player(11, "One team player", 2, { PTS: 30, REB: 12, AST: 8, STL: 2, BLK: 2, "3PM": 5 }),
+    ],
+  } }];
+  const leaders = TeamLeaders.forLeague(leagueWeeks);
+  const weekly = Object.fromEntries(leaders.week(3).map(result => [result.category, result]));
+  const season = Object.fromEntries(leaders.season().map(result => [result.category, result]));
+
+  assert.deepEqual(weekly.PTS, { category: "PTS", names: ["Moved player"], value: 32 });
+  assert.deepEqual(season.PTS, weekly.PTS);
+  assert.deepEqual(weekly.REB, { category: "REB", names: ["One team player"], value: 12 });
+});

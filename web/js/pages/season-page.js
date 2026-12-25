@@ -1,8 +1,13 @@
+import { StatLeaders } from "../components/stat-leaders.js";
 import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
 import { League } from "../state/league.js";
+import { TeamLeaders } from "../state/team-leaders.js";
+import { Dom } from "../util/dom.js";
 import { Format } from "../util/format.js";
 import { RankColor } from "../util/rank-color.js";
+
+const el = Dom.el;
 
 /** #/season: every team's season record and category totals, with ranks. */
 export class SeasonPage extends Page {
@@ -58,7 +63,17 @@ export class SeasonPage extends Page {
     ];
   }
 
+  /** Counting-stat leaders across every team and included fantasy week. */
+  statLeaders() {
+    const weeks = this.league.weeks.filter(week => this.includeCurrentWeek || week.final);
+    if (!weeks.some(week => Object.values(week.players || {}).some(players => players.length))) return null;
+    return el("section", { class: "stat-leaders" },
+      el("h3", { class: "section-title" }, "Season stat leaders"),
+      StatLeaders.grid(TeamLeaders.forLeague(weeks).season()));
+  }
+
   render() {
+    const leaderBox = el("div");
     const { toggle, table } = this.switchableTable(
       () => this.columns(),
       () => ({ id: "season", rows: this.rows(), defaultSort: { key: "record", dir: "desc" }, rowClass: Widgets.mineRow,
@@ -66,7 +81,11 @@ export class SeasonPage extends Page {
       redraw => [
         Widgets.seasonStatsToggle(redraw),
         ...(this.toggleableWeek ? [Widgets.currentWeekToggle(this.toggleableWeek.number, redraw)] : []),
-      ]);
-    return [Page.head("Season Totals", toggle), table];
+      ],
+      () => {
+        const leaders = this.statLeaders();
+        leaderBox.replaceChildren(...(leaders ? [leaders] : []));
+      });
+    return [Page.head("Season Totals", toggle), leaderBox, table];
   }
 }

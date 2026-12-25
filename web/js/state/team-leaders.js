@@ -6,27 +6,39 @@ export class TeamLeaders {
     this.weeks = weeks;
   }
 
+  /** Build the same leader view from every team's credited players in each league week. */
+  static forLeague(weeks) {
+    return new TeamLeaders(weeks.map(week => ({
+      number: week.number,
+      players: Object.values(week.players || {}).flat(),
+    })));
+  }
+
   /** Counting-stat leaders across every available week, including the live week so far. */
   season() {
-    const players = new Map();
-    for (const week of this.weeks) {
-      for (const player of week.players || []) {
-        const key = player.id ? `id:${player.id}` : `name:${player.name}`;
-        const total = players.get(key) || { name: player.name, games: 0, totals: {} };
-        total.games += Number(player.games) || 0;
-        for (const [stat, raw] of Object.entries(player.totals || {})) {
-          const value = Number(raw);
-          if (Number.isFinite(value)) total.totals[stat] = (total.totals[stat] || 0) + value;
-        }
-        players.set(key, total);
-      }
-    }
-    return this.#leaders([...players.values()]);
+    return this.#leaders(this.#aggregate(this.weeks.flatMap(week => week.players || [])));
   }
 
   /** Leaders for one fantasy week. */
   week(number) {
-    return this.#leaders(this.weeks.find(week => week.number === number)?.players || []);
+    const players = this.weeks.find(week => week.number === number)?.players || [];
+    return this.#leaders(this.#aggregate(players));
+  }
+
+  /** Sum duplicate player entries, including a player credited to two teams in the same week. */
+  #aggregate(entries) {
+    const players = new Map();
+    for (const player of entries) {
+      const key = player.id ? `id:${player.id}` : `name:${player.name}`;
+      const total = players.get(key) || { name: player.name, games: 0, totals: {} };
+      total.games += Number(player.games) || 0;
+      for (const [stat, raw] of Object.entries(player.totals || {})) {
+        const value = Number(raw);
+        if (Number.isFinite(value)) total.totals[stat] = (total.totals[stat] || 0) + value;
+      }
+      players.set(key, total);
+    }
+    return [...players.values()];
   }
 
   #leaders(players) {

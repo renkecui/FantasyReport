@@ -1,4 +1,5 @@
 import { SortableTable } from "../components/sortable-table.js";
+import { StatLeaders } from "../components/stat-leaders.js";
 import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
 import { Session } from "../state/session.js";
@@ -119,19 +120,6 @@ export class TeamPage extends Page {
         })));
   }
 
-  leaderCard(result) {
-    const names = result.names.length ? result.names.join(" / ") : "No stats";
-    const value = Format.category(result.category, result.value);
-    return el("div", { class: "leader-card", title: `${result.category}: ${names}${result.value == null ? "" : ` (${value})`}` },
-      el("div", { class: "leader-category" }, result.category),
-      el("div", { class: "leader-player" }, names),
-      el("div", { class: "leader-value" }, value));
-  }
-
-  leaderGrid(results) {
-    return el("div", { class: "leader-grid" }, results.map(result => this.leaderCard(result)));
-  }
-
   /** Leaders from stats that counted for this team, with one selectable week shown at a time. */
   statLeaders() {
     if (!this.hasLeaderWeeks) return null;
@@ -139,20 +127,20 @@ export class TeamPage extends Page {
       number: week.number, players: this.league.teamPlayers(this.name, week),
     }));
     const leaders = new TeamLeaders(weeks);
-    const box = el("section", { class: "team-leaders" });
+    const box = el("section", { class: "stat-leaders" });
     const draw = () => {
       const week = this.league.weeks[this.leaderWeekIndex];
       box.replaceChildren(
         el("h3", { class: "section-title" }, "Stat leaders"),
         el("h4", { class: "leader-period-title" }, "Season totals"),
-        this.leaderGrid(leaders.season()),
+        StatLeaders.grid(leaders.season()),
         el("div", { class: "leader-period-head" },
           el("h4", { class: "leader-period-title" }, "Weekly leaders"),
           Widgets.weekPicker(this.league.weeks, this.leaderWeekIndex, i => {
             this.leaderWeekIndex = i;
             draw();
           })),
-        this.leaderGrid(leaders.week(week.number)));
+        StatLeaders.grid(leaders.week(week.number)));
     };
     draw();
     return box;
