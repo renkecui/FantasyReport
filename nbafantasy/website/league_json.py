@@ -46,7 +46,7 @@ class LeagueJson:
             # games the starters played on each finished day of the week in progress (only games
             # played in a starting slot, dropped players included), for the Teams page; plus who
             # started each of those days (ESPN player ids), so later updates needn't ask again;
-            # and today's games so far: today's starters who have played (slot and name)
+            # today's games so far; and the games in lineups saved for today and future days
             "starter_games": self._starter_games(data.starter_games, teams),
             "season": self._in_order(self.stats.season, teams),
             "season_completed": self._in_order(self.stats.season_completed, teams),
@@ -83,6 +83,9 @@ class LeagueJson:
         if sg.get("lineups"):  # read back by the next update (website.PublishedLeague)
             out["lineups"] = {day: {t: [int(pid) for pid in ids] for t, ids in lineup.items() if t in teams}
                               for day, lineup in sorted(sg["lineups"].items())}
+        if sg.get("scheduled"):
+            out["scheduled"] = {day: {t: int(n) for t, n in counts.items() if t in teams}
+                                for day, counts in sorted(sg["scheduled"].items())}
         return out
 
     @staticmethod

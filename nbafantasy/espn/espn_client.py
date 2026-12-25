@@ -118,14 +118,20 @@ class EspnClient:
         weeks = [known[mp] if mp < current and mp in known else self._week(league, names, mp, current, live)
                  for mp in range(1, current + 1)]
         season = self._nba_season(league)
-        starters = self._starter_lineups(league, names, current, season["nba_games"], prev)
         today_starters = StarterDays.parse_starters(live, names)  # today's starters, from the same answer
+        starters = self._starter_lineups(league, names, current, season["nba_games"], prev)
+        saved_lineups = self._saved_starter_lineups(
+            league, names, current, season["nba_games"], today_starters)
         today = {team: [pid for pid, _ in s] for team, s in today_starters.items()}
         # Rosters come with the League object, so every team's roster costs no extra request.
         # Each player's games this season take one more request for all of them (plus the players
         # who started this week and were dropped since).
-        extra = set(starters["ids"] if starters else ()) | {pid for ids in today.values() for pid in ids}
-        cards, card_names = self._player_cards(league, extra_ids=sorted(extra))
+        extra = set(starters["ids"] if starters else ()) | {
+            pid for lineup in saved_lineups.values() for ids in lineup.values() for pid in ids}
+        cards, card_names, card_teams = self._player_cards(league, extra_ids=sorted(extra))
+        nba_teams = {p.playerId: p.proTeam for team in league.teams for p in team.roster}
+        nba_teams.update(card_teams)
+        scheduled = self._scheduled_starter_games(starters, saved_lineups, season["nba_games"], nba_teams)
         if weeks:
             self._catch_up_live_week(weeks[-1], league, starters, today, cards)
         player_weeks = self._player_weeks(league, current, cards)
@@ -141,7 +147,8 @@ class EspnClient:
                           refreshed_on=prev.refreshed_on if prev else self.today,
                           starter_games=self._starter_games(starters, cards, current,
                                                             (league.scoringPeriodId, today_starters),
-                                                            {p.playerId: p.name for t in league.teams for p in t.roster}),
+                                                            {p.playerId: p.name for t in league.teams for p in t.roster},
+                                                            scheduled),
                           nba_schedule=self._nba_schedule(league), **season)
 
     @staticmethod
@@ -327,20 +334,21 @@ class EspnClient:
             stats={c: (stats.get(c) or {}).get("value", 0) for c in Categories.ALL})
 
     def _player_cards(self, league, extra_ids=()):
-        """({playerId: Player.stats}, {playerId: name}) for rostered players and `extra_ids`, from
+        """({playerId: Player.stats}, {playerId: name}, {playerId: NBA team}) for rostered players and `extra_ids`, from
         ESPN's player cards (one request). Empty mappings if ESPN won't give them."""
         ids = list(dict.fromkeys([p.playerId for t in league.teams for p in t.roster] + list(extra_ids)))
         if not ids:
-            return {}, {}
+            return {}, {}, {}
         try:
             cards = league.player_info(playerId=ids)
         except Exception as e:  # a nice-to-have: never fail the whole update for it
             Logger().warning(f"Couldn't get players' game-by-game stats from ESPN ({e}); "
                              "the website shows season stats only.")
-            return {}, {}
+            return {}, {}, {}
         cards = cards if isinstance(cards, list) else [cards] if cards else []
         return ({c.playerId: c.stats or {} for c in cards},
-                {c.playerId: c.name for c in cards if getattr(c, "name", None)})
+                {c.playerId: c.name for c in cards if getattr(c, "name", None)},
+                {c.playerId: c.proTeam for c in cards if getattr(c, "proTeam", None)})
 
     @staticmethod
     def _box_players(lineup):
@@ -430,9 +438,56 @@ class EspnClient:
             return None
 
     @staticmethod
-    def _starter_games(starters, cards, current, today=None, player_names=None):
+    def _saved_starter_lineups(league, names, current, games, today_starters):
+        """Starting lineups saved on ESPN for today and the rest of this matchup week.
+
+        Future lineups can change, so they are read on every update. A day ESPN does not return is
+        omitted; the website then falls back to estimating that day from the current roster."""
+        try:
+            opening = NbaSeason.opening_day(games)
+            if not opening:
+                return {}
+            sd = StarterDays(league, names, current, opening)
+            today = league.scoringPeriodId
+            lineups = {}
+            if today_starters:
+                lineups[today] = {team: [pid for pid, _ in entries]
+                                  for team, entries in today_starters.items()}
+            for period in sd.periods():
+                if period <= today:
+                    continue
+                try:
+                    lineups[period] = sd.lineups(period)
+                except Exception as e:
+                    Logger().warning(f"Couldn't read saved starting lineups for {sd.day(period)} from ESPN ({e}); "
+                                     "the Teams page estimates that day from the current roster.")
+            return lineups
+        except Exception as e:  # the finished-day counts are still useful if plans cannot be read
+            Logger().warning(f"Couldn't read saved starting lineups from ESPN ({e}); "
+                             "the Teams page estimates games left from the current roster.")
+            return {}
+
+    @staticmethod
+    def _scheduled_starter_games(starters, saved_lineups, games, nba_teams):
+        """Games scheduled for every saved starting lineup this week, finished days included."""
+        if not starters:
+            return {}
+        sd = starters["days"]
+        lineups = dict(saved_lineups)
+        for period, lineup in starters["lineups"].items():
+            lineups[period] = lineup
+        for period in sd.finished_periods():
+            reused = starters["reused_lineups"].get(sd.day(period))
+            if reused is not None:
+                lineups[period] = reused
+        return {sd.day(period): StarterDays.scheduled_counts(lineup, period, nba_teams, games)
+                for period, lineup in sorted(lineups.items())}
+
+    @staticmethod
+    def _starter_games(starters, cards, current, today=None, player_names=None, scheduled=None):
         """{"week", "days": {day: {team: games}}, "lineups": {day: {team: [playerId]}},
-        "today": {"day", "played": {team: [{"slot", "name"}]}}} (see LeagueData.starter_games), or {}
+        "today": {"day", "played": {team: [{"slot", "name"}]}},
+        "scheduled": {day: {team: games}}} (see LeagueData.starter_games), or {}
         without data. today: (today's scoring period, {team: [(playerId, lineupSlotId)]}) or None;
         player_names: {playerId: name} of the rostered players."""
         if not starters or (starters["lineups"] and not cards):
@@ -450,6 +505,8 @@ class EspnClient:
             days[day] = StarterDays.counts(lineup, period, cards)
             lineups[day] = lineup
         out = {"week": current, "days": dict(sorted(days.items())), "lineups": dict(sorted(lineups.items()))}
+        if scheduled:
+            out["scheduled"] = dict(sorted(scheduled.items()))
         period, starters_now = today or (None, None)
         if starters_now and cards and period:
             out["today"] = {"day": starters["days"].day(period),

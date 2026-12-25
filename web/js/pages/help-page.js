@@ -32,7 +32,7 @@ export class HelpPage extends Page {
     ]],
     [["#/team", "Teams"], "One team in detail. Pick a team from the row of names at the top.", [
       ["Tiles", "Record, standing, category record, average league rank, and how many players are injured or out."],
-      ["Starter games", "Games this week: played in a starting slot so far / that plus the games left. Games left count, for each day still to come, the most players with a game that day who can fill your starting slots (IR left out), as ESPN counts games remaining. Tonight's games move from left to played as your starters play them (each update, every 10 minutes); a game a starter sits out drops out. Bench and IR games already played don't count."],
+      ["Starter games", "Games this week: played in a starting slot so far / games scheduled in the starting lineups currently saved on ESPN for every day of the matchup. The schedule total reflects manual daily lineup changes, while the played number rises as starters play (each update, every 10 minutes). If ESPN does not return a saved lineup for every day, games left are estimated from the players who can fill your starting slots. Bench and IR games already played don't count."],
       ["Category ranks", "The team's league rank in each category; hover for the value."],
       ["Players per position", "How many players (IR left out) can play each position, with the league average under each; hover to see who."],
       ["Stat leaders", "Players whose stats counted for this fantasy team in each week. Season totals and the week selected from the dropdown show PTS, REB, AST, STL, BLK and 3PM; percentages and turnovers are left out. The latest week opens by default, the live week is included so far, and tied leaders are both shown."],

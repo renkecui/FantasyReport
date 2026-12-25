@@ -116,6 +116,13 @@ class LeagueJsonTest(unittest.TestCase):
         payload = json.loads(LeagueJson(self.data, "T", 2027).to_text())
         self.assertEqual(payload["starter_games"]["today"], {"day": "2026-12-03", "played": {team: played}})
 
+    def test_saved_lineup_games_are_published_for_league_teams_only(self):
+        team = self.data.teams[0]
+        self.data.starter_games = {"week": 7, "days": {}, "scheduled": {"2026-12-04": {
+            team: 6, "Not a team": 9}}}
+        payload = json.loads(LeagueJson(self.data, "T", 2027).to_text())
+        self.assertEqual(payload["starter_games"]["scheduled"], {"2026-12-04": {team: 6}})
+
     def test_payload_is_json_and_has_no_config_fields(self):
         text = json.dumps(self.p)
         for secret in ("espn_s2", "swid", "league_id", "sheet_id"):

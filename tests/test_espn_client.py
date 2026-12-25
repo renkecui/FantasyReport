@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from nbafantasy.common.sync_error import SyncError
 from nbafantasy.config.config import Config
 from nbafantasy.espn.espn_client import EspnClient
+from nbafantasy.espn.starter_days import StarterDays
 
 
 class EspnClientSeasonTest(unittest.TestCase):
@@ -99,16 +100,17 @@ class EspnClientPlayerWeeksTest(unittest.TestCase):
             asked.append(playerId)
             return SimpleNamespace(playerId=7, name="Seven", stats={"1": self.game(PTS=12)})
         client, league = EspnClient(Config(league_id=1)), self.league(info)
-        cards, names = client._player_cards(league, extra_ids=[9, 7])
+        cards, names, teams = client._player_cards(league, extra_ids=[9, 7])
         weeks = client._player_weeks(league, 1, cards)
         self.assertEqual(asked, [[7, 9]])  # a dropped starter's card comes in the same request
         self.assertEqual(names, {7: "Seven"})
+        self.assertEqual(teams, {})
         self.assertEqual(weeks[7][1].totals["PTS"], 12)
 
     def test_espn_failing_gives_no_weeks_instead_of_failing_the_update(self):
         def info(playerId):
             raise RuntimeError("HTTP 500")
-        self.assertEqual(EspnClient(Config(league_id=1))._player_cards(self.league(info)), ({}, {}))
+        self.assertEqual(EspnClient(Config(league_id=1))._player_cards(self.league(info)), ({}, {}, {}))
 
 
 class EspnClientTeamPlayersTest(unittest.TestCase):
@@ -265,8 +267,10 @@ class StarterDaysTest(unittest.TestCase):
             self.lineups = lineups  # {period: {teamId: [(playerId, lineupSlotId)]}}
             self.asked = []
             self.espn_request = SimpleNamespace(league_get=self.league_get)
-            self.teams = [SimpleNamespace(team_id=1, team_name="A", roster=[SimpleNamespace(playerId=1)]),
-                          SimpleNamespace(team_id=2, team_name="B", roster=[SimpleNamespace(playerId=3)])]
+            self.teams = [SimpleNamespace(team_id=1, team_name="A",
+                                          roster=[SimpleNamespace(playerId=1, proTeam="BOS")]),
+                          SimpleNamespace(team_id=2, team_name="B",
+                                          roster=[SimpleNamespace(playerId=3, proTeam="ORL")])]
 
         def league_get(self, params, headers):
             period = params["scoringPeriodId"]
@@ -299,6 +303,32 @@ class StarterDaysTest(unittest.TestCase):
                                           "2026-12-01": {"A": [2], "B": []},
                                           "2026-12-02": {"A": [1], "B": [3]}}})
         self.assertEqual(sum(d["A"] for d in sg["days"].values()), 4)  # dropped player's 2 games count; benched day doesn't
+
+    def test_saved_lineups_set_games_for_today_and_each_future_day(self):
+        league = self.FakeLeague({
+            46: {1: [(1, 0)], 2: [(3, 0)]},
+            47: {1: [(1, 0)], 2: [(3, 0)]},
+            48: {1: [(1, 0)], 2: [(3, 0)]},
+        })
+        games = [
+            {"start": "2026-10-21T00:00Z", "period": 1, "away": "BOS", "home": "ORL"},
+            {"start": "2026-12-04T00:00Z", "period": 45, "away": "BOS", "home": "ORL"},
+            {"start": "2026-12-05T00:00Z", "period": 46, "away": "BOS", "home": "POR"},
+            {"start": "2026-12-06T00:00Z", "period": 47, "away": "ORL", "home": "POR"},
+        ]
+        saved = EspnClient._saved_starter_lineups(
+            league, {1: "A", 2: "B"}, 7, games, {"A": [(1, 0)], "B": [(3, 0)]})
+        self.assertEqual(league.asked, [46, 47, 48])
+        self.assertEqual(sorted(saved), [45, 46, 47, 48])
+        sd = StarterDays(league, {1: "A", 2: "B"}, 7, self.OPENING)
+        starters = {"days": sd, "reused_lineups": {}, "lineups": {}}
+        scheduled = EspnClient._scheduled_starter_games(starters, saved, games, {1: "BOS", 3: "ORL"})
+        self.assertEqual(scheduled, {
+            "2026-12-03": {"A": 1, "B": 1},
+            "2026-12-04": {"A": 1, "B": 0},
+            "2026-12-05": {"A": 0, "B": 1},
+            "2026-12-06": {"A": 0, "B": 0},
+        })
 
     def test_counted_days_are_reused_and_only_new_ones_asked(self):
         league = self.FakeLeague({44: {1: [(1, 0)], 2: []}})

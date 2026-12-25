@@ -1,4 +1,5 @@
 import json
+from collections import Counter
 from datetime import date, timedelta
 from typing import Dict, Iterable, List, Tuple
 
@@ -34,6 +35,11 @@ class StarterDays:
         yet, so only its first day is taken from it.)"""
         days = [int(d) for d in self.league.matchup_ids.get(self.matchup_period, [])]
         return list(range(min(days), self.league.scoringPeriodId)) if days else []
+
+    def periods(self) -> List[int]:
+        """Every scoring period in this matchup week, including today and future days."""
+        days = [int(d) for d in self.league.matchup_ids.get(self.matchup_period, [])]
+        return list(range(min(days), max(days) + 1)) if days else []
 
     def day(self, period: int) -> str:
         """The New York date of a scoring period: "2026-11-30" (period 1 is opening day)."""
@@ -77,6 +83,18 @@ class StarterDays:
         """{team: games} on one day: starters whose player card has a game that day.
         cards: {playerId: espn_api Player.stats}, a game keyed by its scoring period."""
         return {team: sum(1 for pid in ids if cls.played(pid, period, cards)) for team, ids in lineups.items()}
+
+    @staticmethod
+    def scheduled_counts(lineups: Dict[str, Iterable[int]], period: int,
+                         nba_teams: Dict[int, str], games: Iterable[dict]) -> Dict[str, int]:
+        """{team: games} scheduled for the players saved in each team's starting lineup that day."""
+        games_by_team = Counter()
+        for game in games or []:
+            if game.get("period") != period:
+                continue
+            games_by_team[game.get("away")] += 1
+            games_by_team[game.get("home")] += 1
+        return {team: sum(games_by_team[nba_teams.get(pid)] for pid in ids) for team, ids in lineups.items()}
 
     @classmethod
     def played_today(cls, starters: Dict[str, Iterable[Tuple[int, int]]], period: int,
