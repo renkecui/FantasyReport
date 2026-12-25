@@ -30,6 +30,7 @@ export class ProjectionsPage extends Page {
 
   average(team) {
     const completed = this.league.data.season_completed?.find(r => r.team === team);
+    if (completed?.weeks === 0) return {};  // no finished week yet: nothing to compare with
     return completed?.per_week?.stats || this.league.seasonRow(team)?.per_week?.stats || {};
   }
 
@@ -45,10 +46,11 @@ export class ProjectionsPage extends Page {
     const close = Math.abs(difference) < (Format.PCT.has(cat) ? 0.0005 : 0.05);
     const sign = difference > 0 ? "+" : difference < 0 ? "−" : "";
     const amount = Format.PCT.has(cat) ? `${Math.abs(difference * 100).toFixed(1)} pp` : Format.one(Math.abs(difference));
+    const verdict = close ? "even" : favorable > 0 ? "better" : "worse";
     return el("span", { class: "projection-cell" },
       el("span", { class: "projection-value" }, Format.perWeek(cat, value)),
-      el("span", { class: `projection-delta ${close ? "even" : favorable > 0 ? "better" : "worse"}` },
-        `${sign}${amount} vs avg`));
+      el("span", { class: `projection-delta ${verdict}` }, `${sign}${amount} vs avg`,
+        close ? null : el("span", { class: "sr-only" }, ` (${verdict})`)));
   }
 
   projectionColumns(rows) {
@@ -125,25 +127,39 @@ export class ProjectionsPage extends Page {
     const season = this.league.data.season_completed || this.league.season;
     return this.league.standings.flatMap(team => {
       const row = season.find(r => r.team === team);
-      return row && chance[team] ? [{ ...row, make: chance[team].make, seed: this.league.standings.indexOf(team) + 1 }] : [];
+      return row && chance[team] ? [{ ...row, ...chance[team], seed: this.league.standings.indexOf(team) + 1 }] : [];
     });
   }
+
+  /** Whether every team makes the playoffs, so only the finishing order is open. */
+  get everyoneQualifies() { return this.playoff.playoff_teams >= this.league.teamNames.length; }
 
   playoffTable() {
     const rows = this.playoffRows();
     if (!rows.length) return el("p", { class: "state projection-state" },
       "Playoff likelihood will appear after the next data refresh supplies ESPN's playoff settings and schedule.");
+    // Data published before "first" and "place" existed only has the playoff chance.
+    const hasPlaces = rows.every(r => r.first != null && r.place != null);
+    const showMake = !hasPlaces || !this.everyoneQualifies;
     const columns = [
       { key: "team", label: "Team", cls: "name", resetsSort: true, title: "Current ESPN standings order",
         cell: r => Widgets.team(r.team) },
       { key: "seed", label: "Current", group: "Standings", dir: "asc", value: r => r.seed,
         cell: r => Format.ordinal(r.seed) },
       { key: "record", label: "Record", group: "Standings", value: r => r.wins + 0.5 * r.ties, cell: r => r.record },
-      { key: "make", label: "Playoff %", group: "Projection", cls: "strong", value: r => r.make,
-        cell: r => WinChance.percent(r.make), tint: r => 1 - r.make },
-    ];
+      showMake ? { key: "make", label: "Playoff %", group: "Projection", cls: "strong", value: r => r.make,
+        cell: r => WinChance.percent(r.make), tint: r => 1 - r.make } : null,
+      ...(hasPlaces ? [
+        { key: "first", label: "1st %", group: "Projection", cls: "strong", value: r => r.first,
+          title: "Chance to finish the regular season in first place", cell: r => WinChance.percent(r.first),
+          tint: r => 1 - r.first },
+        { key: "place", label: "Avg finish", group: "Projection", dir: "asc", value: r => r.place,
+          title: "Average finishing place across the simulations", cell: r => Format.one(r.place),
+          tint: r => (r.place - 1) / Math.max(1, rows.length - 1) },
+      ] : []),
+    ].filter(Boolean);
     return new SortableTable(columns, { id: "playoff-projection", rows,
-      defaultSort: { key: "make", dir: "desc" }, rowClass: Widgets.mineRow, rowStyle: Widgets.teamRow }).render();
+      defaultSort: { key: showMake ? "make" : "first", dir: "desc" }, rowClass: Widgets.mineRow, rowStyle: Widgets.teamRow }).render();
   }
 
   render() {
@@ -164,9 +180,11 @@ export class ProjectionsPage extends Page {
         el("p", { class: "section-note" }, `Overall and category chances from ${this.chance.simulations.toLocaleString()} simulations of the rest of Week ${this.week.number}.`),
         this.matchupCards())] : []),
       el("section", { class: "projection-section" },
-        el("h3", { class: "section-title" }, "Playoff likelihood"),
+        el("h3", { class: "section-title" }, this.everyoneQualifies ? "Regular-season finish" : "Playoff likelihood"),
         el("p", { class: "section-note" }, places
-          ? `${simulations} rest-of-season simulations for ESPN's ${places} playoff places. The live matchup uses the forecast above; future weeks use completed matchup and category performance. Equal records use head-to-head results first, then category strength and current ESPN order.`
+          ? `${simulations} rest-of-season simulations ${this.everyoneQualifies
+            ? "of the final standings. Every team makes the playoffs in this league, so this shows who is likely to finish first."
+            : `for ESPN's ${places} playoff places.`} The live matchup uses the forecast above; future weeks use completed matchup and category performance. Equal records use head-to-head results first, then category strength and current ESPN order.`
           : "Estimated from the current standings, live matchup forecast, remaining ESPN schedule and completed-season performance."),
         this.playoffTable()),
     ];

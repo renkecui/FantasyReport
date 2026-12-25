@@ -43,13 +43,19 @@ export class App {
   constructor() {
     if (App.#instance) throw new Error("App is a singleton; use App.instance()");
     this.main = document.getElementById("main");
-    this.router = new Router(this.main, document.querySelector(".tabs"), () => this.locked);
+    this.router = new Router(this.main, document.querySelector(".tabs"), () => this.locked,
+      () => this.lockIfExpired());
     this.account = new AccountMenu(document.getElementById("account"), () => this.refresh());
     this.gate = new LoginGate(this.main, () => this.refresh());
   }
 
   /** With login set up (the Worker's address in index.html), nobody sees the site until they log in. */
   get locked() { return ApiClient.instance().enabled && !Session.instance().loggedIn; }
+
+  /** Show the login screen if the login ran out while a page was open. */
+  lockIfExpired() {
+    if (this.locked && !document.body.classList.contains("locked")) this.refresh();
+  }
 
   /** Until this finishes, <main> shows the loading skeleton (js/loading-skeleton.js). */
   async start() {
@@ -95,6 +101,7 @@ export class App {
    *  keeping the page and the scroll position. Waits for the next check while a menu, a drop-down
    *  or a dialog is open, so nothing closes under the viewer. */
   async checkForUpdate() {
+    this.lockIfExpired();
     const league = League.instance(), themes = TeamThemes.instance();
     const before = JSON.stringify(themes.assignments);
     const [fresh] = await Promise.all([
@@ -115,7 +122,9 @@ export class App {
     if (this.account.isOpen || document.querySelector("dialog[open], .dropdown-list:not([hidden])")) return;
     this.renderHeader();
     const { scrollX, scrollY } = window;
+    const sideways = [...document.querySelectorAll(".table-card")].map(card => card.scrollLeft);
     this.refresh();
+    document.querySelectorAll(".table-card").forEach((card, i) => { card.scrollLeft = sideways[i] || 0; });
     window.scrollTo(scrollX, scrollY);
   }
 
@@ -127,7 +136,7 @@ export class App {
     document.body.classList.toggle("locked", locked);
     this.account.render();
     if (locked) this.gate.render();
-    else this.router.show();
+    else this.router.show({ redraw: true });
   }
 
   renderHeader() {

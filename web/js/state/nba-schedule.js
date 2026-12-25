@@ -24,7 +24,11 @@ export class NbaSchedule {
     this.games = (data.nba_games || []).map(g => ({ ...g, day: NbaSchedule.nyDate(new Date(g.start)) }));
     this.weeks = data.fantasy_weeks || [];
     this.teams = [...new Set(this.games.flatMap(g => [g.away, g.home]))].sort();
-    this.byDay = Map.groupBy(this.games, g => g.day);
+    this.byDay = new Map();  // not Map.groupBy: phones before iOS 17.4 don't have it
+    for (const g of this.games) {
+      if (!this.byDay.has(g.day)) this.byDay.set(g.day, []);
+      this.byDay.get(g.day).push(g);
+    }
   }
 
   get available() { return this.games.length > 0 && this.weeks.length > 0; }

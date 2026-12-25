@@ -31,9 +31,9 @@ export class HelpPage extends Page {
       ["Category breakdown", "Every team's stats that week, ranked against all teams, not only its opponent. Avg rank and Overall show who had the best week overall."],
     ]],
     [["#/projections", "Projections"], "Live estimates for the current week and the rest of the regular season.", [
-      ["Projected stats", "Each team's expected final stats this week: totals already recorded plus the season averages of players with NBA games left. The second line compares the projection with that team's average completed week."],
+      ["Projected stats", "Each team's expected final stats this week: totals already recorded plus the season averages of players with NBA games left. A game being played counts for the share of it still to go, estimated from its start time. The second line compares the projection with that team's average completed week."],
       ["Matchup win likelihood", "The same 10,000 rest-of-week simulations used on Weekly, expanded to show each team's overall chance and its chance to win every category."],
-      ["Playoff likelihood", "The share of 10,000 rest-of-season simulations in which a team finishes in one of ESPN's configured playoff places. The live week uses its matchup forecast; future matchups use completed matchup and category performance. Equal simulated records use head-to-head results first, then category strength and current ESPN order."],
+      ["Playoff likelihood", "The share of 10,000 rest-of-season simulations in which a team finishes in one of ESPN's configured playoff places, the share in which it finishes first, and its average finishing place. When every team makes the playoffs, the playoff share is left out. The live week uses its matchup forecast; future matchups use completed matchup and category performance. Equal simulated records use head-to-head results first, then category strength and current ESPN order."],
       ["Estimates", "Projections are probabilities, not guarantees. Injuries, lineup changes, adds and drops, and future performance will move them whenever the site refreshes."],
     ]],
     [["#/team", "Teams"], "One team in detail. Pick a team from the row of names at the top.", [

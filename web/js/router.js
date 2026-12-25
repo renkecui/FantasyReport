@@ -13,11 +13,14 @@ export class Router {
     schedule: SchedulePage, charts: ChartsPage, help: HelpPage };
   static DEFAULT = "season";
 
-  /** blocked(): true while the login screen is up, so links and the back button show nothing. */
-  constructor(main, nav, blocked = () => false) {
+  /** blocked(): true while the viewer has to log in, so links and the back button show no page;
+   *  onBlocked() is called instead (the login may have expired while the page was open). */
+  constructor(main, nav, blocked = () => false, onBlocked = () => {}) {
     this.main = main;
     this.nav = nav;
     this.blocked = blocked;
+    this.onBlocked = onBlocked;
+    this.page = null;
   }
 
   /** Follow link clicks and the back button from now on (the caller draws the first page). */
@@ -33,8 +36,10 @@ export class Router {
     try { return { name, param: decodeURIComponent(raw) }; } catch { return { name, param: raw }; }
   }
 
-  show() {
-    if (this.blocked()) return;
+  /** redraw: true when the same address is drawn again (new data, a theme change), so the page can
+   *  keep what the viewer picked on it. */
+  show({ redraw = false } = {}) {
+    if (this.blocked()) return this.onBlocked();
     const { name, param } = Router.parse(location.hash);
     let active = null;
     for (const a of this.nav.querySelectorAll("a")) {
@@ -44,7 +49,9 @@ export class Router {
     }
     // On phones the six tabs scroll sideways; keep the selected page's full label visible.
     requestAnimationFrame(() => active?.scrollIntoView({ block: "nearest", inline: "nearest" }));
-    const page = new Router.PAGES[name](param);
+    const PageClass = Router.PAGES[name];
+    const previous = redraw && this.page instanceof PageClass ? this.page : null;
+    const page = this.page = new PageClass(param, previous);
     this.main.replaceChildren(...page.render().filter(Boolean));
     document.title = `${page.title} · ${League.instance().title}`;
   }

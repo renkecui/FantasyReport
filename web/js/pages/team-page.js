@@ -14,7 +14,8 @@ const el = Dom.el;
 export class TeamPage extends Page {
   get title() { return "Teams"; }
 
-  constructor(param) {
+  /** previous: the TeamPage this one replaces when the same address is redrawn, else null. */
+  constructor(param, previous = null) {
     super(param);
     const names = this.league.teamNames;
     const session = Session.instance();
@@ -22,10 +23,24 @@ export class TeamPage extends Page {
     this.row = this.league.seasonRow(this.name);
     this.players = this.league.roster(this.name);
     this.n = this.league.season.length;
-    this.leaderWeekIndex = this.league.weeks.length - 1;  // leaders open on the latest week
-    this.weekIndex = this.league.weeks.length - 1;  // the weekly player stats open on the latest week
+    this.weeks = this.league.weeks;
+    // The stat leaders and the weekly player stats open on the latest week.
+    this.leaderWeekIndex = this.weekIndex = this.weeks.length - 1;
+    if (previous?.name === this.name) {  // new data arrived: keep the weeks and sorts picked here
+      this.leaderWeekIndex = this.sameWeek(previous, previous.leaderWeekIndex);
+      this.weekIndex = this.sameWeek(previous, previous.weekIndex);
+      return;
+    }
     SortableTable.resetSort("roster");   // each team opens in lineup order
     SortableTable.resetSort("history");
+  }
+
+  /** Where the week picked on `previous` is now; the latest week stays the latest. */
+  sameWeek(previous, index) {
+    const latest = this.weeks.length - 1;
+    if (index >= previous.weeks.length - 1) return latest;
+    const i = this.weeks.findIndex(w => w.number === previous.weeks[index].number);
+    return i === -1 ? latest : i;
   }
 
   picker() {
