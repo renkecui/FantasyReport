@@ -65,6 +65,13 @@ export class GmPage extends Page {
 
   playerList(players) { return this.list(players.map(player => player.name)); }
 
+  playerRankList(players) {
+    return this.list(players.map(player => {
+      const rank = this.gm.playerRank(player);
+      return rank == null ? player.name : `${player.name} #${rank}`;
+    }));
+  }
+
   openDetails(title, content) {
     const dialog = el("dialog", { class: "dialog gm-details-dialog", "aria-labelledby": "gm-details-title" },
       el("h2", { id: "gm-details-title" }, title), ...content,
@@ -154,9 +161,12 @@ export class GmPage extends Page {
           el("p", { class: "gm-rationale" }, `${this.playerList(receives)} better `
             + `${receives.length === 1 ? "fits" : "fit"} ${this.name}'s season-long needs in `
             + `${this.list(move.categories.map(c => c.category))}.${partnerHelp}`),
+          el("p", { class: "gm-rationale" }, `Contextual overall ranks: `
+            + `${this.playerRankList([...receives, ...sends])} among ${this.gm.players.length} rostered players. `
+            + "Ranks blend current all-category value with playing time and broad counting-stat production."),
           el("p", { class: "gm-rationale" }, move.format === "1-for-2"
-            ? "The second player is discounted for the extra roster spot when comparing overall value."
-            : "The players are kept in a similar overall nine-category value range."),
+            ? "The one-player side must contain the deal's highest-ranked player. The second player is also discounted for the extra roster spot when comparing package value."
+            : "The players are kept in a similar contextual overall value range."),
         ])));
   }
 
@@ -195,7 +205,7 @@ export class GmPage extends Page {
     return el("section", { class: "gm-section" },
       el("h3", { class: "section-title" }, "Trade recommendations"),
       el("p", { class: "section-note" },
-        "Long-term one-for-one and 1-for-2 trade fits based on completed-season category ranks against the whole league. Suggestions account for the extra roster spot, keep packages in a similar overall value range, and prefer deals that address a need for both teams."),
+        "Three one-for-one and three 1-for-2 long-term trade fits when enough fair options qualify. Suggestions use completed-season category needs plus contextual player ranks, require the one-player side of a package to include the deal's best player, and prefer a return that also helps the other team."),
       needs.length ? this.needChips(needs, "season") : null,
       moves.length ? el("div", { class: "gm-grid" }, moves.map((move, i) => this.tradeCard(move, i)))
         : el("p", { class: "state projection-state" },

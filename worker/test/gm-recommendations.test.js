@@ -78,4 +78,49 @@ test("trade ideas target season weaknesses and keep player values close", () => 
   assert.ok(ideas[0].categories.some(category => category.category === "AST"));
   assert.ok(ideas.some(idea => idea.format === "1-for-1"), "straight swaps should remain available");
   assert.ok(ideas.some(idea => idea.format === "1-for-2"), "a fair uneven package should be included");
+  for (const idea of ideas.filter(idea => idea.format === "1-for-2")) {
+    const single = idea.receives.length === 1 ? idea.receives[0] : idea.sends[0];
+    const pair = idea.receives.length === 2 ? idea.receives : idea.sends;
+    const singleValue = gm.valuePercentiles.get(single);
+    const pairValues = pair.map(player => gm.valuePercentiles.get(player)).sort((a, b) => b - a);
+    assert.ok(singleValue - pairValues[0] >= .03 - 1e-9,
+      "the lone player must be meaningfully higher ranked than both package players");
+    assert.ok(pairValues[1] > .27, "both players in a package must carry useful trade value");
+  }
+});
+
+test("trade menus aim for three straight swaps and three packages", () => {
+  const league = leagueData();
+  for (const team of league.teamNames) {
+    league.roster(team).push(player(`${team} extra`, `${team}XX`, { PTS: 12, AST: 4 }));
+  }
+  const gm = new GmRecommendations(league, { now: new Date("2026-11-30T12:00:00Z") });
+  // Isolate the presentation mix from the fairness filter: enough qualifying alternatives of
+  // both formats should result in an even six-card menu.
+  let score = 100;
+  gm.tradeChoice = (partner, receives, sends) => ({
+    partner, receives, sends, receive: receives[0], send: sends[0],
+    format: receives.length === sends.length ? "1-for-1" : "1-for-2",
+    categories: [{ category: "AST" }], partnerCategories: [],
+    ownGain: 1, partnerGain: 0, valueGap: 0, score: score--,
+  });
+  const ideas = gm.recommendTrades("A");
+  const formats = ideas.reduce((counts, idea) => {
+    counts[idea.format] = (counts[idea.format] || 0) + 1;
+    return counts;
+  }, {});
+  assert.equal(ideas.length, 6);
+  assert.deepEqual(formats, { "1-for-1": 3, "1-for-2": 3 });
+});
+
+test("a lower-ranked lone player cannot command two higher-ranked players", () => {
+  const gm = new GmRecommendations(leagueData(), { now: new Date("2026-11-30T12:00:00Z") });
+  const [lower, higher, highest] = gm.players.slice(0, 3);
+  gm.valuePercentiles = new Map(gm.players.map(player => [player, .35]));
+  gm.valuePercentiles.set(lower, .4);
+  gm.valuePercentiles.set(higher, .55);
+  gm.valuePercentiles.set(highest, .7);
+  gm.fitGain = () => 1;
+  gm.fitCategories = () => [{ category: "AST", gain: 1 }];
+  assert.equal(gm.tradeChoice("B", [lower], [higher, highest], [], []), null);
 });

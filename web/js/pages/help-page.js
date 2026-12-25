@@ -38,7 +38,7 @@ export class HelpPage extends Page {
     ]],
     [["#/gm", "GM"], "Roster-move ideas for any team. Pick the team from the drop-down at the top.", [
       ["Waiver recommendations", "Short-term add/drop options for the live matchup. They compare the team's projected final categories with its opponent, give the most weight to categories a move can still swing, and count only NBA games that have not tipped off yet. Injured and suspended free agents are left out."],
-      ["Trade recommendations", "Long-term one-for-one and 1-for-2 trade fits. They use completed-season ranks against every team to identify category needs, keep players or packages in a similar overall nine-category value range, discount the second player for the extra roster spot, and prefer a return that also addresses the other team's needs."],
+      ["Trade recommendations", "Three one-for-one and three 1-for-2 long-term fits when enough fair options qualify. They combine completed-season category needs with contextual player ranks based on all-category value, playing time, and broad production. In every uneven deal the lone player must be the highest-ranked player, and the second player is discounted for the extra roster spot."],
       ["Player details", "Player headshots and the move itself stay visible on each card. Select Details for the matchup or season-long reasoning behind that recommendation."],
       ["Before making a move", "The GM page is a statistical starting point. It does not know private trade preferences and cannot enforce ESPN roster locks, acquisition limits, position limits, recent news, or league approval rules; check those in ESPN first."],
     ]],

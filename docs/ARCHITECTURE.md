@@ -296,10 +296,12 @@ in progress, between including and excluding it. Switches are remembered in `loc
   of a top-two first-round bye or last place, plus average finish.
 - **GM:** pick any team for waiver add/drop ideas that emphasize close projected categories against
   this week's opponent and games that have not tipped off, plus one-for-one and 1-for-2 trade fits
-  based on completed-season category ranks. Trade candidates stay within a similar overall value
-  band (with a roster-slot discount on the second player) and get extra weight when the exchange
-  also helps the other team's category needs. Cards show ESPN headshots and put the recommendation
-  reasoning in a Details dialog.
+  based on completed-season category ranks. Contextual player ranks blend all-category value with
+  role and broad production. Uneven deals require the lone player to be meaningfully higher ranked
+  than both useful players in the package, while still discounting the second player for the extra
+  roster spot. The page targets three ideas of each format and gives extra weight to exchanges that
+  help both teams' category needs. Cards show ESPN headshots and put the recommendation reasoning
+  and ranks in a Details dialog.
 - **Teams:** one team's record, standing, injuries and "Starter games" this week (active-slot games begun / whole-week
   saved active-slot schedule, from `StarterGames`; OUT/DNP included), rank per category, players per position against the league average,
   the roster (season or one week's stats, today's game after each name) and its matchup history.

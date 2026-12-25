@@ -101,14 +101,25 @@ export class GmRecommendations {
 
   playerValue(player) {
     const categoryValue = this.categories.reduce((sum, category) => sum + this.z(player, category), 0);
-    const minutes = this.pool.map(p => this.number(p, "MIN"));
-    const mean = minutes.reduce((a, b) => a + b, 0) / Math.max(1, minutes.length);
-    const sd = Math.sqrt(minutes.reduce((sum, value) => sum + (value - mean) ** 2, 0) / Math.max(1, minutes.length)) || 1;
-    return categoryValue + 0.35 * ((this.number(player, "MIN") - mean) / sd);
+    return categoryValue + 0.35 * this.minutesZ(player);
   }
 
-  playerValuePercentiles() {
-    const scored = this.players.map(player => ({ player, value: this.playerValue(player) }));
+  minutesZ(player) {
+    const { mean, sd } = this.distribution("MIN");
+    return (this.number(player, "MIN") - mean) / sd;
+  }
+
+  /** A role-and-production check for trade-market context. Category fit is evaluated separately,
+   * so an efficient low-usage specialist cannot become the centerpiece of an implausible package
+   * solely because he fills one or two categories. */
+  productionValue(player) {
+    const counting = ["3PM", "REB", "AST", "STL", "BLK", "PTS"]
+      .filter(category => this.categories.includes(category));
+    return counting.reduce((sum, category) => sum + this.z(player, category), 0)
+      + 0.7 * this.minutesZ(player);
+  }
+
+  percentiles(scored) {
     const out = new Map();
     for (const { player, value } of scored) {
       if (scored.length < 2) { out.set(player, 0.5); continue; }
@@ -117,6 +128,19 @@ export class GmRecommendations {
       out.set(player, (below + (tied - 1) / 2) / (scored.length - 1));
     }
     return out;
+  }
+
+  playerValuePercentiles() {
+    const category = this.percentiles(this.players.map(player => ({ player, value: this.playerValue(player) })));
+    const production = this.percentiles(this.players.map(player => ({ player, value: this.productionValue(player) })));
+    return new Map(this.players.map(player => [player,
+      0.25 * (category.get(player) ?? 0.5) + 0.75 * (production.get(player) ?? 0.5)]));
+  }
+
+  playerRank(player) {
+    const value = this.valuePercentiles.get(player);
+    if (value == null) return null;
+    return 1 + this.players.filter(other => (this.valuePercentiles.get(other) ?? -Infinity) > value + 1e-9).length;
   }
 
   /** Favorable raw weekly change, used only to explain a waiver move. */
@@ -223,9 +247,18 @@ export class GmRecommendations {
   }
 
   tradeChoice(partner, receives, sends, ownNeeds, partnerNeeds) {
-    const valueGap = Math.abs(this.packageValue(receives) - this.packageValue(sends));
     const uneven = receives.length !== sends.length;
-    if (valueGap > (uneven ? 0.16 : 0.2)) return null;
+    if (uneven) {
+      const single = receives.length === 1 ? receives[0] : sends[0];
+      const pair = receives.length === 2 ? receives : sends;
+      const singleValue = this.valuePercentiles.get(single) ?? 0;
+      const pairValues = pair.map(player => this.valuePercentiles.get(player) ?? 0).sort((a, b) => b - a);
+      // A consolidation trade only makes sense when the one-player side supplies the best player.
+      // Require a real rank premium and two useful return pieces, not a nominal throw-in.
+      if (pairValues[0] >= singleValue - 0.03 || pairValues[1] <= 0.27) return null;
+    }
+    const valueGap = Math.abs(this.packageValue(receives) - this.packageValue(sends));
+    if (valueGap > (uneven ? 0.1 : 0.07)) return null;
     const ownGain = this.fitGain(receives, sends, ownNeeds);
     const partnerGain = this.fitGain(sends, receives, partnerNeeds);
     if (ownGain <= 0.05 || partnerGain < -0.2) return null;
@@ -259,9 +292,15 @@ export class GmRecommendations {
       for (const receives of this.playerPairs(partnerPlayers)) for (const send of outgoing) add(receives, [send]);
     }
     choices.sort((a, b) => b.score - a.score);
-    const result = [], receives = new Set(), partners = new Map(), sends = new Map();
+    const result = [];
+    // Each format is its own menu of alternatives. Keep variety within that menu without letting
+    // a 1-for-1 idea consume the player/partner slots needed to show fair package ideas.
+    const states = new Map(["1-for-1", "1-for-2"].map(format => [format,
+      { receives: new Set(), partners: new Map(), sends: new Map() }]));
     const take = choice => {
-      if (!choice || choice.receives.some(player => receives.has(player.name))
+      if (!choice) return false;
+      const { receives, partners, sends } = states.get(choice.format);
+      if (choice.receives.some(player => receives.has(player.name))
         || (partners.get(choice.partner) || 0) >= 2
         || choice.sends.some(player => (sends.get(player.name) || 0) >= 2)) return false;
       choice.receives.forEach(player => receives.add(player.name));
@@ -270,14 +309,13 @@ export class GmRecommendations {
       result.push(choice);
       return true;
     };
-    // Keep the strongest overall idea, then preserve a mix of straight swaps and packages when
-    // both qualify so the higher raw gain of two-player returns does not crowd out every 1-for-1.
-    take(choices[0]);
-    const minimumPerFormat = Math.min(2, Math.floor(limit / 2));
+    // Present an even menu when both formats have enough fair candidates. Recommendations are
+    // alternatives, so the final fill may use either format if one side cannot meet its quota.
+    const targetPerFormat = Math.floor(limit / 2);
     for (const format of ["1-for-1", "1-for-2"]) {
       for (const choice of choices) {
-        if (result.filter(item => item.format === format).length >= minimumPerFormat) break;
-        if (choice.format === format && !result.includes(choice)) take(choice);
+        if (result.filter(item => item.format === format).length >= targetPerFormat) break;
+        if (choice.format === format) take(choice);
       }
     }
     for (const choice of choices) {
