@@ -293,7 +293,8 @@ in progress, between including and excluding it. Switches are remembered in `loc
   chance to win its matchup).
 - **Projections:** projected final category totals for the live week against each team's completed-week
   averages, overall and category-by-category matchup win chances, and the regular-season chances
-  of a top-two first-round bye or last place, plus average finish.
+  of a top-two first-round bye or last place, plus average finish and a six-team projected playoff bracket
+  (one-week first round; two-week semifinals and final) seeded from that average finish.
 - **GM:** pick any team for waiver add/drop ideas that emphasize close projected categories against
   this week's opponent and games that have not tipped off, plus one-for-one and 1-for-2 trade fits
   based on completed-season category ranks. Contextual player ranks blend all-category value with

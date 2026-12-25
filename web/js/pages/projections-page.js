@@ -4,6 +4,7 @@ import { Page } from "./page.js";
 import { Session } from "../state/session.js";
 import { StarterGames } from "../state/starter-games.js";
 import { WinChance } from "../state/win-chance.js";
+import { ProjectedPlayoffBracket } from "../shared/projected-playoff-bracket.js";
 import { Dom } from "../util/dom.js";
 import { Format } from "../util/format.js";
 import { RankColor } from "../util/rank-color.js";
@@ -191,11 +192,61 @@ export class ProjectionsPage extends Page {
       rowClass: Widgets.mineRow, rowStyle: Widgets.teamRow }).render();
   }
 
+  bracketTeam(entry, note = null) {
+    return el("div", { class: "bracket-team", style: Widgets.teamStyle(entry.team) },
+      el("span", { class: "bracket-seed", title: "Projected seed" }, `#${entry.seed}`),
+      Widgets.team(entry.team),
+      el("span", { class: "bracket-team-note", title: `Average simulated finish: ${Format.one(entry.place)}` },
+        note || `Avg ${Format.one(entry.place)}`));
+  }
+
+  bracketPlaceholder(label) {
+    return el("div", { class: "bracket-team bracket-team-placeholder" },
+      el("span", { class: "bracket-seed" }, "—"),
+      el("span", { class: "bracket-placeholder-label" }, label));
+  }
+
+  bracketMatchup(label, teams) {
+    return el("article", { class: "bracket-matchup" },
+      el("div", { class: "bracket-matchup-label" }, label), teams);
+  }
+
+  bracketRound(title, duration, matchups, cls = "") {
+    return el("section", { class: `bracket-round ${cls}`.trim() },
+      el("header", { class: "bracket-round-header" },
+        el("h4", {}, title), el("span", {}, duration)),
+      el("div", { class: "bracket-round-games" }, matchups));
+  }
+
+  playoffBracket() {
+    const bracket = ProjectedPlayoffBracket.build(this.league.standings, this.playoff.teams);
+    if (!bracket) return el("p", { class: "state projection-state" },
+      "The projected bracket will appear after all six teams have an average-finish projection.");
+    const firstRound = bracket.firstRound.map(matchup => this.bracketMatchup(
+      `Winner faces projected #${matchup.advancesTo}`,
+      matchup.teams.map(team => this.bracketTeam(team))));
+    const semifinals = bracket.semifinals.map(matchup => this.bracketMatchup(
+      "Semifinal",
+      [this.bracketTeam(matchup.team, "First-round bye"), this.bracketPlaceholder(matchup.opponent)]));
+    const final = this.bracketMatchup("Championship",
+      [this.bracketPlaceholder("Semifinal 1 winner"), this.bracketPlaceholder("Semifinal 2 winner")]);
+    return el("div", { class: "playoff-bracket-scroll", tabindex: "0" },
+      el("div", { class: "playoff-bracket", role: "group", "aria-label": "Projected playoff bracket" },
+        this.bracketRound("Round 1", "1 week", firstRound, "bracket-round-first"),
+        this.bracketRound("Round 2 · Semifinals", "2 weeks", semifinals, "bracket-round-semifinals"),
+        this.bracketRound("Round 3 · Final", "2 weeks", [final], "bracket-round-final")));
+  }
+
   render() {
     const rows = this.weeklyRows();
     const table = rows.length ? new SortableTable(this.projectionColumns(rows), {
       id: "weekly-projection", rows, defaultSort: null, rowClass: Widgets.mineRow, rowStyle: Widgets.teamRow,
     }).render() : null;
+    const bracketSection = this.everyoneQualifies && this.league.teamNames.length === 6
+      ? el("section", { class: "projection-section" },
+        el("h3", { class: "section-title" }, "Projected playoff bracket"),
+        this.playoffBracket())
+      : null;
     return [
       Page.head("Projections"),
       el("section", { class: "projection-section" },
@@ -207,6 +258,7 @@ export class ProjectionsPage extends Page {
       el("section", { class: "projection-section" },
         el("h3", { class: "section-title" }, this.everyoneQualifies ? "Regular-season finish" : "Playoff likelihood"),
         this.playoffTable()),
+      bracketSection,
     ];
   }
 }
