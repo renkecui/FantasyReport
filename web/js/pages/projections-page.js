@@ -2,6 +2,7 @@ import { SortableTable } from "../components/sortable-table.js";
 import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
 import { Session } from "../state/session.js";
+import { StarterGames } from "../state/starter-games.js";
 import { WinChance } from "../state/win-chance.js";
 import { Dom } from "../util/dom.js";
 import { Format } from "../util/format.js";
@@ -17,6 +18,7 @@ export class ProjectionsPage extends Page {
     super(param);
     this.week = this.league.liveWeek;
     this.chance = new WinChance(this.league);
+    this.starterGames = new StarterGames(this.league);
     this.showWeekly = this.chance.covers(this.week);
     this.showProjected = this.showWeekly && this.week.rows.some(r => this.chance.of(r.team)?.projected);
     this.playoff = this.league.data.playoff_chance || {};
@@ -87,6 +89,20 @@ export class ProjectionsPage extends Page {
     part(a, ca), part(b, cb));
   }
 
+  /** Starter games used / the whole week's saved ESPN starting-lineup schedule. */
+  gamesCount(team) {
+    const count = this.starterGames.count(team);
+    if (!count) return null;
+    const exact = this.starterGames.scheduledTotal(team) != null;
+    const week = this.starterGames.week?.number;
+    const detail = count.byDay
+      ? `${count.played} starter games used (including OUT/DNP after tip-off) / ${count.total} `
+        + (exact ? "scheduled in ESPN's saved starting lineups" : "total, with missing future lineups estimated")
+      : `${count.played} games used by the current starters / ${count.total} including estimated games left`;
+    return el("span", { class: "projection-games", title: `${week ? `Week ${week}: ` : ""}${detail}` },
+      `${count.played}/${count.total} GP`);
+  }
+
   matchupCards() {
     if (!this.showWeekly) return el("p", { class: "state projection-state" },
       "Weekly projections will appear when a matchup is in progress and the NBA schedule is available.");
@@ -99,6 +115,7 @@ export class ProjectionsPage extends Page {
       const mine = Session.instance().isMine(row.team) || Session.instance().isMine(other.team);
       const side = r => el("div", { class: "matchup-side", style: Widgets.teamStyle(r.team) },
         Widgets.team(r.team), el("span", { class: "score" },
+          this.gamesCount(r.team),
           el("span", { class: "chance" }, WinChance.percent(this.chance.of(r.team)?.win)), Format.score(r)));
       const categories = el("div", { class: "chance-categories" }, this.league.categories.map(cat => {
         const a = this.chance.of(row.team)?.categories?.[cat];
@@ -173,11 +190,11 @@ export class ProjectionsPage extends Page {
       Page.head("Projections", "Live estimates for this week and the rest of the fantasy season."),
       el("section", { class: "projection-section" },
         el("h3", { class: "section-title" }, this.week ? `Projected stats · Week ${this.week.number}` : "Projected stats this week"),
-        el("p", { class: "section-note" }, "Expected final totals from stats already recorded and each roster's NBA games left. The smaller line compares with that team's average completed week."),
+        el("p", { class: "section-note" }, "Expected final totals include stats already recorded plus season-average production from NBA games that are not over. A game being played contributes the estimated share still to go, based on its start time. For each remaining day, available current-roster players fill the league's active slots, highest season minutes first; this estimate does not use ESPN's saved future lineups. The smaller line compares with that team's average completed week."),
         table || this.projectionState()),
       ...(this.showWeekly ? [el("section", { class: "projection-section" },
         el("h3", { class: "section-title" }, "Matchup win likelihood"),
-        el("p", { class: "section-note" }, `Overall and category chances from ${this.chance.simulations.toLocaleString()} simulations of the rest of Week ${this.week.number}.`),
+        el("p", { class: "section-note" }, `Overall and category chances from ${this.chance.simulations.toLocaleString()} simulations of the rest of Week ${this.week.number}. GP is starter games used / the whole week's schedule currently saved on ESPN (or an estimate when a saved day is unavailable); OUT/DNP games count as used after tip-off.`),
         this.matchupCards())] : []),
       el("section", { class: "projection-section" },
         el("h3", { class: "section-title" }, this.everyoneQualifies ? "Regular-season finish" : "Playoff likelihood"),
