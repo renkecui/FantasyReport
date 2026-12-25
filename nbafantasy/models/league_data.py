@@ -31,6 +31,11 @@ class LeagueData:
     # fantasy weeks' dates: [{"number": 7, "start": "2026-11-30", "end": "2026-12-06"}] (Schedule page)
     nba_games: List[dict] = field(default_factory=list)
     fantasy_weeks: List[dict] = field(default_factory=list)
+    regular_season_weeks: int = 0         # matchup periods before ESPN's playoffs begin
+    playoff_team_count: int = 0           # teams that qualify for ESPN's playoffs
+    # One entry per scheduled matchup after the week in progress:
+    # {"week": 10, "team": "A", "opponent": "B"}. Kept once, not once per side.
+    future_matchups: List[dict] = field(default_factory=list)
 
     @property
     def live_weeks(self):

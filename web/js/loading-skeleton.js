@@ -4,8 +4,8 @@
  * so it runs before the page is first painted. The real page, the login screen or an error
  * replaces it (App.start).
  *
- * It picks the shape the way the Router picks a page (#/season, #/weekly, #/team, #/schedule,
- * #/charts, #/help; anything else is Season), and draws the login card instead while login is
+ * It picks the shape the way the Router picks a page (#/season, #/weekly, #/projections, #/team,
+ * #/schedule, #/charts, #/help; anything else is Season), and draws the login card instead while login is
  * required and nobody is logged in. It uses the pages' own layout classes (.page-head, .matchups,
  * .team-summary, .schedule-days, .help-layout, ...) so the blocks sit where the content will.
  */
@@ -14,7 +14,7 @@ class LoadingSkeleton {
   static DEFAULT_TEAMS = 8;
   static ROSTER_ROWS = 13;
   static NBA_TEAMS = 30;
-  static PAGES = ["season", "weekly", "team", "schedule", "charts", "help"];
+  static PAGES = ["season", "weekly", "projections", "team", "schedule", "charts", "help"];
 
   constructor(main) {
     this.main = main;
@@ -118,6 +118,19 @@ class LoadingSkeleton {
       this.div("page-head skeleton-gap", this.div("", this.sectionTitle(230), this.bar(330, "skeleton-text")),
         this.div("controls", this.pill(116))),
       this.table(this.teams),
+    ];
+  }
+
+  projections() {
+    const side = () => this.div("skeleton-matchup-side", this.bar(130), this.bar(64));
+    const cards = Array.from({ length: Math.ceil(this.teams / 2) }, () =>
+      this.div("matchup projection-matchup", side(), side(), this.bar(null, "skeleton-chance"),
+        this.bar(120, "skeleton-label"), this.div("skeleton-projection-cats", Array.from({ length: 9 }, () => this.bar(62)))));
+    return [
+      this.head(190, 460),
+      this.sectionTitle(260), this.note(700), this.table(this.teams),
+      this.sectionTitle(260), this.note(620), this.div("projection-matchups", cards),
+      this.sectionTitle(210), this.note(700), this.table(this.teams, { groups: false }),
     ];
   }
 

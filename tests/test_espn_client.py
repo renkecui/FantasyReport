@@ -65,6 +65,42 @@ class EspnClientStandingsTest(unittest.TestCase):
         self.assertEqual(EspnClient.standings_order(league, self.NAMES), ["A", "B", "C"])
 
 
+class EspnClientPlayoffScheduleTest(unittest.TestCase):
+    NAMES = {1: "A", 2: "B", 3: "C", 4: "D"}
+
+    @staticmethod
+    def matchup(a, b):
+        return SimpleNamespace(home_team=a, away_team=b)
+
+    def league(self):
+        teams = [SimpleNamespace(team_id=i, schedule=[]) for i in self.NAMES]
+        by_id = {t.team_id: t for t in teams}
+        weeks = [[(1, 2), (3, 4)], [(1, 3), (2, 4)], [(1, 4), (2, 3)], [(1, 2), (3, 4)]]
+        for pairs in weeks:
+            for a, b in pairs:
+                match = self.matchup(by_id[a], by_id[b])
+                by_id[a].schedule.append(match)
+                by_id[b].schedule.append(match)
+        return SimpleNamespace(teams=teams, settings=SimpleNamespace(reg_season_count=4, playoff_team_count=2))
+
+    def test_reads_playoff_settings_and_future_schedule_already_on_teams(self):
+        league = self.league()
+        self.assertEqual(EspnClient.league_settings(league), (4, 2))
+        self.assertEqual(EspnClient.future_matchups(league, self.NAMES, current=2, regular_season=4), [
+            {"week": 3, "team": "A", "opponent": "D"},
+            {"week": 3, "team": "B", "opponent": "C"},
+            {"week": 4, "team": "A", "opponent": "B"},
+            {"week": 4, "team": "C", "opponent": "D"},
+        ])
+
+    def test_missing_settings_or_shifted_schedule_is_ignored(self):
+        league = self.league()
+        league.teams[3].schedule.pop(0)  # D's indexes no longer agree with its opponents
+        future = EspnClient.future_matchups(league, self.NAMES, current=2, regular_season=4)
+        self.assertNotIn({"week": 3, "team": "A", "opponent": "D"}, future)
+        self.assertEqual(EspnClient.league_settings(SimpleNamespace(settings=None)), (0, 0))
+
+
 class EspnClientPlayerWeeksTest(unittest.TestCase):
     """Game-by-game player stats summed into fantasy weeks."""
 

@@ -143,6 +143,7 @@ class EspnClient:
         order = [names[t.team_id] for t in sorted(league.teams, key=lambda t: t.team_id)]
         player_names = {p.playerId: p.name for t in league.teams for p in t.roster}
         player_names.update(card_names)
+        regular_season, playoff_teams = self.league_settings(league)
         return LeagueData(teams=order, weeks=weeks, rosters=rosters, season_year=self.year,
                           draft_order=prev.draft_order if prev else self.draft_order(league, names),
                           standings=self.standings_order(league, names),
@@ -151,7 +152,10 @@ class EspnClient:
                                                             today=(league.scoringPeriodId, today_starters),
                                                             player_names=player_names, scheduled=scheduled,
                                                             nba_teams=nba_teams),
-                          nba_schedule=self._nba_schedule(league), **season)
+                          nba_schedule=self._nba_schedule(league),
+                          regular_season_weeks=regular_season, playoff_team_count=playoff_teams,
+                          future_matchups=self.future_matchups(league, names, current, regular_season),
+                          **season)
 
     @staticmethod
     def draft_order(league, names):
@@ -173,6 +177,53 @@ class EspnClient:
         order = [names.get(t.team_id) for t in ranked]
         order = [t for t in order if t]
         return order if len(order) == len(teams) and len(set(order)) == len(order) else teams
+
+    @staticmethod
+    def league_settings(league):
+        """(regular-season matchup periods, playoff teams), or zeros for an older ESPN answer."""
+        settings = getattr(league, "settings", None)
+        try:
+            return int(settings.reg_season_count), int(settings.playoff_team_count)
+        except (AttributeError, TypeError, ValueError):
+            return 0, 0
+
+    @classmethod
+    def future_matchups(cls, league, names, current, regular_season):
+        """The already-loaded ESPN schedule after `current`, one entry per matchup.
+
+        espn-api stores each team's schedule in matchup-period order but doesn't keep the period
+        number on a Matchup. Requiring both teams' entry at the same index to describe the same
+        pair prevents a bye or incomplete schedule from shifting later matchups into a wrong week.
+        """
+        teams = {t.team_id: t for t in getattr(league, "teams", [])}
+
+        def team_id(value):
+            return getattr(value, "team_id", value) or 0
+
+        def pair_at(team, week):
+            schedule = getattr(team, "schedule", None) or []
+            if len(schedule) < week:
+                return None
+            match = schedule[week - 1]
+            pair = frozenset((team_id(getattr(match, "home_team", 0)),
+                              team_id(getattr(match, "away_team", 0))))
+            return pair if len(pair) == 2 and team.team_id in pair else None
+
+        out = []
+        for week in range(current + 1, regular_season + 1):
+            seen = set()
+            for team_id_value, team in teams.items():
+                pair = pair_at(team, week)
+                if not pair or pair in seen:
+                    continue
+                other_id = next((i for i in pair if i != team_id_value), 0)
+                other = teams.get(other_id)
+                if not other or pair_at(other, week) != pair:
+                    continue
+                seen.add(pair)
+                if team_id_value in names and other_id in names:
+                    out.append({"week": week, "team": names[team_id_value], "opponent": names[other_id]})
+        return out
 
     def _nba_season(self, league):
         """{"nba_games", "fantasy_weeks"} for the Schedule page; empty if ESPN didn't send the schedule."""

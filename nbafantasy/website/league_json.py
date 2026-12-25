@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from ..models.categories import Categories
 from ..models.league_data import LeagueData
 from ..stats.league_stats import LeagueStats
+from ..stats.playoff_chance import PlayoffChance
 from ..stats.season_row import SeasonRow
 from ..stats.weekly_row import WeeklyRow
 from ..stats.win_chance import WinChance
@@ -28,6 +29,7 @@ class LeagueJson:
         data = self.data
         teams = list(data.teams)  # ESPN order: no team is singled out on the public site
         weeks = self.stats.weeks()
+        win_chance = WinChance(data, self.now).payload()
         return {
             "schema_version": self.SCHEMA_VERSION,
             "generated_at": self.now.astimezone(timezone.utc).isoformat(timespec="seconds"),
@@ -63,8 +65,10 @@ class LeagueJson:
             # the whole season's games and the fantasy weeks' dates, for the Schedule page
             "nba_games": [{k: g[k] for k in ("start", "away", "home", "tbd") if k in g} for g in data.nba_games],
             "fantasy_weeks": list(data.fantasy_weeks),
-            # each team's chance to win its matchup in the week in progress, for the Weekly page
-            "win_chance": WinChance(data, self.now).payload(),
+            # live weekly projections and matchup/category win chances
+            "win_chance": win_chance,
+            # rest-of-season simulations using the ESPN playoff places and regular-season schedule
+            "playoff_chance": PlayoffChance(data, win_chance).payload(),
         }
 
     def to_text(self):

@@ -30,6 +30,12 @@ export class HelpPage extends Page {
       ["Win chance", "During the week in progress, each card shows both teams' chance to win, with a bar in their colors, and the table has a Win % column. It starts from the score so far and plays out the rest of the week 10,000 times, using each player's season averages and the NBA games they have left. Injured and out players sit, and day-to-day players count less. It's an estimate, refreshed with every update; by the last game it's 0% or 100% (50% if the categories end up tied)."],
       ["Category breakdown", "Every team's stats that week, ranked against all teams, not only its opponent. Avg rank and Overall show who had the best week overall."],
     ]],
+    [["#/projections", "Projections"], "Live estimates for the current week and the rest of the regular season.", [
+      ["Projected stats", "Each team's expected final stats this week: totals already recorded plus the season averages of players with NBA games left. The second line compares the projection with that team's average completed week."],
+      ["Matchup win likelihood", "The same 10,000 rest-of-week simulations used on Weekly, expanded to show each team's overall chance and its chance to win every category."],
+      ["Playoff likelihood", "The share of 10,000 rest-of-season simulations in which a team finishes in one of ESPN's configured playoff places. The live week uses its matchup forecast; future matchups use completed matchup and category performance. Equal simulated records use head-to-head results first, then category strength and current ESPN order."],
+      ["Estimates", "Projections are probabilities, not guarantees. Injuries, lineup changes, adds and drops, and future performance will move them whenever the site refreshes."],
+    ]],
     [["#/team", "Teams"], "One team in detail. Pick a team from the row of names at the top.", [
       ["Tiles", "Record, standing, category record, average league rank, and how many players are injured or out."],
       ["Starter games", "Games this week: starter games used so far / games scheduled in the starting lineups currently saved on ESPN for every day of the matchup. A game moves into the first number when that player's NBA game begins; OUT/DNP players count when saved in an active slot, while Bench and IR do not. The schedule total reflects manual daily lineup changes. If ESPN does not return a saved lineup for every day, games left are estimated from the players who can fill your starting slots."],

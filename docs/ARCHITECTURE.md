@@ -108,6 +108,7 @@ nbafantasy/
 │   ├── league_stats.py           LeagueStats: weekly ranks and season totals
 │   ├── weekly_row.py             WeeklyRow
 │   ├── win_chance.py             WinChance: each matchup's chance to win the week in progress (a simulation)
+│   ├── playoff_chance.py         PlayoffChance: rest-of-season playoff qualification simulation
 │   └── season_row.py             SeasonRow
 └── website/
     ├── league_json.py            LeagueJson: what goes into league.json
@@ -155,7 +156,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
 | `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: active-slot starter games whose NBA game has begun this week (OUT/DNP included) / games scheduled in the starting lineups saved on ESPN for every day of the matchup; a missing saved day falls back to a games-left estimate from the current roster |
 | `state/team-leaders.js` | `TeamLeaders` | The Teams page's season and selected-week leaders from stats credited to that fantasy team; both use the six counting categories PTS, REB, AST, STL, BLK and 3PM |
-| `state/win-chance.js` | `WinChance` | The Weekly page's win chances (`win_chance`) for the week in progress |
+| `state/win-chance.js` | `WinChance` | The Weekly and Projections pages' win chances, category chances and projected final stats (`win_chance`) for the week in progress |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches, the week picker |
 | `components/dropdown.js` | `Dropdown` | A drop-down list for the mouse and keyboard (the week and stat pickers); a week in progress shows a red "· Live" |
@@ -163,9 +164,9 @@ deliberately *not* singletons, so tests can build them with different values.
 | `components/account-menu.js` | `AccountMenu` | The header's menu for the logged-in team: "My team", "Team theme…" and "Log out / switch team" |
 | `components/login-gate.js` | `LoginGate` | The login screen shown until someone logs in (username = team name, any case; league password) |
 | `components/theme-dialog.js` | `ThemeDialog` | Pick a free theme |
-| `pages/page.js` → `season-page.js`, `weekly-page.js`, `team-page.js`, `schedule-page.js`, `charts-page.js`, `help-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `TeamPage`, `SchedulePage`, `ChartsPage`, `HelpPage` | One class per page; the base class builds the category columns. `HelpPage` (linked from the footer) explains every page, with a contents sidebar that jumps between sections (`#/help/<section>` opens at one); update its text when a page changes |
+| `pages/page.js` → `season-page.js`, `weekly-page.js`, `projections-page.js`, `team-page.js`, `schedule-page.js`, `charts-page.js`, `help-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `ProjectionsPage`, `TeamPage`, `SchedulePage`, `ChartsPage`, `HelpPage` | One class per page; the base class builds the category columns. `HelpPage` (linked from the footer) explains every page, with a contents sidebar that jumps between sections (`#/help/<section>` opens at one); update its text when a page changes |
 | `components/line-chart.js` | `LineChart` | A one-line-per-team SVG chart (legend, crosshair with a readout under the chart, table view); on a narrow chart the week labels shorten to numbers, and skip weeks if they still don't fit |
-| `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help` to a page |
+| `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/projections`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help` to a page |
 | `app.js` | `App` (singleton) | Loads the data, then shows the login screen or the current page; an open page loads `league.json` and the team themes again every 10 minutes (and when it comes back into view) and redraws if an update changed them or a new New York day started |
 | `main.js` | (none) | Entry point: `App.instance().start()` |
 | `loading-skeleton.js` | `LoadingSkeleton` | A plain script (not a module) that `index.html` runs before the first paint: while the data loads, it draws gray blocks in the shape of the page being opened (or the login card), using the pages' own layout classes. Update it when a page's layout changes |
@@ -198,7 +199,7 @@ The league password and token key are Worker secrets, never in the repo. `worker
 
 | Class | Holds |
 |---|---|
-| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `season_year`, `draft_order`, `refreshed_on` (the New York date of the last update that read everything from ESPN), and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
+| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `season_year`, `draft_order`, `refreshed_on` (the New York date of the last update that read everything from ESPN), playoff settings and future fantasy matchups, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
 | `Week` | `number`, `final` (finished or in progress), `rows` |
 | `MatchupRow` | One team's side of a matchup: opponent, category W/L/T, result (`W`/`L`/`T`/`Live`), the 9 category stats |
 | `TeamRoster` | A team's `players`, sortable into lineup order |
@@ -210,7 +211,7 @@ For TO, fewer is better.
 
 ## Website
 
-`league.json` (schema version 2) holds:
+`league.json` (schema version 3) holds:
 
 - `title`, `season_year`, `generated_at`, `categories`, `lower_is_better` (TO), `player_stats`
 - `teams`: names in ESPN order (no "my team": the site uses whoever is logged in)
@@ -249,7 +250,7 @@ For TO, fewer is better.
   is set), and `fantasy_weeks`: each fantasy week's first and last day, Monday to Sunday (from the
   league's matchup periods, so a longer week such as the All-Star break is one week). The Schedule
   page shows them; if ESPN doesn't send the schedule, the update still runs and the page is empty.
-- `win_chance`: `{"week", "simulations", "teams": {team: {"win": 0.62, "categories": {"FG%": 0.71, ...}}}}`,
+- `win_chance`: `{"week", "simulations", "teams": {team: {"win": 0.62, "categories": {"FG%": 0.71, ...}, "projected": {"FG%": 0.481, ...}}}}`,
   each team's chance to win its matchup in the week in progress and each category (a tie counts
   half), or `{}` with no week in progress or no NBA schedule. `WinChance` starts from the category
   totals so far and plays the rest of the week out 10,000 times: each NBA game that hasn't started
@@ -258,10 +259,14 @@ For TO, fewer is better.
   time, 60% for day-to-day players), with game-to-game spread. FG%/FT% attempts so far are
   estimated from the points so far. A fixed random seed keeps the numbers the same when nothing
   changed, so such an update still publishes nothing.
+- `playoff_chance`: each team's chance to finish in one of ESPN's configured playoff places from
+  10,000 rest-of-season simulations. The live matchup uses `win_chance`; later regular-season
+  matchups use a smoothed blend of completed matchup and category records. Equal records use
+  head-to-head results first, then category strength and current ESPN standings order.
 
 It is built from an allow-list of fields, so nothing from `config.json` can reach it.
 
-`web/js/` renders six hash-routed pages (`#/season`, `#/weekly/<n>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help`) with no
+`web/js/` renders seven hash-routed pages (`#/season`, `#/weekly/<n>`, `#/projections`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help`) with no
 libraries or build step. Every table sorts by any column, category cells are tinted by rank
 (green = 1st, red = last), and a Stats/Ranks switch shows values or ranks. The Season page also
 switches between totals and per-week averages (fair to teams that had a bye) and, while a week is
@@ -271,7 +276,9 @@ in progress, between including and excluding it. Switches are remembered in `loc
 - **Weekly:** one week's matchups and category breakdown, picked from a drop-down (the week in
   progress is marked "· Live"). In the week in progress, each matchup card shows both teams' win
   chance with a bar in their colors, and the category breakdown has a "Win %" column (each team's
-  chance to win its matchup). The chances per category are in league.json but not shown.
+  chance to win its matchup).
+- **Projections:** projected final category totals for the live week against each team's completed-week
+  averages, overall and category-by-category matchup win chances, and playoff qualification likelihood.
 - **Teams:** one team's record, standing, injuries and "Starter games" this week (active-slot games begun / whole-week
   saved active-slot schedule, from `StarterGames`; OUT/DNP included), rank per category, players per position against the league average,
   the roster (season or one week's stats, today's game after each name) and its matchup history.

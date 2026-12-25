@@ -612,6 +612,35 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 .chance-bar { display: flex; gap: 2px; height: 5px; margin: 7px 0 1px; border-radius: 3px; overflow: hidden; }
 .chance-bar span { flex-basis: 0; min-width: 0; background: var(--team, var(--border)); }
 
+/* ---------------------------------------------------------------- projections */
+.projection-section + .projection-section { margin-top: 30px; }
+.projection-section .section-title { margin-bottom: 5px; }
+.section-note { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.projection-cell { display: inline-grid; gap: 1px; justify-items: center; line-height: 1.15; }
+.projection-value { font-weight: 700; }
+.projection-delta { font-size: 10px; font-weight: 600; }
+.projection-delta.better { color: var(--win); }
+.projection-delta.worse { color: var(--loss); }
+.projection-delta.even { color: var(--muted); }
+.projection-matchups { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; }
+.projection-matchup .chance-bar { margin-bottom: 12px; }
+.chance-detail-title { margin: 0 0 7px; color: var(--muted); font-family: var(--font-label);
+  text-transform: uppercase; letter-spacing: 0.03em; font-size: 11px; font-weight: 700; }
+.chance-categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.chance-category { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 3px;
+  padding: 6px 7px; border: 1px solid var(--border); border-radius: 7px; font-size: 11px;
+  font-variant-numeric: tabular-nums; }
+.chance-category-name { font-family: var(--font-label); font-weight: 700; color: var(--muted); }
+.chance-category span[style*="--team"] { color: var(--team-text); font-weight: 700; }
+.chance-category-separator { color: var(--muted); }
+.projection-state { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+.skeleton-projection-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.skeleton-projection-cats .skeleton { height: 28px; }
+@media (max-width: 640px) {
+  .projection-matchups { grid-template-columns: minmax(0, 1fr); }
+  .chance-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* ---------------------------------------------------------------- team page */
 .team-picker { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: thin; }
 .team-picker a {
@@ -843,8 +872,9 @@ thead th, .stat-tile .label, .rank-chip .cat, .toggle-label, .position-counts-la
   body { font-size: 14px; }
   .brand h1 { font-size: 17px; }
   .header-right { width: 100%; }
-  .tabs { flex: 1; }
-  .tabs a { flex: 1; text-align: center; padding: 6px 8px; }
+  .tabs { flex: 1; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a { flex: none; text-align: center; padding: 6px 10px; }
   .site-header { position: static; }
   main.wrap { padding-top: 24px; }
   th, td { padding: 6px 7px; }

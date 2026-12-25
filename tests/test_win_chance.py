@@ -47,6 +47,8 @@ class WinChanceTest(unittest.TestCase):
         self.assertEqual(set(a["categories"]), set(Categories.ALL))
         for c in Categories.ALL:
             self.assertAlmostEqual(a["categories"][c] + b["categories"][c], 1.0, places=3)
+        self.assertEqual(set(a["projected"]), set(Categories.ALL))
+        self.assertGreater(a["projected"]["PTS"], 120)
         self.assertTrue(0.2 < a["win"] < 0.8)  # evenly matched, two games each left
 
     def test_more_games_left_is_a_better_chance(self):
@@ -66,6 +68,7 @@ class WinChanceTest(unittest.TestCase):
         self.assertEqual(chance["A"]["win"], 1.0)
         self.assertEqual(chance["A"]["categories"]["PTS"], 1.0)
         self.assertEqual(chance["A"]["categories"]["AST"], 0.5)  # tied
+        self.assertEqual(chance["A"]["projected"], self._stats(PTS=130, REB=41))
         data = self._league(self._stats(), self._stats(), [], [])
         self.assertEqual(WinChance(data, after, simulations=200).payload()["teams"]["B"]["win"], 0.5)
 

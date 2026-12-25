@@ -12,8 +12,8 @@
  *   LineChart, Dropdown           a team-by-week line chart; a drop-down list
  *   LoginGate                     the login screen shown instead of the site until you log in
  *   AccountMenu, ThemeDialog      the header's account menu and its theme dialog
- *   Page → SeasonPage, WeeklyPage, TeamPage, SchedulePage, ChartsPage, HelpPage
- *   Router                        #/season, #/weekly/<n>, #/team/<name>, #/schedule/<n>, #/charts, #/help → a page
+ *   Page → SeasonPage, WeeklyPage, ProjectionsPage, TeamPage, SchedulePage, ChartsPage, HelpPage
+ *   Router                        #/season, #/weekly/<n>, #/projections, #/team/<name>, #/schedule/<n>, #/charts, #/help → a page
  *   App (singleton)               loads everything, draws the header, starts the router
  * loading-skeleton.js (a plain script, not a module) draws the page's shape in gray while App loads.
  */

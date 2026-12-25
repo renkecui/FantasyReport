@@ -23,6 +23,20 @@ class LeagueJsonTest(unittest.TestCase):
         self.assertEqual([r["team"] for r in self.p["season"]], self.data.teams)
         self.assertEqual(self.p["lower_is_better"], ["TO"])
         self.assertEqual(self.p["win_chance"], {})  # the sample league has no NBA schedule
+        self.assertEqual(self.p["playoff_chance"], {})  # the sample has no ESPN playoff settings
+
+    def test_playoff_projection_is_published_from_league_settings_and_schedule(self):
+        self.data.regular_season_weeks = 6
+        self.data.playoff_team_count = 4
+        self.data.future_matchups = [
+            {"week": 6, "team": self.data.teams[i], "opponent": self.data.teams[i + 1]}
+            for i in range(0, len(self.data.teams), 2)
+        ]
+        chance = self.league.payload()["playoff_chance"]
+        self.assertEqual(chance["playoff_teams"], 4)
+        self.assertEqual(chance["regular_season_weeks"], 6)
+        self.assertEqual(chance["remaining_matchups"], 8)  # four live plus four in week 6
+        self.assertEqual(set(chance["teams"]), set(self.data.teams))
 
     def test_espn_standings_order_is_published(self):
         self.data.standings = list(reversed(self.data.teams))

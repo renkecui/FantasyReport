@@ -45,8 +45,9 @@ class WinChance:
         self.simulations = simulations
 
     def payload(self) -> dict:
-        """{"week", "simulations", "teams": {team: {"win": 0.62, "categories": {cat: 0.71, ...}}}},
-        or {} when no week is in progress or the NBA schedule is missing."""
+        """{"week", "simulations", "teams": {team: {"win": 0.62,
+        "categories": {cat: 0.71, ...}, "projected": {cat: value, ...}}}}, or {} when no week is
+        in progress or the NBA schedule is missing."""
         week = next((w for w in self.data.weeks if not w.final), None)
         dates = next((f for f in self.data.fantasy_weeks if week and f["number"] == week.number), None)
         if not week or not dates or not self.data.nba_games:
@@ -60,6 +61,8 @@ class WinChance:
             if not other or row.team in teams:
                 continue
             a, b = self._simulate(row.stats, rest[row.team], other.stats, rest[other.team], rng)
+            a["projected"] = self._expected(row.stats, rest[row.team])
+            b["projected"] = self._expected(other.stats, rest[other.team])
             teams[row.team], teams[other.team] = a, b
         return {"week": week.number, "simulations": self.simulations,
                 "teams": {t: teams[t] for t in self.data.teams if t in teams}}
@@ -163,3 +166,16 @@ class WinChance:
             total_att = attempts[att] + new_att
             out[c] = round((pct_now * attempts[att] + new_made) / total_att, 4) if total_att else round(pct_now, 4)
         return out
+
+    @classmethod
+    def _expected(cls, so_far, rest):
+        """The expected final category totals: score so far plus the mean rest-of-week estimate."""
+        out = {c: round(float(so_far.get(c, 0)) + rest[c][0], 1) for c in cls.COUNTING}
+        attempts = cls._attempts_so_far(so_far, rest)
+        for c, (made, att) in cls.SHOOTING.items():
+            mean_att = rest[att][0]
+            pct_now = float(so_far.get(c, 0))
+            total_att = attempts[att] + mean_att
+            out[c] = round((pct_now * attempts[att] + rest[made][0]) / total_att, 4) \
+                if total_att else round(pct_now, 4)
+        return {c: out[c] for c in Categories.ALL}
