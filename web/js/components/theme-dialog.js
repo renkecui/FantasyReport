@@ -58,8 +58,6 @@ export class ThemeDialog {
     draw();
     dialog.append(
       el("h2", { id: "theme-title" }, "Team theme"),
-      el("p", { class: "muted" }, `Pick a color for ${team}. It's used everywhere your team appears. ` +
-        "Themes another team has are taken."),
       grid, error,
       el("div", { class: "dialog-actions" },
         el("button", { type: "button", class: "btn primary", onclick: () => dialog.close() }, "Done")));

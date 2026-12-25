@@ -67,7 +67,6 @@ export class ChartsPage extends Page {
     });
     return el("section", { class: "chart-section" },
       el("h3", { class: "section-title" }, "Standings"),
-      el("p", { class: "table-note" }, "Place after each week, by matchup record, then category wins minus losses."),
       chart.render());
   }
 
@@ -76,7 +75,6 @@ export class ChartsPage extends Page {
     const cats = this.league.categories, n = this.league.teamNames.length;
     if (ChartsPage.stat !== ChartsPage.OVERALL && !cats.includes(ChartsPage.stat)) ChartsPage.stat = ChartsPage.OVERALL;
     const holder = el("div");
-    const note = el("p", { class: "table-note" });
     const controls = el("div", { class: "controls chart-controls" });
     const draw = () => {
       const cat = ChartsPage.stat, overall = cat === ChartsPage.OVERALL;
@@ -90,9 +88,8 @@ export class ChartsPage extends Page {
       const xLabels = this.weekLabels, xShort = this.shortWeekLabels;
       let chart;
       if (overall) {
-        note.textContent = `Overall rank each week: teams ordered by their average rank across the ${cats.length} categories (1 = best).`;
         chart = new LineChart({
-          label: note.textContent, xLabels, xShort, series,
+          label: "Overall rank each week (1 = best)", xLabels, xShort, series,
           y: { min: 1, max: n, invert: true, ticks: Array.from({ length: n }, (_, i) => i + 1), title: "Rank" },
           format: v => Format.ordinal(v), better: (a, b) => a - b,
           detail: (s, i) => `avg rank ${Format.two(row(s.name, this.weeks[i])?.avg_rank)}`,
@@ -100,11 +97,10 @@ export class ChartsPage extends Page {
       } else {
         const lower = (this.league.data.lower_is_better || []).includes(cat);
         const pct = Format.PCT.has(cat);
-        note.textContent = `${cat} in each week.` + (lower ? " Fewer is better." : "");
         const values = series.flatMap(s => s.values).filter(v => v != null);
         const y = ChartsPage.axis(Math.min(...values), Math.max(...values), pct);
         chart = new LineChart({
-          label: note.textContent, xLabels, xShort, series,
+          label: `${cat} in each week` + (lower ? " (fewer is better)" : ""), xLabels, xShort, series,
           y: { ...y, format: pct ? Format.pct : Format.int }, format: pct ? Format.pct : Format.int,
           better: lower ? (a, b) => a - b : (a, b) => b - a,
         });
@@ -120,7 +116,7 @@ export class ChartsPage extends Page {
     draw();
     return el("section", { class: "chart-section" },
       el("div", { class: "chart-section-head" }, el("h3", { class: "section-title" }, "Stats"), controls),
-      note, holder);
+      holder);
   }
 
   /** A y axis with about six round ticks around lo..hi. */
@@ -136,7 +132,7 @@ export class ChartsPage extends Page {
   }
 
   render() {
-    const head = Page.head("Charts", "Season trends, finished weeks only.");
+    const head = Page.head("Charts");
     if (!this.weeks.length) return [head, el("p", { class: "state" }, "Charts start once week 1 is over.")];
     return [head, this.rankChart(), this.statChart()];
   }

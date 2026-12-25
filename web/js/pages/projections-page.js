@@ -196,25 +196,16 @@ export class ProjectionsPage extends Page {
     const table = rows.length ? new SortableTable(this.projectionColumns(rows), {
       id: "weekly-projection", rows, defaultSort: null, rowClass: Widgets.mineRow, rowStyle: Widgets.teamRow,
     }).render() : null;
-    const simulations = (this.playoff.simulations || 0).toLocaleString();
-    const places = this.playoff.playoff_teams;
     return [
-      Page.head("Projections", "Live estimates for this week and the rest of the fantasy season."),
+      Page.head("Projections"),
       el("section", { class: "projection-section" },
         el("h3", { class: "section-title" }, this.week ? `Projected stats · Week ${this.week.number}` : "Projected stats this week"),
-        el("p", { class: "section-note" }, "Expected final totals include stats already recorded plus season-average production from NBA games that are not over. A game being played contributes the estimated share still to go, based on its start time. For each remaining day, available current-roster players fill the league's active slots, highest season minutes first; this estimate does not use ESPN's saved future lineups. The smaller line compares with that team's average completed week."),
         table || this.projectionState()),
       ...(this.showWeekly ? [el("section", { class: "projection-section" },
         el("h3", { class: "section-title" }, "Matchup win likelihood"),
-        el("p", { class: "section-note" }, `Overall and category chances from ${this.chance.simulations.toLocaleString()} simulations of the rest of Week ${this.week.number}. GP is starter games used / the whole week's schedule currently saved on ESPN (or an estimate when a saved day is unavailable); OUT/DNP games count as used after tip-off.`),
         this.matchupCards())] : []),
       el("section", { class: "projection-section" },
         el("h3", { class: "section-title" }, this.everyoneQualifies ? "Regular-season finish" : "Playoff likelihood"),
-        el("p", { class: "section-note" }, places
-          ? `${simulations} rest-of-season simulations ${this.everyoneQualifies
-            ? "of the final standings. Every team makes the playoffs in this league; the top two seeds earn a first-round bye."
-            : `for ESPN's ${places} playoff places.`} The live matchup uses the forecast above; future weeks use completed matchup and category performance. Equal records use head-to-head results first, then category strength and current ESPN order.`
-          : "Estimated from the current standings, live matchup forecast, remaining ESPN schedule and completed-season performance."),
         this.playoffTable()),
     ];
   }

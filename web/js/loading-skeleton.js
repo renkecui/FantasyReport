@@ -76,10 +76,10 @@ class LoadingSkeleton {
     return node;
   }
 
-  /** A page title, its subtitle, and switches on the right (they wrap under a long subtitle). */
-  head(title, subtitle, ...controls) {
+  /** A page title, and switches on the right. */
+  head(title, ...controls) {
     return this.div("page-head",
-      this.div("", this.bar(title, "skeleton-title"), subtitle ? this.bar(subtitle, "skeleton-text") : []),
+      this.div("", this.bar(title, "skeleton-title")),
       controls.length ? this.div("controls", controls) : []);
   }
 
@@ -103,7 +103,7 @@ class LoadingSkeleton {
 
   season() {
     return [
-      this.head(230, 700, this.pill(190), this.pill(220), this.pill(116)),
+      this.head(230, this.pill(190), this.pill(220), this.pill(116)),
       this.table(this.teams),
     ];
   }
@@ -113,9 +113,9 @@ class LoadingSkeleton {
     const cards = Array.from({ length: Math.ceil(this.teams / 2) }, () =>
       this.div("matchup", side(), side(), this.bar(null, "skeleton-chance")));
     return [
-      this.head(150, 320, this.pill(150)),
+      this.head(150, this.pill(150)),
       this.div("matchups", cards),
-      this.div("page-head skeleton-gap", this.div("", this.sectionTitle(230), this.bar(330, "skeleton-text")),
+      this.div("page-head skeleton-gap", this.sectionTitle(230),
         this.div("controls", this.pill(116))),
       this.table(this.teams),
     ];
@@ -127,10 +127,10 @@ class LoadingSkeleton {
       this.div("matchup projection-matchup", side(), side(), this.bar(null, "skeleton-chance"),
         this.bar(120, "skeleton-label"), this.div("skeleton-projection-cats", Array.from({ length: 9 }, () => this.bar(62)))));
     return [
-      this.head(190, 460),
-      this.sectionTitle(260), this.note(700), this.table(this.teams),
-      this.sectionTitle(260), this.note(620), this.div("projection-matchups", cards),
-      this.sectionTitle(210), this.note(700), this.table(this.teams, { groups: false }),
+      this.head(190),
+      this.sectionTitle(260), this.table(this.teams),
+      this.sectionTitle(260), this.div("projection-matchups", cards),
+      this.sectionTitle(210), this.table(this.teams, { groups: false }),
     ];
   }
 
@@ -139,11 +139,11 @@ class LoadingSkeleton {
       this.bar(70, "skeleton-label"), this.bar(160), this.bar(120, "skeleton-text"),
       this.bar(160), this.bar(120, "skeleton-text"), this.div("skeleton-gm-tags", [60, 70, 55].map(w => this.bar(w))));
     return [
-      this.head(70, 300, this.pill(180)), this.note(760),
-      this.sectionTitle(250), this.note(720),
+      this.head(70, this.pill(180)),
+      this.sectionTitle(250),
       this.div("gm-needs", Array.from({ length: 4 }, () => this.div("gm-need", this.bar(45), this.bar(80)))),
       this.div("gm-grid", Array.from({ length: 4 }, card)),
-      this.sectionTitle(230), this.note(720),
+      this.sectionTitle(230),
       this.div("gm-needs", Array.from({ length: 4 }, () => this.div("gm-need", this.bar(45), this.bar(80)))),
       this.div("gm-grid", Array.from({ length: 4 }, card)),
     ];
@@ -156,13 +156,12 @@ class LoadingSkeleton {
     return [
       this.div("team-picker skeleton-team-picker",
         Array.from({ length: this.teams }, (_, i) => this.bar(widths[i % widths.length], "skeleton-chip-link"))),
-      this.div("page-head skeleton-team-head", this.div("", this.bar(220, "skeleton-title"), this.bar(340, "skeleton-text"))),
+      this.div("page-head skeleton-team-head", this.div("", this.bar(220, "skeleton-title"))),
       this.div("team-summary", Array.from({ length: 6 }, tile)),
       this.div("rank-chips", Array.from({ length: 9 }, () => chip())),
       this.div("position-counts", this.bar(140, "skeleton-label"),
         this.div("rank-chips", Array.from({ length: 5 }, () => chip("tall")))),
       this.sectionTitle(130),
-      this.note(560),
       this.bar(90, "skeleton-label"),
       this.div("leader-grid", Array.from({ length: 6 }, () => this.div("leader-card",
         this.bar(58, "skeleton-label"), this.bar(34), this.bar(110)))),
@@ -170,7 +169,6 @@ class LoadingSkeleton {
       this.div("leader-grid", Array.from({ length: 6 }, () => this.div("leader-card",
         this.bar(58, "skeleton-label"), this.bar(34), this.bar(110)))),
       this.div("controls roster-controls", this.bar(90, "skeleton-label"), this.pill(136)),
-      this.note(560),
       this.table(LoadingSkeleton.ROSTER_ROWS, { name: 190 }),
     ];
   }
@@ -186,9 +184,8 @@ class LoadingSkeleton {
       Array.from({ length: n }, () => this.div("game-card skeleton-game",
         this.bar(56), this.bar(40, "skeleton-label"), this.bar(56))))));
     return [
-      this.head(180, 330),
+      this.head(180),
       controls,
-      this.note(520),
       view === "games" ? days() : this.table(LoadingSkeleton.NBA_TEAMS, { name: 90 }),
     ];
   }
@@ -200,8 +197,8 @@ class LoadingSkeleton {
       this.div("skeleton-axis", Array.from({ length: 8 }, () => this.bar(32))));
     const section = (title, control) => this.div("chart-section",
       this.div("chart-section-head", this.sectionTitle(title), control || []),
-      this.note(440), chart());
-    return [this.head(140, 220), section(170), section(90, this.pill(96))];
+      chart());
+    return [this.head(140), section(170), section(90, this.pill(96))];
   }
 
   help() {
@@ -210,7 +207,7 @@ class LoadingSkeleton {
       this.sectionTitle(230), this.note(260),
       this.div("skeleton-dl", items.map(lines => this.div("skeleton-dl-item", item(lines)))));
     return [
-      this.head(90, 260),
+      this.head(90),
       this.div("help-layout",
         this.div("help-toc skeleton-toc", this.bar(80, "skeleton-label"),
           this.div("skeleton-toc-links", [130, 70, 70, 60, 80, 70, 110, 150].map(w => this.bar(w)))),
@@ -222,7 +219,7 @@ class LoadingSkeleton {
   login() {
     const field = () => [this.bar(80, "skeleton-label"), this.div("skeleton-input"), this.bar("70%", "skeleton-note")];
     return [this.el("section", "login-gate", this.div("login-card",
-      this.bar(260, "skeleton-title"), this.bar(220, "skeleton-text"),
+      this.bar(260, "skeleton-title"),
       field(), field(), this.bar(200, "skeleton-note skeleton-check"), this.div("skeleton skeleton-button")))];
   }
 }

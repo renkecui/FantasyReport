@@ -54,9 +54,8 @@ export class Page {
     return { toggle, table };
   }
 
-  static head(title, subtitle, ...controls) {
+  static head(title, ...controls) {
     return el("div", { class: "page-head" },
-      el("div", {}, el("h2", {}, title), subtitle ? el("p", {}, subtitle) : null),
-      ...controls);
+      el("div", {}, el("h2", {}, title)), ...controls);
   }
 }

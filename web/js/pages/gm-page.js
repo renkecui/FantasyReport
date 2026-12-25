@@ -124,8 +124,6 @@ export class GmPage extends Page {
       el("div", { class: "gm-card-footer" },
         el("div", { class: "gm-category-tags" }, move.categories.map(c => this.categoryTag(c.category, c.delta))),
         this.detailsButton(title, () => [
-          el("p", { class: "muted" }, `A short-term Week ${this.gm.week.number} streaming option against `
-            + `${this.matchup?.opponent || "this week's opponent"}.`),
           el("div", { class: "gm-detail-move" },
             el("span", { class: "gm-detail-label" }, "Add"), this.playerCard(move.add, "add", move.addGames),
             el("span", { class: "gm-detail-label" }, "Drop"), this.playerCard(move.drop, "drop", move.dropGames)),
@@ -152,7 +150,6 @@ export class GmPage extends Page {
       el("div", { class: "gm-card-footer" },
         el("div", { class: "gm-category-tags" }, move.categories.map(c => this.categoryTag(c.category))),
         this.detailsButton(title, () => [
-          el("p", { class: "muted" }, `${move.format || "1-for-1"} season-long category fit.`),
           el("div", { class: "gm-detail-move" },
             el("span", { class: "gm-detail-label" }, "Receive"),
             el("div", { class: "gm-detail-package" }, receives.map(player => this.playerCard(player, "add"))),
@@ -192,10 +189,8 @@ export class GmPage extends Page {
       content = el("div", { class: "gm-grid" }, moves.map((move, i) => this.waiverCard(move, i)));
     }
     return el("section", { class: "gm-section" },
-      el("h3", { class: "section-title" }, "Waiver recommendations"),
-      el("p", { class: "section-note" }, this.matchup
-        ? `Short-term add/drop ideas for Week ${this.gm.week.number} versus ${this.matchup.opponent}. They prioritize close projected categories and only count NBA games that have not tipped off yet.`
-        : "Short-term moves based on the current matchup's projected category totals and games remaining."),
+      el("h3", { class: "section-title" }, "Waiver recommendations"
+        + (this.matchup ? ` · Week ${this.gm.week.number} vs ${this.matchup.opponent}` : "")),
       needs.length ? this.needChips(needs, "matchup") : null, content);
   }
 
@@ -204,8 +199,6 @@ export class GmPage extends Page {
     const moves = this.gm.recommendTrades(this.name);
     return el("section", { class: "gm-section" },
       el("h3", { class: "section-title" }, "Trade recommendations"),
-      el("p", { class: "section-note" },
-        "Three one-for-one and three 1-for-2 long-term trade fits when enough fair options qualify. Suggestions use completed-season category needs plus contextual player ranks, require the one-player side of a package to include the deal's best player, and prefer a return that also helps the other team."),
       needs.length ? this.needChips(needs, "season") : null,
       moves.length ? el("div", { class: "gm-grid" }, moves.map((move, i) => this.tradeCard(move, i)))
         : el("p", { class: "state projection-state" },
@@ -214,9 +207,7 @@ export class GmPage extends Page {
 
   render() {
     return [
-      Page.head("GM", `Roster ideas for ${this.name}.`, this.teamPicker()),
-      el("p", { class: "gm-disclaimer" },
-        "These are statistical starting points, not transaction predictions. Check ESPN for roster locks, acquisition limits, player news, and trade approval rules before acting."),
+      Page.head("GM", this.teamPicker()),
       this.waiverSection(), this.tradeSection(),
     ];
   }

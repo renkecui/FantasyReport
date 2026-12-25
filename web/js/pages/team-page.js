@@ -144,9 +144,6 @@ export class TeamPage extends Page {
       const week = this.league.weeks[this.leaderWeekIndex];
       box.replaceChildren(
         el("h3", { class: "section-title" }, "Stat leaders"),
-        el("p", { class: "table-note leader-note" },
-          "Players whose stats counted for this fantasy team in each week; the live week is included so far. " +
-          "Season totals and the selected week show PTS, REB, AST, STL, BLK and 3PM."),
         el("h4", { class: "leader-period-title" }, "Season totals"),
         this.leaderGrid(leaders.season()),
         el("div", { class: "leader-period-head" },
@@ -246,20 +243,11 @@ export class TeamPage extends Page {
       this.weekly ? Widgets.playerWeekStatsToggle(redraw) : null);
   }
 
-  rosterNote() {
-    if (!this.weekly) return "Current roster with season per-game averages.";
-    const w = this.week;
-    const how = this.prefs.playerWeekStats === "total" ? "totals" : "per-game averages";
-    return `Current roster with week ${w.number} ${how}${w.final ? "" : " so far"}, counting every game that week (also games played for another team).`;
-  }
-
-  /** The roster's switches, note and table, redrawn together when a switch changes. */
+  /** The roster's switches and table, redrawn together when a switch changes. */
   roster() {
     const box = el("div", { class: "roster" });
     const draw = () => box.replaceChildren(
       this.rosterControls(draw) ?? "",
-      el("p", { class: "table-note" }, this.rosterNote(),
-        " Stats colored best (green) to worst (red) on this team; fewest TO is best."),
       this.rosterTable());
     draw();
     return box;
@@ -298,7 +286,7 @@ export class TeamPage extends Page {
     return [
       this.picker(),
       el("div", { class: "team-theme", style: Widgets.teamStyle(this.name) },
-        Page.head(Widgets.team(this.name, { link: false }), "Season record, category ranks, stat leaders, roster and matchups."),
+        Page.head(Widgets.team(this.name, { link: false })),
         this.summary(),
         this.rankChips(),
         this.positionCounts(),

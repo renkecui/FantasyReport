@@ -61,7 +61,6 @@ export class LoginGate {
       },
     },
       el("h2", { id: "login-title" }, "Log in to see the league"),
-      el("p", { class: "muted" }, "This site is for league members only."),
       el("label", { for: "login-username" }, "Username"), username,
       el("p", { class: "hint", id: "login-username-hint" },
         "Hint: your username is your fantasy team name."),

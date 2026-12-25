@@ -58,36 +58,15 @@ export class SeasonPage extends Page {
     ];
   }
 
-  subtitle() {
-    const total = this.league.weeks.length;
-    const pct = this.perWeek
-      ? "Stats are averaged per week played; FG% and FT% are the average of weekly percentages."
-      : "Stats are summed; FG% and FT% are the average of weekly percentages.";
-    if (!this.toggleableWeek) {
-      return `Weeks 1–${total}. Record counts finished weeks; stats include any week in progress. ${pct}`;
-    }
-    const live = this.toggleableWeek.number;
-    if (this.includeCurrentWeek) {
-      return `Weeks 1–${total}, including week ${live} in progress. Record counts finished weeks only. ${pct}`;
-    }
-    return `Weeks 1–${this.league.finishedWeekCount}: finished weeks only, week ${live} left out. ${pct}`;
-  }
-
   render() {
-    const subtitle = document.createElement("p");
     const { toggle, table } = this.switchableTable(
       () => this.columns(),
-      () => {
-        subtitle.textContent = this.subtitle();
-        return { id: "season", rows: this.rows(), defaultSort: { key: "record", dir: "desc" }, rowClass: Widgets.mineRow,
-          rowStyle: Widgets.teamRow };
-      },
+      () => ({ id: "season", rows: this.rows(), defaultSort: { key: "record", dir: "desc" }, rowClass: Widgets.mineRow,
+        rowStyle: Widgets.teamRow }),
       redraw => [
         Widgets.seasonStatsToggle(redraw),
         ...(this.toggleableWeek ? [Widgets.currentWeekToggle(this.toggleableWeek.number, redraw)] : []),
       ]);
-    const head = Page.head("Season Totals", null, toggle);
-    head.firstChild.append(subtitle);
-    return [head, table];
+    return [Page.head("Season Totals", toggle), table];
   }
 }

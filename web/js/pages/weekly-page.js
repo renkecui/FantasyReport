@@ -95,12 +95,10 @@ export class WeeklyPage extends Page {
     });
     const status = el("span", { class: "badge " + (wk.final ? "T" : "Live") }, wk.final ? "Final" : "Live");
     return [
-      Page.head([`Week ${wk.number} `, status],
-        wk.final ? "Final results." : "In progress: results update as games are played.", this.picker()),
+      Page.head([`Week ${wk.number} `, status], this.picker()),
       this.matchupCards(),
       el("div", { class: "page-head", style: { "margin-top": "22px" } },
-        el("div", {}, el("h3", { class: "section-title", style: { margin: 0 } }, "Category breakdown"),
-          el("p", {}, "Ranks compare every team this week. Ties share the better rank.")),
+        el("h3", { class: "section-title", style: { margin: 0 } }, "Category breakdown"),
         toggle),
       table,
     ];

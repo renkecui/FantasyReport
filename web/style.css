@@ -135,7 +135,6 @@ main.wrap { padding-top: 36px; padding-bottom: 8px; outline: none; }
   margin-bottom: 18px;
 }
 .page-head h2 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
-.page-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 
 .section-title { font-size: 16px; margin: 26px 0 10px; }
 
@@ -221,7 +220,6 @@ main.wrap { padding-top: 36px; padding-bottom: 8px; outline: none; }
 .skeleton-line { height: 11px; }
 /* Login card */
 .login-card .skeleton-title { margin-bottom: 2px; }
-.login-card .skeleton-text { margin: 4px 0 14px; }
 .login-card .skeleton-label { margin-top: 10px; }
 .login-card .skeleton-note { margin: 2px 0 0; }
 .skeleton-input { height: 40px; border: 1px solid var(--border); border-radius: 8px; }
@@ -259,7 +257,6 @@ main.wrap { padding-top: 36px; padding-bottom: 8px; outline: none; }
 
 .labeled-toggle { display: inline-flex; align-items: center; gap: 8px; }
 .roster-controls { margin-bottom: 8px; gap: 12px; }
-.table-note { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
 tr.no-games td:not(.slot):not(.name) { color: var(--muted); }
 .toggle-label { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 
@@ -327,8 +324,7 @@ tr.no-games td:not(.slot):not(.name) { color: var(--muted); }
   box-shadow: 0 20px 50px rgb(16 24 40 / 0.3);
 }
 .dialog::backdrop { background: rgb(15 17 21 / 0.45); }
-.dialog h2 { margin: 0 0 4px; font-size: 19px; }
-.dialog .muted { color: var(--muted); margin: 0 0 14px; font-size: 14px; }
+.dialog h2 { margin: 0 0 14px; font-size: 19px; }
 .dialog form { display: flex; flex-direction: column; gap: 6px; }
 .dialog label { font-size: 13px; font-weight: 600; margin-top: 6px; }
 .dialog label.check { font-weight: 500; display: flex; align-items: center; gap: 8px; margin-top: 10px; }
@@ -355,7 +351,6 @@ body.locked .tabs, body.locked .site-footer { display: none; }
   box-shadow: var(--shadow);
 }
 .login-card h2 { margin: 0 0 4px; font-size: 20px; }
-.login-card .muted { color: var(--muted); margin: 0 0 10px; font-size: 14px; }
 .login-card label { font-size: 13px; font-weight: 600; margin-top: 8px; }
 .login-card label.check { font-weight: 500; display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .login-card input[type="text"], .login-card input[type="password"] {
@@ -617,8 +612,6 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 
 /* ---------------------------------------------------------------- projections */
 .projection-section + .projection-section { margin-top: 30px; }
-.projection-section .section-title { margin-bottom: 5px; }
-.section-note { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.45; }
 .projection-cell { display: inline-grid; gap: 1px; justify-items: center; line-height: 1.15; }
 .projection-value { font-weight: 700; }
 .projection-delta { font-size: 10px; font-weight: 600; }
@@ -647,12 +640,7 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 }
 
 /* ---------------------------------------------------------------- GM recommendations */
-.gm-disclaimer {
-  margin: -4px 0 24px; padding: 10px 12px; border-left: 3px solid var(--accent);
-  background: var(--surface-2); color: var(--muted); font-size: 13px; line-height: 1.45;
-}
 .gm-section + .gm-section { margin-top: 34px; }
-.gm-section .section-title { margin-bottom: 5px; }
 .gm-needs { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 13px; }
 .gm-need {
   display: grid; grid-template-columns: auto auto; gap: 1px 8px; align-items: baseline;
@@ -805,7 +793,6 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 /* Team page: season and weekly leaders from stats credited to this fantasy team. */
 .team-leaders { margin-bottom: 22px; }
 .team-leaders .section-title { margin-bottom: 6px; }
-.leader-note { max-width: 900px; line-height: 1.45; }
 .leader-period-title {
   display: flex;
   align-items: center;

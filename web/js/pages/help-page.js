@@ -19,7 +19,7 @@ export class HelpPage extends Page {
       ["Results", "W, L and T are finished matchups; Live is a week in progress. A * after a result means the categories were tied and the league tiebreaker decided it."],
     ]],
     [["#/season", "Season"], "Standings and season stats for every team.", [
-      ["Record", "Matchup wins and losses from finished weeks. The default order follows ESPN's standings and league tiebreakers, including head-to-head record. Category wins, losses and ties include the week in progress."],
+      ["Record", "Matchup wins and losses from finished weeks. The default order follows ESPN's standings and league tiebreakers, including head-to-head record. Category wins, losses and ties, and the stats, include the week in progress unless you exclude it."],
       ["Total / Per week", "Season totals, or averages per week played, which is fairer to a team that had a bye. FG% and FT% are always the average of the weekly percentages."],
       ["Include / Exclude", "While a week is in progress, choose whether its stats count yet."],
       ["Avg rank", "The average of a team's 9 league ranks; Overall ranks the teams by it."],
@@ -28,7 +28,7 @@ export class HelpPage extends Page {
     [["#/weekly", "Weekly"], "One week's matchups. Pick the week with the arrows or the drop-down; the week in progress is marked Live.", [
       ["Matchup cards", "Each matchup's category score (wins-losses-ties). The winner of a finished matchup is in bold."],
       ["Win chance", "During the week in progress, each card shows both teams' chance to win, with a bar in their colors, and the table has a Win % column. It starts from the score so far and plays out the rest of the week 10,000 times, using each player's season averages and the NBA games they have left. Injured and out players sit, and day-to-day players count less. It's an estimate, refreshed with every update; by the last game it's 0% or 100% (50% if the categories end up tied)."],
-      ["Category breakdown", "Every team's stats that week, ranked against all teams, not only its opponent. Avg rank and Overall show who had the best week overall."],
+      ["Category breakdown", "Every team's stats that week, ranked against all teams, not only its opponent. Tied teams share the better rank. Avg rank is a team's average over the 9 categories, and Overall ranks the teams by it."],
     ]],
     [["#/projections", "Projections"], "Live estimates for the current week and the rest of the regular season.", [
       ["Projected stats", "Each team's expected final stats this week: totals already recorded plus season-average production from NBA games that are not over. A game being played contributes the estimated share still to go, based on its start time. For every remaining day, available players on the current roster fill the active slots, highest season minutes first. This estimate does not use ESPN's saved future lineups. The second line compares the projection with that team's average completed week."],
@@ -38,7 +38,7 @@ export class HelpPage extends Page {
     ]],
     [["#/gm", "GM"], "Roster-move ideas for any team. Pick the team from the drop-down at the top.", [
       ["Waiver recommendations", "Short-term add/drop options for the live matchup. They compare the team's projected final categories with its opponent, give the most weight to categories a move can still swing, and count only NBA games that have not tipped off yet. Injured and suspended free agents are left out."],
-      ["Trade recommendations", "Three one-for-one and three 1-for-2 long-term fits when enough fair options qualify. They combine completed-season category needs with contextual player ranks based on all-category value, playing time, and broad production. In every uneven deal the lone player must be the highest-ranked player, and the second player is discounted for the extra roster spot."],
+      ["Trade recommendations", "Three one-for-one and three 1-for-2 long-term fits when enough fair options qualify. They combine completed-season category needs with contextual player ranks based on all-category value, playing time, and broad production. In every uneven deal the lone player must be the highest-ranked player, and the second player is discounted for the extra roster spot. Deals that also help the other team rank higher."],
       ["Player details", "Player headshots and the move itself stay visible on each card. Select Details for the matchup or season-long reasoning behind that recommendation."],
       ["Before making a move", "The GM page is a statistical starting point. It does not know private trade preferences and cannot enforce ESPN roster locks, acquisition limits, position limits, recent news, or league approval rules; check those in ESPN first."],
     ]],
@@ -48,18 +48,18 @@ export class HelpPage extends Page {
       ["Category ranks", "The team's league rank in each category; hover for the value."],
       ["Players per position", "How many players (IR left out) can play each position, with the league average under each; hover to see who."],
       ["Stat leaders", "Players whose stats counted for this fantasy team in each week. Season totals and the week selected from the dropdown show PTS, REB, AST, STL, BLK and 3PM; percentages and turnovers are left out. The latest week opens by default, the live week is included so far, and tied leaders are both shown."],
-      ["Roster", "Season per-game averages, or one week's games (per game or totals) with the Player stats switch. After each name is today's NBA game: the opponent (@ = away) and tip-off time in Eastern time, or - for no game."],
+      ["Roster", "Season per-game averages, or one week's games (per game or totals) with the Player stats switch. After each name is today's NBA game: the opponent (@ = away) and tip-off time in Eastern time, or - for no game. Stats are colored from best (green) to worst (red) within the team; for TO, fewest is best. A week's numbers count every game the player had that week, even for another fantasy team."],
       ["Matchups", "The team's result, category score and weekly rank in every week."],
     ]],
     [["#/schedule", "Schedule"], "The NBA schedule by fantasy week (Monday to Sunday). Pick the week at the top.", [
       ["Games", "Every NBA game that week, day by day, with tip-off times in Eastern time."],
-      ["Table", "Each NBA team's opponent on each day and its number of games that week (and games left, for the week in progress). Turn Analyze on to sort it, for example to find teams with the most games left."],
-      ["Season", "How many games each NBA team plays in every fantasy week."],
+      ["Table", "Each NBA team's opponent on each day (@ = away) and its number of games that week (and games left, for the week in progress). Turn Analyze on to sort it, for example to find teams with the most games left."],
+      ["Season", "How many games each NBA team plays in every fantasy week. Click a week to sort by it."],
       ["Colors", "Each number of games has its own color, so busy and light weeks stand out."],
     ]],
     [["#/charts", "Charts"], "Season trends, finished weeks only, one line per team in its color.", [
       ["Standings", "Each team's place after every week, by matchup record, then category wins minus losses."],
-      ["Stats", "Each week's overall rank, or the weekly value of one category; pick it from the drop-down."],
+      ["Stats", "Pick from the drop-down. Overall is each week's rank by average rank across the 9 categories (1 = best); a category shows its weekly value (for TO, fewer is better)."],
       ["Reading a week", "Move the mouse over the chart, tap it, or focus it and use the arrow keys. The list under the chart shows every team that week."],
       ["Highlighting a team", "Click a team in the legend to highlight its line; click it again to stop."],
       ["Show as table", "The same numbers as a table."],
@@ -139,7 +139,7 @@ export class HelpPage extends Page {
     // Opened at a section (#/help/teams): go there once the page is drawn (the router scrolls to the top first).
     if (this.param) requestAnimationFrame(() => HelpPage.jump(this.param));
     return [
-      Page.head("Help", "What each page shows and how to use it."),
+      Page.head("Help"),
       el("div", { class: "help-layout" }, toc, el("div", { class: "help" }, sections)),
     ];
   }

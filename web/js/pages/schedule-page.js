@@ -150,17 +150,11 @@ export class SchedulePage extends Page {
 
   render() {
     if (!this.schedule.available) {
-      return [Page.head("Schedule", null), el("p", { class: "state" }, "No NBA schedule in this data yet.")];
+      return [Page.head("Schedule"), el("p", { class: "state" }, "No NBA schedule in this data yet.")];
     }
     const box = el("div", { class: "schedule" });
     const draw = () => {
       const view = this.prefs.scheduleView;
-      const notes = {
-        games: "Every NBA game this fantasy week, with tip-off times in New York time.",
-        table: "Each NBA team's opponent by day (@ = away) and its games this week; each number of games has its own color."
-          + (this.prefs.scheduleAnalyze === "on" ? " Click a column to sort." : " Turn on Analyze to sort."),
-        season: "How many games each NBA team plays in every fantasy week. Click a week to sort; each number of games has its own color.",
-      };
       box.replaceChildren(
         el("div", { class: "controls schedule-controls" },
           this.viewToggle(draw),
@@ -168,10 +162,9 @@ export class SchedulePage extends Page {
             el("strong", {}, String(this.schedule.weeks[this.schedule.currentWeekIndex(this.today)].number))),
           view !== "season" ? this.picker() : null,
           view === "table" ? this.analyzeToggle(draw) : null),
-        el("p", { class: "table-note" }, notes[view]),
         view === "games" ? this.gamesView() : view === "table" ? this.tableView() : this.seasonView());
     };
     draw();
-    return [Page.head("Schedule", "NBA games in each fantasy week, Monday to Sunday."), box];
+    return [Page.head("Schedule"), box];
   }
 }
