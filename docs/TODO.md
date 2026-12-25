@@ -1,6 +1,6 @@
 # TODO
 
-Open ideas. Done so far: the website, team color themes, login (team name + league password), the Charts tab (standings and weekly stat trends in team colors), the Schedule tab (NBA games per fantasy week), today's game next to each player on the Teams page, updates every 10 minutes from 9 AM to 2:30 AM, removing the Google Sheet (the website is the only output), and each matchup's win chance on the Weekly page.
+Open ideas. Done so far: the website, team color themes, login (team name + league password), the Charts tab (standings and weekly stat trends in team colors), the Schedule tab (NBA games per fantasy week), today's game next to each player on the Teams page, updates every 10 minutes from 9 AM to 2:30 AM, removing the Google Sheet (the website is the only output), each matchup's win chance on the Weekly page, the Projections tab, and stat leaders and starter games on the Teams page.
 
 ## General Manager
 
@@ -18,7 +18,7 @@ that team's logged-in member.
   the browser. `ANTHROPIC_API_KEY` is a GitHub repository secret, like the ESPN cookies.
 - Needs more ESPN data than today: free agents. The NBA schedule is already in `league.json`
   (`nba_schedule`, `nba_games`).
-- Cost: one Claude call per team per run (2 runs a day). Set a monthly limit in the Anthropic Console
+- Cost: one Claude call per team per run (run it once or twice a day, not on every 10-minute update). Set a monthly limit in the Anthropic Console
   and use the cheapest model that gives good tips.
 - Anything on GitHub Pages is public (the login screen doesn't protect files), so tips that should
   stay private to each team must be stored with the Worker (e.g. the run uploads them to Workers KV)

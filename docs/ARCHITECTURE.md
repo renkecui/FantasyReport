@@ -96,7 +96,8 @@ nbafantasy/
 │   ├── matchup_row.py            MatchupRow
 │   ├── team_roster.py            TeamRoster
 │   ├── player.py                 Player
-│   └── player_week.py            PlayerWeek
+│   ├── player_week.py            PlayerWeek
+│   └── team_player_week.py       TeamPlayerWeek
 ├── espn/
 │   ├── espn_client.py            EspnClient: ESPN -> LeagueData
 │   ├── nba_season.py             NbaSeason: the NBA season's games and the fantasy weeks' dates
@@ -108,7 +109,7 @@ nbafantasy/
 │   ├── league_stats.py           LeagueStats: weekly ranks and season totals
 │   ├── weekly_row.py             WeeklyRow
 │   ├── win_chance.py             WinChance: each matchup's chance to win the week in progress (a simulation)
-│   ├── playoff_chance.py         PlayoffChance: rest-of-season playoff qualification simulation
+│   ├── playoff_chance.py         PlayoffChance: rest-of-season simulation (playoffs, first place, average finish)
 │   └── season_row.py             SeasonRow
 └── website/
     ├── league_json.py            LeagueJson: what goes into league.json
@@ -130,7 +131,8 @@ scripts/                          setup.sh (venv + a first run), preview.sh (sit
 .github/workflows/pages.yml       deploys web/ + the data branch's league.json to GitHub Pages (versioned
                                   script paths)
 .github/workflows/worker.yml      tests and deploys worker/ to Cloudflare when it changes on main
-requirements.txt                  Python packages (used by setup.sh and the workflow)
+.github/workflows/tests.yml       runs all the tests on pull requests and pushes to main
+requirements.txt                  Python packages (used by setup.sh and the workflows); espn-api is pinned
 .githooks/pre-commit              blocks commits of private files and secrets
 ```
 
@@ -200,11 +202,12 @@ The league password and token key are Worker secrets, never in the repo. `worker
 | Class | Holds |
 |---|---|
 | `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`), `season_year`, `draft_order`, `refreshed_on` (the New York date of the last update that read everything from ESPN), playoff settings and future fantasy matchups, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
-| `Week` | `number`, `final` (finished or in progress), `rows` |
+| `Week` | `number`, `final` (finished or in progress), `rows`, `players` (team name → its `TeamPlayerWeek`s) |
 | `MatchupRow` | One team's side of a matchup: opponent, category W/L/T, result (`W`/`L`/`T`/`Live`), the 9 category stats |
 | `TeamRoster` | A team's `players`, sortable into lineup order |
 | `Player` | Lineup slot, name, NBA team, positions, injury status, season per-game averages, `weeks` (week → `PlayerWeek`) |
 | `PlayerWeek` | One player's games in one fantasy week: how many, and their summed stats |
+| `TeamPlayerWeek` | What one player added to one fantasy team in one week: id, name, games and summed stats |
 
 The league uses 9-category head-to-head scoring: FG%, FT%, 3PM, REB, AST, STL, BLK, TO, PTS.
 For TO, fewer is better.
@@ -224,7 +227,8 @@ For TO, fewer is better.
   game on the player cards, which include the dropped players. `lineups` (who started each day)
   is kept so later updates needn't ask ESPN for those days again. `today` lists, for the day in
   progress, the starters who have already played (their player card has the game), with their slot
-  and name, so the Teams page counts tonight's games as played as soon as an update sees them.
+  and name, and `starters`: every active starter today with his NBA team, so the Teams page counts
+  tonight's games as soon as they begin.
   `scheduled` is calculated from the starting lineups currently saved on ESPN for every day in the
   matchup, so manual daily lineup changes are reflected in the tile's full-week total.
 - The week in progress's scores: ESPN's live matchup score (`cumulativeScoreLive`, asked for with
@@ -238,7 +242,8 @@ For TO, fewer is better.
   tiebreakers such as head-to-head record.
 - `season`: record, category record, stats, league ranks, average rank, weeks played, and
   `per_week` averages with their own ranks; `season_completed` is the same from finished weeks only
-- `weeks`: each team's matchup row with stats, weekly ranks, average and overall rank
+- `weeks`: each team's matchup row with stats, weekly ranks, average and overall rank, and `players`: each team's players whose
+  stats counted that week (the Teams page's stat leaders)
 - `rosters`: players in lineup order with per-game averages (FG%/FT% as made ÷ attempted), and
   `weeks`: `{"<week>": {"games", "totals"}}` with each week's summed stats (weeks without a game left out).
   They come from ESPN's player cards (one extra request), summed by the days in each week; if that
@@ -253,14 +258,15 @@ For TO, fewer is better.
 - `win_chance`: `{"week", "simulations", "teams": {team: {"win": 0.62, "categories": {"FG%": 0.71, ...}, "projected": {"FG%": 0.481, ...}}}}`,
   each team's chance to win its matchup in the week in progress and each category (a tie counts
   half), or `{}` with no week in progress or no NBA schedule. `WinChance` starts from the category
-  totals so far and plays the rest of the week out 10,000 times: each NBA game that hasn't started
-  adds the season per-game averages of the players with a game that day, most minutes first, up to
+  totals so far and plays the rest of the week out 10,000 times: each NBA game that isn't over
+  (one under way counts for the share left, estimated from its start time) adds the season per-game averages of the players with a game that day, most minutes first, up to
   the number of starting slots (players on IR, out or suspended sit; each game is played 90% of the
   time, 60% for day-to-day players), with game-to-game spread. FG%/FT% attempts so far are
   estimated from the points so far. A fixed random seed keeps the numbers the same when nothing
   changed, so such an update still publishes nothing.
-- `playoff_chance`: each team's chance to finish in one of ESPN's configured playoff places from
-  10,000 rest-of-season simulations. The live matchup uses `win_chance`; later regular-season
+- `playoff_chance`: each team's chance to finish in one of ESPN's configured playoff places (`make`),
+  its chance to finish first (`first`) and its average finishing place (`place`), from 10,000
+  rest-of-season simulations. When every team makes the playoffs the site shows only the last two. The live matchup uses `win_chance`; later regular-season
   matchups use a smoothed blend of completed matchup and category records. Equal records use
   head-to-head results first, then category strength and current ESPN standings order.
 
@@ -278,7 +284,7 @@ in progress, between including and excluding it. Switches are remembered in `loc
   chance with a bar in their colors, and the category breakdown has a "Win %" column (each team's
   chance to win its matchup).
 - **Projections:** projected final category totals for the live week against each team's completed-week
-  averages, overall and category-by-category matchup win chances, and playoff qualification likelihood.
+  averages, overall and category-by-category matchup win chances, and playoff likelihood (or, when every team qualifies, first-place chance and average finish).
 - **Teams:** one team's record, standing, injuries and "Starter games" this week (active-slot games begun / whole-week
   saved active-slot schedule, from `StarterGames`; OUT/DNP included), rank per category, players per position against the league average,
   the roster (season or one week's stats, today's game after each name) and its matchup history.

@@ -1,1 +1,2 @@
-espn-api
+# Pinned: the update uses some of its internals. Check a run before moving to a newer one.
+espn-api==1.0.1

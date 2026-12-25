@@ -11,6 +11,7 @@ on GitHub Pages. It runs on GitHub's servers, so no computer needs to be on.
 |---|---|
 | **Season** | Records, category wins/losses, season stats and league ranks |
 | **Weekly** | Every matchup by week with category stats and weekly ranks; in the week in progress, each team's chance to win its matchup |
+| **Projections** | This week's projected final stats and win chances, and how the regular season is likely to finish |
 | **Teams** | Each roster with per-game averages (season or one week), historical team stat leaders, today's NBA game next to each player, starter games this week, positions, ranks and matchup history |
 | **Schedule** | NBA games in each fantasy week, by day and by NBA team |
 | **Charts** | Standings and each category week by week, one line per team |
@@ -62,7 +63,8 @@ worker/             Cloudflare Worker: login, session tokens, team themes (Worke
 tests/              Python unit tests and a made-up sample league
 scripts/            setup.sh (local setup + a first run), preview.sh (local website preview),
                     remove-mac-schedule.sh (old Mac schedule)
-.github/workflows/  update.yml (the update, every 10 min), pages.yml (deploys the website), worker.yml (deploys the Worker)
+.github/workflows/  update.yml (the update, every 10 min), pages.yml (deploys the website), worker.yml (deploys the Worker),
+                    tests.yml (tests pull requests and main)
 docs/               SETUP, PREVIEW, ARCHITECTURE, LIMITS, TODO
 ```
 
