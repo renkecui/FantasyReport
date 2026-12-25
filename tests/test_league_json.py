@@ -37,6 +37,7 @@ class LeagueJsonTest(unittest.TestCase):
         self.assertEqual(chance["regular_season_weeks"], 6)
         self.assertEqual(chance["remaining_matchups"], 8)  # four live plus four in week 6
         self.assertEqual(set(chance["teams"]), set(self.data.teams))
+        self.assertEqual(set(next(iter(chance["teams"].values()))), {"make", "bye", "last", "place"})
 
     def test_espn_standings_order_is_published(self):
         self.data.standings = list(reversed(self.data.teams))

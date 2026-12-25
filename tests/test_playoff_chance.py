@@ -48,22 +48,25 @@ class PlayoffChanceTest(unittest.TestCase):
         self.assertGreater(first["teams"]["A"]["make"], first["teams"]["D"]["make"])
         self.assertGreater(first["teams"]["B"]["make"], first["teams"]["C"]["make"])
 
-    def test_first_place_and_average_place(self):
+    def test_bye_last_place_and_average_place(self):
         live = {"week": 3, "teams": {t: {"win": .5} for t in self.TEAMS}}
         teams = PlayoffChance(self.league(), live, simulations=4000).payload()["teams"]
-        self.assertAlmostEqual(sum(x["first"] for x in teams.values()), 1, places=3)
+        self.assertAlmostEqual(sum(x["bye"] for x in teams.values()), 2, places=3)
+        self.assertAlmostEqual(sum(x["last"] for x in teams.values()), 1, places=3)
         self.assertAlmostEqual(sum(x["place"] for x in teams.values()), 1 + 2 + 3 + 4, places=1)
-        self.assertGreater(teams["A"]["first"], teams["D"]["first"])
+        self.assertGreater(teams["A"]["bye"], teams["D"]["bye"])
+        self.assertLess(teams["A"]["last"], teams["D"]["last"])
         self.assertLess(teams["A"]["place"], teams["D"]["place"])
         for x in teams.values():
-            self.assertLessEqual(x["first"], x["make"])
+            self.assertLessEqual(x["bye"], x["make"])
 
-    def test_when_every_team_qualifies_first_place_still_tells_them_apart(self):
+    def test_when_every_team_qualifies_bye_and_last_chances_tell_them_apart(self):
         data = self.league()
         data.playoff_team_count = 4
         teams = PlayoffChance(data, simulations=2000).payload()["teams"]
         self.assertEqual({x["make"] for x in teams.values()}, {1.0})
-        self.assertGreater(teams["A"]["first"], teams["D"]["first"])
+        self.assertGreater(teams["A"]["bye"], teams["D"]["bye"])
+        self.assertLess(teams["A"]["last"], teams["D"]["last"])
 
     def test_a_finished_regular_season_is_certain_and_uses_espns_order(self):
         data = self.league()
@@ -73,8 +76,10 @@ class PlayoffChanceTest(unittest.TestCase):
         payload = PlayoffChance(data).payload()
         self.assertEqual(payload["remaining_matchups"], 0)
         self.assertEqual(payload["teams"], {
-            "A": {"make": 1.0, "first": 0.0, "place": 2.0}, "B": {"make": 1.0, "first": 1.0, "place": 1.0},
-            "C": {"make": 0.0, "first": 0.0, "place": 4.0}, "D": {"make": 0.0, "first": 0.0, "place": 3.0}})
+            "A": {"make": 1.0, "bye": 1.0, "last": 0.0, "place": 2.0},
+            "B": {"make": 1.0, "bye": 1.0, "last": 0.0, "place": 1.0},
+            "C": {"make": 0.0, "bye": 0.0, "last": 1.0, "place": 4.0},
+            "D": {"make": 0.0, "bye": 0.0, "last": 0.0, "place": 3.0}})
 
     def test_an_incomplete_schedule_has_no_projection(self):
         data = self.league()

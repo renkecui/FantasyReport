@@ -109,7 +109,7 @@ nbafantasy/
 │   ├── league_stats.py           LeagueStats: weekly ranks and season totals
 │   ├── weekly_row.py             WeeklyRow
 │   ├── win_chance.py             WinChance: each matchup's chance to win the week in progress (a simulation)
-│   ├── playoff_chance.py         PlayoffChance: rest-of-season simulation (playoffs, first place, average finish)
+│   ├── playoff_chance.py         PlayoffChance: rest-of-season simulation (playoffs, top-two bye, last, average finish)
 │   └── season_row.py             SeasonRow
 └── website/
     ├── league_json.py            LeagueJson: what goes into league.json
@@ -265,8 +265,9 @@ For TO, fewer is better.
   estimated from the points so far. A fixed random seed keeps the numbers the same when nothing
   changed, so such an update still publishes nothing.
 - `playoff_chance`: each team's chance to finish in one of ESPN's configured playoff places (`make`),
-  its chance to finish first (`first`) and its average finishing place (`place`), from 10,000
-  rest-of-season simulations. When every team makes the playoffs the site shows only the last two. The live matchup uses `win_chance`; later regular-season
+  earn a top-two first-round bye (`bye`), finish last (`last`) and its average finishing place
+  (`place`), from 10,000 rest-of-season simulations. When every team makes the playoffs the site
+  leaves out `make`. The live matchup uses `win_chance`; later regular-season
   matchups use a smoothed blend of completed matchup and category records. Equal records use
   head-to-head results first, then category strength and current ESPN standings order.
 

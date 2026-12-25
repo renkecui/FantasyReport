@@ -155,9 +155,10 @@ export class ProjectionsPage extends Page {
     const rows = this.playoffRows();
     if (!rows.length) return el("p", { class: "state projection-state" },
       "Playoff likelihood will appear after the next data refresh supplies ESPN's playoff settings and schedule.");
-    // Data published before "first" and "place" existed only has the playoff chance.
-    const hasPlaces = rows.every(r => r.first != null && r.place != null);
-    const showMake = !hasPlaces || !this.everyoneQualifies;
+    // Keep the older first-place view until the next data refresh supplies bye and last chances.
+    const hasFinishChances = rows.every(r => r.bye != null && r.last != null && r.place != null);
+    const hasOldPlaces = rows.every(r => r.first != null && r.place != null);
+    const showMake = (!hasFinishChances && !hasOldPlaces) || !this.everyoneQualifies;
     const columns = [
       { key: "team", label: "Team", cls: "name", resetsSort: true, title: "Current ESPN standings order",
         cell: r => Widgets.team(r.team) },
@@ -166,7 +167,17 @@ export class ProjectionsPage extends Page {
       { key: "record", label: "Record", group: "Standings", value: r => r.wins + 0.5 * r.ties, cell: r => r.record },
       showMake ? { key: "make", label: "Playoff %", group: "Projection", cls: "strong", value: r => r.make,
         cell: r => WinChance.percent(r.make), tint: r => 1 - r.make } : null,
-      ...(hasPlaces ? [
+      ...(hasFinishChances ? [
+        { key: "bye", label: "Bye %", group: "Projection", cls: "strong", value: r => r.bye,
+          title: "Chance to finish as a top-two seed and earn a first-round bye",
+          cell: r => WinChance.percent(r.bye), tint: r => 1 - r.bye },
+        { key: "last", label: "Last %", group: "Projection", cls: "strong", value: r => r.last,
+          title: "Chance to finish the regular season in last place",
+          cell: r => WinChance.percent(r.last), tint: r => r.last },
+        { key: "place", label: "Avg finish", group: "Projection", dir: "asc", value: r => r.place,
+          title: "Average finishing place across the simulations", cell: r => Format.one(r.place),
+          tint: r => (r.place - 1) / Math.max(1, rows.length - 1) },
+      ] : hasOldPlaces ? [
         { key: "first", label: "1st %", group: "Projection", cls: "strong", value: r => r.first,
           title: "Chance to finish the regular season in first place", cell: r => WinChance.percent(r.first),
           tint: r => 1 - r.first },
@@ -176,7 +187,8 @@ export class ProjectionsPage extends Page {
       ] : []),
     ].filter(Boolean);
     return new SortableTable(columns, { id: "playoff-projection", rows,
-      defaultSort: { key: showMake ? "make" : "first", dir: "desc" }, rowClass: Widgets.mineRow, rowStyle: Widgets.teamRow }).render();
+      defaultSort: { key: hasFinishChances ? "bye" : showMake ? "make" : "first", dir: "desc" },
+      rowClass: Widgets.mineRow, rowStyle: Widgets.teamRow }).render();
   }
 
   render() {
@@ -200,7 +212,7 @@ export class ProjectionsPage extends Page {
         el("h3", { class: "section-title" }, this.everyoneQualifies ? "Regular-season finish" : "Playoff likelihood"),
         el("p", { class: "section-note" }, places
           ? `${simulations} rest-of-season simulations ${this.everyoneQualifies
-            ? "of the final standings. Every team makes the playoffs in this league, so this shows who is likely to finish first."
+            ? "of the final standings. Every team makes the playoffs in this league; the top two seeds earn a first-round bye."
             : `for ESPN's ${places} playoff places.`} The live matchup uses the forecast above; future weeks use completed matchup and category performance. Equal records use head-to-head results first, then category strength and current ESPN order.`
           : "Estimated from the current standings, live matchup forecast, remaining ESPN schedule and completed-season performance."),
         this.playoffTable()),
