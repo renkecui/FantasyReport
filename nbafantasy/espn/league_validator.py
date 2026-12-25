@@ -27,9 +27,15 @@ class LeagueValidator:
         n = len(data.teams)
         # Each matchup gives 2 rows. With an odd number of teams one team has a bye each week.
         expected = n - n % 2
+        regular = data.regular_season_weeks
         for wk in data.weeks:
-            if wk.final and len(wk.rows) != expected:
-                problems.append(f"week {wk.number} has {len(wk.rows)} rows, expected {expected} for {n} teams")
+            rows = len(wk.rows)
+            if regular and wk.number > regular:
+                # Playoffs: teams with a bye, or already out, have no matchup that week.
+                if not rows or rows % 2 or rows > expected:
+                    problems.append(f"playoff week {wk.number} has {rows} rows, expected 2 to {expected}")
+            elif rows != expected:
+                problems.append(f"week {wk.number} has {rows} rows, expected {expected} for {n} teams")
             for row in wk.rows:
                 missing = [c for c in Categories.ALL if row.stats.get(c) is None]
                 if missing:

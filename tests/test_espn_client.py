@@ -557,6 +557,19 @@ class LiveTotalsTest(unittest.TestCase):
         self.assertEqual(week.rows[0].cat_wins, 1)  # Tuesday's lineup (43) is unknown
 
 
+    def test_days_after_the_seasons_last_week_do_not_count(self):
+        """After the final matchup the NBA (and ESPN's day count) goes on."""
+        from nbafantasy.espn.starter_days import StarterDays
+        league = SimpleNamespace(matchup_ids={7: ["42", "43"]}, scoringPeriodId=60)  # week 7 is days 42-48
+        sd = StarterDays(league, {1: "A"}, 7, date(2026, 10, 20))
+        self.assertEqual(sd.finished_periods(), list(range(42, 49)))
+        starters = {"days": sd, "reused": {}, "reused_lineups": {}, "lineups": {p: {"A": [1]} for p in range(42, 49)}}
+        self.assertEqual(sorted(EspnClient._week_lineups(league, starters, {"A": [2]})), list(range(42, 49)))
+        league.scoringPeriodId = 48  # the week's last day is still today
+        self.assertEqual(sd.finished_periods(), list(range(42, 48)))
+        self.assertEqual(EspnClient._week_lineups(league, starters, {"A": [2]})[48], {"A": [2]})
+
+
 class TodaySoFarTest(unittest.TestCase):
     """Today's active starters and those with stats, for the live starter-game count."""
 

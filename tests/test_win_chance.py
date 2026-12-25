@@ -72,14 +72,38 @@ class WinChanceTest(unittest.TestCase):
         data = self._league(self._stats(), self._stats(), [], [])
         self.assertEqual(WinChance(data, after, simulations=200).payload()["teams"]["B"]["win"], 0.5)
 
-    def test_games_left_skip_started_games_and_other_weeks(self):
+    def test_games_left_skip_finished_games_and_other_weeks(self):
         data = self._league(self._stats(), self._stats(), [], [])
         left = WinChance(data, self.TUESDAY_NOON)._games_left(self.DATES)
         self.assertEqual(sorted(left), ["2026-12-15", "2026-12-17", "2026-12-19"])
-        late = datetime(2026, 12, 16, 1, 0, tzinfo=timezone.utc)  # Tuesday 8 PM: that game started
-        self.assertNotIn("2026-12-15", WinChance(data, late)._games_left(self.DATES))
+        self.assertEqual(left["2026-12-15"], {"BOS": 1.0, "DEN": 1.0})
+        at = lambda h, m: WinChance(data, datetime(2026, 12, 16, h, m, tzinfo=timezone.utc))._games_left(self.DATES)
+        self.assertEqual(at(0, 0)["2026-12-15"]["BOS"], 1.0)  # Tuesday 7 PM: tip-off
+        self.assertAlmostEqual(at(1, 15)["2026-12-15"]["BOS"], 0.5)  # halfway through
+        self.assertNotIn("2026-12-15", at(2, 30))  # over
         saturday = datetime(2026, 12, 19, 23, 0, tzinfo=timezone.utc)  # time-to-be-set game: all day
         self.assertEqual(sorted(WinChance(data, saturday)._games_left(self.DATES)), ["2026-12-19"])
+
+    def test_a_game_under_way_counts_for_the_share_left(self):
+        """The estimate runs down during a game instead of dropping to nothing at tip-off."""
+        data = self._league(self._stats(), self._stats(), [self._player("a1", "BOS")], [])
+        rest = lambda h, m: WinChance(data, datetime(2026, 12, 16, h, m, tzinfo=timezone.utc)) \
+            ._rest_of_week("A", self.DATES, 1)["PTS"]
+        before, tip, half, over = rest(0, 0), rest(0, 1), rest(1, 15), rest(2, 30)
+        self.assertAlmostEqual(before[0], 2 * 0.9 * 22)
+        self.assertGreater(tip[0], 0.99 * before[0])
+        self.assertAlmostEqual(half[0], 1.5 * 0.9 * 22)
+        self.assertAlmostEqual(half[1], 0.75 * before[1])
+        self.assertAlmostEqual(over[0], 0.9 * 22)
+
+    def test_a_near_certain_win_is_not_rounded_to_certain(self):
+        wc = WinChance(self._league(self._stats(), self._stats(), [], []), self.TUESDAY_NOON, simulations=10000)
+        wins = iter([0] + [1] * 9999)  # one loss in 10,000
+        def play(so_far, rest, attempts, rng):
+            return {c: (next(wins) if so_far["PTS"] == 1 else 0.5) if c == "PTS" else 0 for c in Categories.ALL}
+        wc._play, wc._attempts_so_far = play, lambda so_far, rest: {}
+        a, b = wc._simulate({"PTS": 1}, {}, {"PTS": 0}, {}, None)
+        self.assertEqual((a["win"], b["win"]), (0.9999, 0.0001))
 
     def test_injured_benched_and_extra_players(self):
         players = [self._player("star", "BOS", scale=1.5), self._player("ir", "BOS", slot="IR"),

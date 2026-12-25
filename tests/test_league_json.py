@@ -101,6 +101,14 @@ class LeagueJsonTest(unittest.TestCase):
                                        w.players[team][0].totals["PTS"], places=1)
         self.assertIsNone(PublishedLeague.parse({"schema_version": 1, "weeks": [1]}, LeagueJson.SCHEMA_VERSION))
 
+    def test_a_finished_week_without_a_result_yet_is_read_again(self):
+        from nbafantasy.website.published_league import PublishedLeague
+        payload = json.loads(LeagueJson(self.data, "T", 2027).to_text())
+        final = [w for w in payload["weeks"] if w["final"]]
+        final[-1]["rows"][0]["result"] = "Live"  # ESPN hadn't settled the matchup
+        back = PublishedLeague.parse(payload, LeagueJson.SCHEMA_VERSION)
+        self.assertEqual(sorted(back.final_weeks()), [w["number"] for w in final[:-1]])
+
     def test_starter_games_read_back_for_the_same_week_only(self):
         from nbafantasy.website.published_league import PublishedLeague
         team = self.data.teams[0]

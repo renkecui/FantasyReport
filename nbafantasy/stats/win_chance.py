@@ -16,7 +16,8 @@ class WinChance:
     more categories. A matchup tied on categories counts half for each team (the league's
     tiebreaker isn't known here).
 
-    The rest of the week: every NBA game a team's players have that hasn't started yet. Each day,
+    The rest of the week: every NBA game a team's players have that isn't over yet. A game under way
+    counts for the share of it still to play, estimated from its start time (GAME_MINUTES). Each day,
     the players with a game fill the starting slots, most minutes first, up to the number of
     starting slots, so a team gets credit for setting its lineup rather than only for today's
     starters. Players on IR, out or suspended don't play. Each game adds the player's season
@@ -29,6 +30,7 @@ class WinChance:
 
     ZONE = ZoneInfo("America/New_York")  # the league's days are New York days
     SIMULATIONS = 10000
+    GAME_MINUTES = 150  # about how long an NBA game takes from its start time to the end
     NOT_PLAYING_SLOTS = frozenset({"BE", "IR"})
     NOT_PLAYING_STATUS = frozenset({"O", "OUT", "IR", "SUSP", "SSPD"})
     PLAYS = {"": 0.9, "DTD": 0.6}  # chance a player plays a scheduled game, by injury status
@@ -74,21 +76,27 @@ class WinChance:
                     for r in self.data.rosters.values()), default=0)
 
     def _games_left(self, dates):
-        """{NY date: set of NBA teams playing} for the games this week that haven't started."""
+        """{NY date: {NBA team: share of its game still to play}} for the games this week that aren't
+        over: 1.0 before the start, then down to 0 over GAME_MINUTES."""
         today = self.now.astimezone(self.ZONE).date().isoformat()
-        out: Dict[str, set] = {}
+        out: Dict[str, Dict[str, float]] = {}
         for g in self.data.nba_games:
             start = datetime.fromisoformat(g["start"].replace("Z", "+00:00"))
             day = start.astimezone(self.ZONE).date().isoformat()
             if not dates["start"] <= day <= dates["end"]:
                 continue
             # a game with only its day set hasn't started until its day is over
-            if (day >= today) if g.get("tbd") else (start > self.now):
-                out.setdefault(day, set()).update((g["away"], g["home"]))
+            if g.get("tbd"):
+                left = 1.0 if day >= today else 0.0
+            else:
+                minutes = (self.now - start).total_seconds() / 60
+                left = min(1.0, max(0.0, 1 - minutes / self.GAME_MINUTES))
+            if left:
+                out.setdefault(day, {}).update({g["away"]: left, g["home"]: left})
         return out
 
     def _rest_of_week(self, team, dates, slots) -> Dict[str, List[float]]:
-        """{stat: [mean, variance]} of the team's totals from the games not played yet."""
+        """{stat: [mean, variance]} of the team's totals from what is left of the week's games."""
         roster = self.data.rosters.get(team)
         players = [p for p in (roster.players if roster else []) if self._available(p)]
         players.sort(key=lambda p: (-p.stats.get("MIN", 0), p.name))
@@ -97,11 +105,12 @@ class WinChance:
         for day, nba_teams in sorted(self._games_left(dates).items()):
             for p in [p for p in players if p.nba_team in nba_teams][:slots]:
                 q = self.PLAYS.get(p.status, self.PLAYS[""])
+                left = nba_teams[p.nba_team]
                 for s in stats:
                     per_game = max(0.0, float(p.stats.get(s, 0)))
-                    rest[s][0] += q * per_game
+                    rest[s][0] += left * q * per_game
                     # a game's spread if he plays, plus the spread of playing (q) or not
-                    rest[s][1] += q * self.VARIANCE.get(s, 1.0) * per_game + q * (1 - q) * per_game ** 2
+                    rest[s][1] += left * (q * self.VARIANCE.get(s, 1.0) * per_game + q * (1 - q) * per_game ** 2)
         return rest
 
     def _available(self, p: Player):
@@ -126,8 +135,9 @@ class WinChance:
                 lost += score == 0
             wins += 1.0 if won > lost else 0.5 if won == lost else 0.0
         n = self.simulations
-        a = {"win": round(wins / n, 3), "categories": {c: round(cat_wins[c] / n, 3) for c in cats}}
-        b = {"win": round(1 - wins / n, 3), "categories": {c: round(1 - cat_wins[c] / n, 3) for c in cats}}
+        # 4 decimals: 9,996 wins in 10,000 must not round to a certain 1.0
+        a = {"win": round(wins / n, 4), "categories": {c: round(cat_wins[c] / n, 4) for c in cats}}
+        b = {"win": round(1 - wins / n, 4), "categories": {c: round(1 - cat_wins[c] / n, 4) for c in cats}}
         return a, b
 
     @staticmethod

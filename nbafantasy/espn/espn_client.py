@@ -369,7 +369,9 @@ class EspnClient:
             if sd.day(period) not in by_day:
                 return None
             out[period] = by_day[sd.day(period)]
-        out[league.scoringPeriodId] = today
+        last = sd.last_period()
+        if last is None or league.scoringPeriodId <= last:  # not a day after the final week's end
+            out[league.scoringPeriodId] = today
         return out
 
     def _matchup_row(self, box, side, team, opponent, win, final):

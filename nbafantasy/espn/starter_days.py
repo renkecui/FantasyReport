@@ -1,7 +1,7 @@
 import json
 from collections import Counter
 from datetime import date, timedelta
-from typing import Dict, Iterable, List, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from .nba_season import NbaSeason
 
@@ -34,12 +34,29 @@ class StarterDays:
     def finished_periods(self) -> List[int]:
         """The week's scoring periods (days) before today's: from the week's first day to
         yesterday. (ESPN's list of the week's days can miss a day whose score it hasn't counted
-        yet, so only its first day is taken from it.)"""
+        yet, so only its first day is taken from it.) It stops at the week's last day: after the
+        fantasy season's final week the NBA, and ESPN's day count, go on."""
         days = [int(d) for d in self.league.matchup_ids.get(self.matchup_period, [])]
-        return list(range(min(days), self.league.scoringPeriodId)) if days else []
+        if not days:
+            return []
+        end, last = self.league.scoringPeriodId, self.last_period()
+        return list(range(min(days), end if last is None else min(end, last + 1)))
+
+    def last_period(self) -> Optional[int]:
+        """The matchup week's last scoring period from the calendar, or None if it isn't known."""
+        calendar = self._calendar_periods()
+        return calendar[-1] if calendar else None
 
     def periods(self) -> List[int]:
         """Every scoring period in this matchup week, including today and future days."""
+        calendar = self._calendar_periods()
+        if calendar:
+            return calendar
+        days = [int(d) for d in self.league.matchup_ids.get(self.matchup_period, [])]
+        return list(range(min(days), max(days) + 1)) if days else []
+
+    def _calendar_periods(self) -> List[int]:
+        """The week's scoring periods worked out from the league's settings; [] if they don't say."""
         # matchup_ids is populated from scored days and can stop at today. The league settings are
         # the authoritative full matchup: each matchup period maps to one or more calendar weeks.
         settings = getattr(self.league, "settings", None)
@@ -64,8 +81,7 @@ class StarterDays:
                 first_period = (start - self.opening_day).days + 1
                 last_period = (end - self.opening_day).days + 1
                 return list(range(first_period, last_period + 1))
-        days = [int(d) for d in self.league.matchup_ids.get(self.matchup_period, [])]
-        return list(range(min(days), max(days) + 1)) if days else []
+        return []
 
     def day(self, period: int) -> str:
         """The New York date of a scoring period: "2026-11-30" (period 1 is opening day)."""

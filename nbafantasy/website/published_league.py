@@ -70,6 +70,8 @@ class PublishedLeague:
                         for r in wk.get("rows") or []]
             except (KeyError, TypeError):
                 continue  # an odd row: ask ESPN for this week again
+            if any(r.result not in ("W", "L", "T") for r in rows):
+                continue  # ESPN hadn't settled this week's matchups yet: ask again
             players = {}
             for team, entries in (wk.get("players") or {}).items():
                 try:

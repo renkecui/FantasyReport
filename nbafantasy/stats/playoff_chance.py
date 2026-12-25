@@ -6,7 +6,8 @@ from ..models.league_data import LeagueData
 
 
 class PlayoffChance:
-    """Estimate each team's chance to finish in one of ESPN's playoff places.
+    """Estimate each team's chance to finish in one of ESPN's playoff places, its chance to finish
+    first, and its average finishing place (the useful numbers when every team makes the playoffs).
 
     Finished matchup records are the starting point. The week in progress uses WinChance's live
     probability; later regular-season matchups use a smoothed blend of matchup record and category
@@ -35,13 +36,13 @@ class PlayoffChance:
             if finished < regular:
                 return {}  # don't publish false certainty from an incomplete ESPN schedule
             ranked = self._current_order()
-            chances = {t: 1.0 if t in ranked[:places] else 0.0 for t in teams}
+            results = {t: self._result(i < places, i == 0, i + 1) for i, t in enumerate(ranked)}
         else:
             first = min((w.number for w in self.data.weeks if not w.final), default=finished + 1)
             expected = (len(teams) // 2) * max(0, regular - first + 1)
             if len(scheduled) < expected:
                 return {}  # an incomplete future schedule would overstate every team's certainty
-            chances = self._simulate(teams, places, scheduled, finished)
+            results = self._simulate(teams, places, scheduled, finished)
 
         return {
             "simulations": self.simulations,
@@ -49,8 +50,13 @@ class PlayoffChance:
             "regular_season_weeks": regular,
             "through_week": finished,
             "remaining_matchups": len(scheduled),
-            "teams": {t: {"make": round(chances[t], 3)} for t in teams},
+            "teams": {t: results[t] for t in teams},
         }
+
+    @staticmethod
+    def _result(make, first, place):
+        # 4 decimals: 9,996 of 10,000 must not round to a certain 1.0
+        return {"make": round(float(make), 4), "first": round(float(first), 4), "place": round(float(place), 2)}
 
     def _scheduled_matchups(self, regular):
         """[(week, team, opponent, probability team wins)] for the current and future weeks."""
@@ -95,7 +101,7 @@ class PlayoffChance:
 
     def _simulate(self, teams, places, scheduled, finished):
         rng = random.Random(f"playoff-chance-{finished}-{len(scheduled)}")
-        made = {t: 0 for t in teams}
+        made, first, place = ({t: 0 for t in teams} for _ in range(3))
         base_points = {t: self.rows[t].wins + 0.5 * self.rows[t].ties for t in teams}
         base_h2h = self._finished_head_to_head(teams)
         strengths = {t: self._strength(t) for t in teams}
@@ -109,9 +115,12 @@ class PlayoffChance:
                 points[winner] += 1
                 h2h[winner][loser] += 1
             ranked = self._rank(teams, points, h2h, strengths, order)
-            for team in ranked[:places]:
-                made[team] += 1
-        return {t: made[t] / self.simulations for t in teams}
+            first[ranked[0]] += 1
+            for i, team in enumerate(ranked):
+                made[team] += i < places
+                place[team] += i + 1
+        n = self.simulations
+        return {t: self._result(made[t] / n, first[t] / n, place[t] / n) for t in teams}
 
     def _finished_head_to_head(self, teams):
         h2h: Dict[str, Dict[str, float]] = {a: {b: 0.0 for b in teams} for a in teams}
