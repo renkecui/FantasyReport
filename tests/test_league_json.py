@@ -108,13 +108,19 @@ class LeagueJsonTest(unittest.TestCase):
         self.assertEqual(back.starter_lineups(7), {"2026-11-30": {team: [11, 12]}})
         self.assertEqual(back.starter_lineups(8), {})
 
-    def test_todays_games_so_far_are_published_for_league_teams_only(self):
+    def test_todays_starters_and_games_so_far_are_published_for_league_teams_only(self):
         team = self.data.teams[0]
         played = [{"slot": "PG", "name": "A"}, {"slot": "UTIL", "name": ""}]
-        self.data.starter_games = {"week": 7, "days": {}, "today": {"day": "2026-12-03", "played": {
-            team: played, "Not a team": [{"slot": "C", "name": "B"}]}}}
+        starters = [{"slot": "PG", "name": "A", "nba_team": "BOS"},
+                    {"slot": "UTIL", "name": "", "nba_team": "ORL"}]
+        self.data.starter_games = {"week": 7, "days": {}, "today": {
+            "day": "2026-12-03",
+            "played": {team: played, "Not a team": [{"slot": "C", "name": "B"}]},
+            "starters": {team: starters,
+                         "Not a team": [{"slot": "C", "name": "B", "nba_team": "POR"}]}}}
         payload = json.loads(LeagueJson(self.data, "T", 2027).to_text())
-        self.assertEqual(payload["starter_games"]["today"], {"day": "2026-12-03", "played": {team: played}})
+        self.assertEqual(payload["starter_games"]["today"], {
+            "day": "2026-12-03", "played": {team: played}, "starters": {team: starters}})
 
     def test_saved_lineup_games_are_published_for_league_teams_only(self):
         team = self.data.teams[0]

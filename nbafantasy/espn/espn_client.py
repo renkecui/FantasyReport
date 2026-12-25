@@ -141,14 +141,16 @@ class EspnClient:
                 or self._current_team_players(league, names, current, player_weeks)
         rosters = {names[t.team_id]: self._roster(names[t.team_id], t, player_weeks) for t in league.teams}
         order = [names[t.team_id] for t in sorted(league.teams, key=lambda t: t.team_id)]
+        player_names = {p.playerId: p.name for t in league.teams for p in t.roster}
+        player_names.update(card_names)
         return LeagueData(teams=order, weeks=weeks, rosters=rosters, season_year=self.year,
                           draft_order=prev.draft_order if prev else self.draft_order(league, names),
                           standings=self.standings_order(league, names),
                           refreshed_on=prev.refreshed_on if prev else self.today,
                           starter_games=self._starter_games(starters, cards, current,
-                                                            (league.scoringPeriodId, today_starters),
-                                                            {p.playerId: p.name for t in league.teams for p in t.roster},
-                                                            scheduled),
+                                                            today=(league.scoringPeriodId, today_starters),
+                                                            player_names=player_names, scheduled=scheduled,
+                                                            nba_teams=nba_teams),
                           nba_schedule=self._nba_schedule(league), **season)
 
     @staticmethod
@@ -484,9 +486,11 @@ class EspnClient:
                 for period, lineup in sorted(lineups.items())}
 
     @staticmethod
-    def _starter_games(starters, cards, current, today=None, player_names=None, scheduled=None):
+    def _starter_games(starters, cards, current, today=None, player_names=None, scheduled=None,
+                       nba_teams=None):
         """{"week", "days": {day: {team: games}}, "lineups": {day: {team: [playerId]}},
-        "today": {"day", "played": {team: [{"slot", "name"}]}},
+        "today": {"day", "played": {team: [{"slot", "name"}]},
+                  "starters": {team: [{"slot", "name", "nba_team"}]}},
         "scheduled": {day: {team: games}}} (see LeagueData.starter_games), or {}
         without data. today: (today's scoring period, {team: [(playerId, lineupSlotId)]}) or None;
         player_names: {playerId: name} of the rostered players."""
@@ -508,9 +512,13 @@ class EspnClient:
         if scheduled:
             out["scheduled"] = dict(sorted(scheduled.items()))
         period, starters_now = today or (None, None)
-        if starters_now and cards and period:
-            out["today"] = {"day": starters["days"].day(period),
-                            "played": StarterDays.played_today(starters_now, period, cards, player_names or {})}
+        if starters_now and period and (cards or nba_teams):
+            out["today"] = {
+                "day": starters["days"].day(period),
+                "starters": StarterDays.starter_details(starters_now, player_names or {}, nba_teams or {})}
+            if cards:  # kept for older website versions while the new script reaches every browser
+                out["today"]["played"] = StarterDays.played_today(
+                    starters_now, period, cards, player_names or {})
         return out
 
     @staticmethod

@@ -1,14 +1,13 @@
 import { NbaSchedule } from "./nba-schedule.js";
 
-/** How many NBA games a team's starters get in the week in progress, counted as ESPN does: the games
- *  played in a starting slot so far (league.json "starter_games": each finished day's lineup, so a
- *  player dropped since still counts for the days he started, and a game on the Bench or IR doesn't),
+/** How many NBA games a team's starters get in the week in progress: games that have begun for a
+ *  player saved in a starting slot (an OUT/DNP still counts; a player dropped since still counts
+ *  for an earlier day, while a game on the Bench or IR doesn't),
  *  against the whole week's games in the daily starting lineups currently saved on ESPN. If ESPN
  *  does not return every saved lineup, the denominator falls back to played plus an estimate of the
  *  games left from the current roster.
- *  Today counts as games are played: a starter who has played today (league.json
- *  "starter_games.today", from each update) counts as played, and today's games left are the games
- *  of players who haven't played yet and whose game isn't over, in the slots still open. Older
+ *  Today counts as NBA games begin, using the saved starters in league.json "starter_games.today".
+ *  Older
  *  league.json files without "starter_games" fall back to the current starters' games played. */
 export class StarterGames {
   static NOT_STARTING = ["Bench", "IR"];
@@ -78,6 +77,21 @@ export class StarterGames {
     return game.tbd ? day < this.today : new Date(game.start).getTime() + StarterGames.GAME_MS <= this.now.getTime();
   }
 
+  /** Whether a starter's NBA game has begun (a time-TBD game moves over after its day). */
+  started(game, day) {
+    return game.tbd ? day < this.today : new Date(game.start).getTime() <= this.now.getTime();
+  }
+
+  /** Today's saved starters whose NBA games have begun. Older data falls back to actual players. */
+  usedToday(live, team) {
+    const starters = live?.starters?.[team];
+    if (!Array.isArray(starters)) return live?.played?.[team] ?? [];
+    return starters.filter(p => {
+      const on = this.schedule.teamOn(p.nba_team, live.day);
+      return on && this.started(on.game, live.day);
+    });
+  }
+
   /** The whole week's games in ESPN's saved starting lineups, or null if any day is unavailable. */
   scheduledTotal(team) {
     const sg = this.league.data.starter_games;
@@ -86,8 +100,9 @@ export class StarterGames {
     return counts.length && counts.every(Number.isFinite) ? counts.reduce((sum, n) => sum + n, 0) : null;
   }
 
-  /** { played, left, total, byDay } for a team this week, or null without a schedule. played: games
-   *  in a starting slot on finished days, plus today's so far; left: the most games the roster (IR
+  /** { played, left, total, byDay } for a team this week, or null without a schedule. played: saved
+   *  active-slot games on finished days, plus those whose NBA game has begun today (OUT/DNP count);
+   *  left: the most games the roster (IR
    *  left out) can start from the first day not counted yet (normally today) on, preferring the saved
    *  daily lineups; total: the saved full-week schedule when every day is available, else played +
    *  left. byDay is false for older files (estimated). */
@@ -95,11 +110,16 @@ export class StarterGames {
     if (!this.schedule.available || !this.week) return null;
     const roster = this.league.roster(team);
     const sg = this.league.data.starter_games;
-    let played, from = this.today, live = null;
+    let played, from = this.today, live = null, used = [], savedToday = false;
     const byDay = !!(sg && sg.week === this.week.number && sg.days);
     if (byDay) {
       const days = Object.keys(sg.days).sort();
-      played = days.reduce((sum, d) => sum + (sg.days[d][team] ?? 0), 0);
+      // Scheduled active-slot games count even when the player was OUT/DNP. Fall back to the old
+      // actual-games value for data produced before saved daily schedules were available.
+      played = days.reduce((sum, d) => {
+        const scheduled = sg.scheduled?.[d]?.[team];
+        return sum + (Number.isFinite(scheduled) ? scheduled : (sg.days[d][team] ?? 0));
+      }, 0);
       // Normally the last counted day is yesterday. Just after midnight ESPN may not have closed
       // yesterday yet: its games then count with the games left.
       if (days.length) from = [this.today, NbaSchedule.addDays(days[days.length - 1], 1)].sort()[0];
@@ -107,7 +127,9 @@ export class StarterGames {
       const t = sg.today;
       if (t && t.day >= from && !(t.day in sg.days)) {
         live = t;
-        played += (t.played?.[team] ?? []).length;
+        savedToday = Array.isArray(t.starters?.[team]);
+        used = this.usedToday(t, team);
+        played += used.length;
       }
     } else {
       const starters = roster.filter(p => !StarterGames.NOT_STARTING.includes(p.slot));
@@ -118,16 +140,20 @@ export class StarterGames {
     const left = this.schedule.days(this.week).filter(d => d >= from).reduce((sum, d) => {
       const saved = scheduled[d]?.[team];
       if (Number.isFinite(saved)) {
-        const alreadyPlayed = d === live?.day ? (live.played?.[team] ?? []).length : 0;
+        const alreadyPlayed = d === live?.day ? used.length : 0;
         return sum + Math.max(0, saved - alreadyPlayed);
       }
       const playing = available.filter(p => this.schedule.teamOn(p.nba_team, d));
       if (d !== live?.day) return sum + this.startable(playing);
       // The day in progress: players who haven't played yet and whose game isn't over, in the slots
       // no starter has played in.
-      const done = live.played?.[team] ?? [];
+      const done = used;
       const playedNames = new Set(done.map(p => p.name));
-      const toPlay = playing.filter(p => !playedNames.has(p.name) && !this.over(this.schedule.teamOn(p.nba_team, d).game, d));
+      const toPlay = playing.filter(p => {
+        if (playedNames.has(p.name)) return false;
+        const game = this.schedule.teamOn(p.nba_team, d).game;
+        return savedToday ? !this.started(game, d) : !this.over(game, d);
+      });
       return sum + this.startable(toPlay, this.openSlots(done.map(p => p.slot)));
     }, 0);
     return { played, left, total: this.scheduledTotal(team) ?? played + left, byDay };

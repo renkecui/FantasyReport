@@ -153,7 +153,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/api-client.js` | `ApiClient` (singleton) | Calls the Worker; its address is the `nbafantasy-api` meta tag in `index.html` |
 | `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage` |
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
-| `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: games played in a starting slot this week, today's so far included (`starter_games`) / games scheduled in the starting lineups saved on ESPN for every day of the matchup; a missing saved day falls back to a games-left estimate from the current roster |
+| `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: active-slot starter games whose NBA game has begun this week (OUT/DNP included) / games scheduled in the starting lineups saved on ESPN for every day of the matchup; a missing saved day falls back to a games-left estimate from the current roster |
 | `state/team-leaders.js` | `TeamLeaders` | The Teams page's season and selected-week leaders from stats credited to that fantasy team; both use the six counting categories PTS, REB, AST, STL, BLK and 3PM |
 | `state/win-chance.js` | `WinChance` | The Weekly page's win chances (`win_chance`) for the week in progress |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
@@ -272,8 +272,8 @@ in progress, between including and excluding it. Switches are remembered in `loc
   progress is marked "· Live"). In the week in progress, each matchup card shows both teams' win
   chance with a bar in their colors, and the category breakdown has a "Win %" column (each team's
   chance to win its matchup). The chances per category are in league.json but not shown.
-- **Teams:** one team's record, standing, injuries and "Starter games" this week (played in a starting slot / played
-  + left, from `StarterGames`), rank per category, players per position against the league average,
+- **Teams:** one team's record, standing, injuries and "Starter games" this week (active-slot games begun / whole-week
+  saved active-slot schedule, from `StarterGames`; OUT/DNP included), rank per category, players per position against the league average,
   the roster (season or one week's stats, today's game after each name) and its matchup history.
 - **Schedule:** NBA games per fantasy week, by day and per NBA team, with game counts colored.
 - **Charts:** finished weeks only. Standings (place after each week) and a stat chart whose

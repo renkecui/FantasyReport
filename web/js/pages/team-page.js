@@ -48,7 +48,7 @@ export class TeamPage extends Page {
       this.starterGamesTile(tile));
   }
 
-  /** Games played in a starting slot this week / that plus the most games the roster can still start. */
+  /** Active-slot starter games used this week / the whole week's saved active-slot schedule. */
   starterGamesTile(tile) {
     const sg = new StarterGames(this.league);
     const c = sg.count(this.name);
@@ -56,8 +56,8 @@ export class TeamPage extends Page {
     const t = tile("Starter games", `${c.played} / ${c.total}`);
     const saved = sg.scheduledTotal(this.name) != null;
     t.title = c.byDay
-      ? `Week ${sg.week.number}: ${c.played} games played in a starting slot, today's so far included (their stats `
-        + `counted, including players dropped since; games on the Bench or IR don't count) / `
+      ? `Week ${sg.week.number}: ${c.played} starter games used (the player's NBA game began while `
+        + `saved in an active ESPN slot; OUT/DNP and players dropped since count, but Bench and IR don't) / `
         + (saved
           ? `${c.total} games scheduled in the starting lineups currently saved on ESPN for the whole week.`
           : `that plus ${c.left} games left, estimated from the current players who can fill the starting slots.`)

@@ -133,6 +133,16 @@ class StarterDays:
                        for pid, slot in entries if cls.played(pid, period, cards)]
                 for team, entries in starters.items()}
 
+    @classmethod
+    def starter_details(cls, starters: Dict[str, Iterable[Tuple[int, int]]],
+                        player_names: Dict[int, str], nba_teams: Dict[int, str]) -> Dict[str, List[dict]]:
+        """Today's active-lineup players with enough information for the website to count their
+        starter game when their NBA game begins, including players who finish with a DNP."""
+        return {team: [{"slot": cls.SLOT_NAMES.get(slot, "UTIL"),
+                        "name": player_names.get(pid, ""), "nba_team": nba_teams.get(pid, "")}
+                       for pid, slot in entries]
+                for team, entries in starters.items()}
+
     @staticmethod
     def played(pid, period, cards) -> bool:
         game = ((cards.get(pid) or {}).get(str(period)) or {}).get("total") or {}

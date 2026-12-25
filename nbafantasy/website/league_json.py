@@ -46,7 +46,9 @@ class LeagueJson:
             # games the starters played on each finished day of the week in progress (only games
             # played in a starting slot, dropped players included), for the Teams page; plus who
             # started each of those days (ESPN player ids), so later updates needn't ask again;
-            # today's games so far; and the games in lineups saved for today and future days
+            # today's active lineup and games with stats (for backward compatibility); and the
+            # games in daily lineups saved for the entire week. The site counts an active starter
+            # when his NBA game begins, even if he finishes OUT/DNP.
             "starter_games": self._starter_games(data.starter_games, teams),
             "season": self._in_order(self.stats.season, teams),
             "season_completed": self._in_order(self.stats.season_completed, teams),
@@ -76,10 +78,18 @@ class LeagueJson:
         out = {"week": int(sg["week"]),
                "days": {day: {t: int(n) for t, n in counts.items() if t in teams}
                         for day, counts in sorted(sg["days"].items())}}
-        if sg.get("today"):  # today's starters who have played (slot, name), for the games left
-            out["today"] = {"day": sg["today"]["day"],
-                            "played": {t: [{"slot": str(p["slot"]), "name": str(p.get("name") or "")} for p in played]
-                                       for t, played in sg["today"]["played"].items() if t in teams}}
+        if sg.get("today"):
+            today = sg["today"]
+            out["today"] = {"day": today["day"]}
+            if today.get("played"):  # backward compatibility for older website versions
+                out["today"]["played"] = {
+                    t: [{"slot": str(p["slot"]), "name": str(p.get("name") or "")} for p in played]
+                    for t, played in today["played"].items() if t in teams}
+            if today.get("starters"):
+                out["today"]["starters"] = {
+                    t: [{"slot": str(p["slot"]), "name": str(p.get("name") or ""),
+                         "nba_team": str(p.get("nba_team") or "")} for p in starters]
+                    for t, starters in today["starters"].items() if t in teams}
         if sg.get("lineups"):  # read back by the next update (website.PublishedLeague)
             out["lineups"] = {day: {t: [int(pid) for pid in ids] for t, ids in lineup.items() if t in teams}
                               for day, lineup in sorted(sg["lineups"].items())}

@@ -55,7 +55,7 @@ test("games left follow the starting lineups saved on ESPN for each exact day", 
   assert.deepEqual(c, { played: 5, left: 2, total: 7, byDay: true });
 });
 
-test("Flightcrew's denominator is the 37 games saved across the whole week's lineups", () => {
+test("Flightcrew has 19 starter games used out of 37 saved for the week", () => {
   const planned = byDay({
     "2026-11-30": { Flightcrew: 7 }, "2026-12-01": { Flightcrew: 3 }, "2026-12-02": { Flightcrew: 8 },
   });
@@ -64,8 +64,8 @@ test("Flightcrew's denominator is the 37 games saved across the whole week's lin
     ["2026-12-04", 6], ["2026-12-05", 6], ["2026-12-06", 6],
   ].map(([day, games]) => [day, { Flightcrew: games }]));
   const c = new StarterGames(planned, "2026-12-03").count("Flightcrew");
-  assert.equal(c.played, 18);
-  assert.equal(c.total, 37);
+  // Monday's eighth scheduled starter was OUT/DNP and still counts.
+  assert.deepEqual(c, { played: 19, left: 18, total: 37, byDay: true });
 });
 
 test("a team missing from a day played no games in a starting slot that day", () => {
@@ -139,13 +139,28 @@ test("once a starter's game is played it moves from left to played", () => {
     { played: 6, left: 2, total: 8, byDay: true });
 });
 
+test("an OUT/DNP starter counts as used when his NBA game begins", () => {
+  const active = withToday([]);
+  active.data.starter_games.today.starters = { Flightcrew: [
+    { slot: "C", name: "POR center", nba_team: "POR" },
+    { slot: "UTIL", name: "ORL out", nba_team: "ORL" },
+  ] };
+  active.data.starter_games.scheduled = { "2026-12-03": { Flightcrew: 2 } };
+  // Before the 7:30 PM ORL-POR game, both games are left. Once it begins, both move to used even
+  // though the ORL player records no stats. Sunday's BOS and POR games remain.
+  assert.deepEqual(new StarterGames(active, "2026-12-03", THU_3PM).count("Flightcrew"),
+    { played: 5, left: 4, total: 9, byDay: true });
+  assert.deepEqual(new StarterGames(active, "2026-12-03", THU_9PM).count("Flightcrew"),
+    { played: 7, left: 2, total: 9, byDay: true });
+});
+
 test("a game under way whose starter hasn't played yet is still left", () => {
   // At 9 PM the POR game is on, but the center hasn't checked in (or the next update hasn't seen it yet).
   const c = new StarterGames(withToday([]), "2026-12-03", THU_9PM).count("Flightcrew");
   assert.deepEqual(c, { played: 5, left: 3, total: 8, byDay: true });
 });
 
-test("a starter who sat out a game that is over is neither played nor left", () => {
+test("older data without saved starter details leaves a DNP out after the game ends", () => {
   // 3 hours after the 7:30 PM start the game is taken as over.
   const c = new StarterGames(withToday([]), "2026-12-03", THU_1030PM).count("Flightcrew");
   assert.deepEqual(c, { played: 5, left: 2, total: 7, byDay: true });

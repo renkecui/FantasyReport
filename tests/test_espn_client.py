@@ -522,7 +522,7 @@ class LiveTotalsTest(unittest.TestCase):
 
 
 class TodaySoFarTest(unittest.TestCase):
-    """Today's starters who have played: their slots, so the website counts today's games as they're played."""
+    """Today's active starters and those with stats, for the live starter-game count."""
 
     def test_slots_of_the_starters_who_have_played_today(self):
         from nbafantasy.espn.starter_days import StarterDays
@@ -538,11 +538,22 @@ class TodaySoFarTest(unittest.TestCase):
         self.assertEqual(StarterDays.played_today(starters, 59, cards, names),
                          {"A": [{"slot": "PG", "name": "Guard"}, {"slot": "UTIL", "name": "Wing"}], "B": []})
         self.assertEqual(StarterDays.played_today(starters, 59, cards, {})["A"][0], {"slot": "PG", "name": ""})
+        self.assertEqual(StarterDays.starter_details(starters, names, {1: "BOS", 2: "ORL", 3: "POR", 5: "MIA"}), {
+            "A": [{"slot": "PG", "name": "Guard", "nba_team": "BOS"},
+                  {"slot": "UTIL", "name": "Wing", "nba_team": "ORL"},
+                  {"slot": "PF/C", "name": "Big", "nba_team": "POR"}],
+            "B": [{"slot": "C", "name": "", "nba_team": "MIA"}],
+        })
 
     def test_no_today_without_player_cards(self):
         from nbafantasy.espn.starter_days import StarterDays
         sd = StarterDays(SimpleNamespace(matchup_ids={7: ["42"]}, scoringPeriodId=43), {}, 7, date(2026, 10, 20))
         starters = {"days": sd, "reused": {}, "reused_lineups": {}, "lineups": {}, "ids": set()}
         self.assertNotIn("today", EspnClient._starter_games(starters, {}, 7, (43, {"A": [(1, 0)]})))
-        sg = EspnClient._starter_games(starters, {1: {"43": {"total": {"GP": 1}}}}, 7, (43, {"A": [(1, 0)]}), {1: "Guard"})
-        self.assertEqual(sg["today"], {"day": "2026-12-01", "played": {"A": [{"slot": "PG", "name": "Guard"}]}})
+        sg = EspnClient._starter_games(starters, {1: {"43": {"total": {"GP": 1}}}}, 7,
+                                       (43, {"A": [(1, 0)]}), {1: "Guard"}, nba_teams={1: "BOS"})
+        self.assertEqual(sg["today"], {
+            "day": "2026-12-01",
+            "starters": {"A": [{"slot": "PG", "name": "Guard", "nba_team": "BOS"}]},
+            "played": {"A": [{"slot": "PG", "name": "Guard"}]},
+        })
