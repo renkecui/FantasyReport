@@ -163,13 +163,17 @@ export class TeamPage extends Page {
     const performances = new BestPerformances(weeks);
     const season = performances.season();
     if (!season.some(result => result.entries.length)) return null;
-    const box = el("section", { class: "best-performances team-performances" });
+    const box = el("details", { class: "best-performances team-performances" });
     const draw = () => {
       const week = this.league.weeks[this.performanceWeekIndex];
       box.replaceChildren(
-        el("div", { class: "performance-heading" },
-          el("span", { class: "performance-kicker" }, "Single-game records"),
-          el("h3", { class: "section-title" }, "Best performances")),
+        el("summary", { class: "performance-summary" },
+          el("span", { class: "performance-heading" },
+            el("span", { class: "performance-kicker" }, "Single-game records"),
+            el("span", { class: "section-title" }, "Best performances")),
+          el("span", { class: "performance-disclosure", "aria-hidden": "true" },
+            el("span", { class: "performance-disclosure-label" }),
+            el("span", { class: "performance-disclosure-caret" }))),
         el("h4", { class: "performance-period-title" }, "Season best"),
         BestPerformanceCards.grid(season, { showWeek: true }),
         el("div", { class: "performance-period-head" },

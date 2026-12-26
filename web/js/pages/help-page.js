@@ -53,7 +53,7 @@ export class HelpPage extends Page {
       ["Category ranks", "The team's league rank in each category; hover for the value."],
       ["Players per position", "How many players (IR left out) can play each position, with the league average under each; hover to see who."],
       ["Team stat leaders", "Players whose stats counted for this fantasy team in each week. Season totals and the week selected from the dropdown show PTS, REB, AST, STL, BLK and 3PM; percentages and turnovers are left out. The latest week opens by default, the live week is included so far, and tied leaders are both shown."],
-      ["Best performances", "The team's highest single-game PTS, REB, AST, STL, BLK and 3PM lines for the season and for one selected week. This record-style panel is separate from Stat leaders because it shows one-game peaks rather than cumulative totals."],
+      ["Best performances", "The team's highest single-game PTS, REB, AST, STL, BLK and 3PM lines for the season and for one selected week. This record-style panel starts collapsed; select it to show or hide the records. It is separate from Stat leaders because it shows one-game peaks rather than cumulative totals."],
       ["Roster", "Season per-game averages, or one week's games (per game or totals) with the Player stats switch. After each name is today's NBA game: the opponent (@ = away) and tip-off time in Eastern time, or - for no game. Stats are colored from best (green) to worst (red) within the team; for TO, fewest is best. A week's numbers count every game the player had that week, even for another fantasy team."],
       ["Matchups", "The team's result, category score and weekly rank in every week."],
     ]],

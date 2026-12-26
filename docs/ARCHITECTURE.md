@@ -313,7 +313,7 @@ in progress, between including and excluding it. Switches are remembered in `loc
   and ranks in a Details dialog.
 - **Teams:** one team's record, standing, injuries and "Starter games" this week (active-slot games begun / whole-week
   saved active-slot schedule, from `StarterGames`; OUT/DNP included), rank per category, players per position against the league average,
-  season and selected-week cumulative leaders, visually separate single-game season and selected-week records,
+  season and selected-week cumulative leaders, a collapsed-by-default panel of visually separate single-game season and selected-week records,
   the roster (season or one week's stats, today's game after each name) and its matchup history.
 - **Schedule:** NBA games per fantasy week, by day and per NBA team, with game counts colored.
 - **Charts:** finished weeks only. Standings (place after each week) and a stat chart whose

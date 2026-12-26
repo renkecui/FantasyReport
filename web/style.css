@@ -963,6 +963,39 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
   border-radius: var(--radius);
   background: linear-gradient(135deg, color-mix(in srgb, var(--navy) 9%, var(--surface)), var(--surface));
 }
+.performance-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.performance-summary::-webkit-details-marker { display: none; }
+.performance-summary .performance-heading { min-width: 0; }
+.performance-summary .section-title { margin: 0; }
+.performance-disclosure {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+}
+.performance-disclosure-label::before { content: "Show"; }
+.team-performances[open] .performance-disclosure-label::before { content: "Hide"; }
+.performance-disclosure-caret {
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-1px, 1px);
+  transition: transform .16s ease;
+}
+.team-performances[open] .performance-disclosure-caret {
+  transform: rotate(225deg) translate(-1px, 1px);
+}
 .team-performances .performance-card {
   display: block;
   padding: 9px 10px 10px;
@@ -977,6 +1010,7 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
   font: 800 21px/1 var(--font-display);
 }
 .team-performances .performance-player { font-size: 12px; }
+.team-performances[open] > .performance-period-title { margin-top: 14px; }
 @media (max-width: 900px) { .performance-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .team-performances { padding: 12px; }
