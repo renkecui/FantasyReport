@@ -887,15 +887,12 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 @media (max-width: 640px) { .leader-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 360px) { .leader-grid { grid-template-columns: minmax(0, 1fr); } }
 
-/* Single-game records: a navy, inset panel so these cannot be mistaken for cumulative leaders. */
+/* Single-game records. League-wide cards follow the same visual language as Stat leaders; the
+   Team page adds a navy inset treatment to keep its two dense leader sections distinct. */
 .best-performances {
-  margin: 24px 0;
-  padding: 14px;
-  border: 1px solid color-mix(in srgb, var(--navy) 28%, var(--border));
-  border-left: 5px solid var(--navy);
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--navy) 9%, var(--surface)), var(--surface));
+  margin: 22px 0;
 }
+.best-performances > .section-title { margin-bottom: 7px; }
 .performance-heading .section-title { margin: 0 0 10px; }
 .performance-kicker {
   display: block;
@@ -908,26 +905,31 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 .performance-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: start;
   gap: 8px;
 }
 .performance-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "category value" "entries entries";
+  gap: 4px 8px;
   min-width: 0;
-  padding: 9px 10px 10px;
-  border: 1px solid color-mix(in srgb, var(--navy) 22%, var(--border));
+  padding: 8px 10px;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--surface) 94%, var(--navy));
-  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--navy) 72%, transparent);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
-.performance-category { color: var(--muted); font: 700 10px/1.2 var(--font-label); }
+.performance-category { grid-area: category; color: var(--muted); font-size: 11px; font-weight: 700; }
 .performance-value {
-  margin: 1px 0 5px;
-  color: var(--navy);
-  font: 800 21px/1 var(--font-display);
+  grid-area: value;
+  font-size: 16px;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
-.performance-entries { display: flex; flex-direction: column; gap: 6px; }
+.performance-entries { grid-area: entries; display: flex; flex-direction: column; gap: 6px; }
 .performance-entry + .performance-entry { padding-top: 6px; border-top: 1px dashed var(--border); }
-.performance-player { min-width: 0; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+.performance-player { min-width: 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
 .performance-player.empty { color: var(--muted); font-style: italic; font-weight: 500; }
 .performance-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; margin-top: 2px; }
 .performance-team, .performance-week {
@@ -953,9 +955,31 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
   flex-wrap: wrap;
 }
 .performance-period-head .performance-period-title { margin: 0; }
+.team-performances {
+  margin: 24px 0;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--navy) 28%, var(--border));
+  border-left: 5px solid var(--navy);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--navy) 9%, var(--surface)), var(--surface));
+}
+.team-performances .performance-card {
+  display: block;
+  padding: 9px 10px 10px;
+  border-color: color-mix(in srgb, var(--navy) 22%, var(--border));
+  background: color-mix(in srgb, var(--surface) 94%, var(--navy));
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--navy) 72%, transparent);
+}
+.team-performances .performance-category { font: 700 10px/1.2 var(--font-label); }
+.team-performances .performance-value {
+  margin: 1px 0 5px;
+  color: var(--navy);
+  font: 800 21px/1 var(--font-display);
+}
+.team-performances .performance-player { font-size: 12px; }
 @media (max-width: 900px) { .performance-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
-  .best-performances { padding: 12px; }
+  .team-performances { padding: 12px; }
   .performance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 360px) { .performance-grid { grid-template-columns: minmax(0, 1fr); } }

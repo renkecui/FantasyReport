@@ -105,10 +105,8 @@ export class WeeklyPage extends Page {
   bestPerformances() {
     const results = BestPerformances.forLeague([this.week]).week(this.week.number);
     if (!results.some(result => result.entries.length)) return null;
-    return el("section", { class: "best-performances" },
-      el("div", { class: "performance-heading" },
-        el("span", { class: "performance-kicker" }, "Single-game records"),
-        el("h3", { class: "section-title" }, "Week-best performances")),
+    return el("section", { class: "best-performances league-performances" },
+      el("h3", { class: "section-title" }, "Week-best performances"),
       BestPerformanceCards.grid(results, { showTeam: true }));
   }
 

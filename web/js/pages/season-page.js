@@ -78,10 +78,8 @@ export class SeasonPage extends Page {
     const weeks = this.league.weeks.filter(week => this.includeCurrentWeek || week.final);
     const results = BestPerformances.forLeague(weeks).season();
     if (!results.some(result => result.entries.length)) return null;
-    return el("section", { class: "best-performances" },
-      el("div", { class: "performance-heading" },
-        el("span", { class: "performance-kicker" }, "Single-game records"),
-        el("h3", { class: "section-title" }, "Season-best performances")),
+    return el("section", { class: "best-performances league-performances" },
+      el("h3", { class: "section-title" }, "Season-best performances"),
       BestPerformanceCards.grid(results, { showTeam: true, showWeek: true }));
   }
 

@@ -168,7 +168,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `components/dropdown.js` | `Dropdown` | A drop-down list for the mouse and keyboard (the week and stat pickers); a week in progress shows a red "· Live" |
 | `components/sortable-table.js` | `SortableTable` | A table whose columns sort on click; remembers each table's sort |
 | `components/stat-leaders.js` | `StatLeaders` | The shared six-card player-leader grid used by the Teams, Weekly and Season pages |
-| `components/best-performances.js` | `BestPerformanceCards` | The distinct record-card treatment for single-game best performances on the Teams, Weekly and Season pages |
+| `components/best-performances.js` | `BestPerformanceCards` | Single-game best-performance cards; league-wide cards match Stat leaders, while the dense Teams-page section has a distinct record-panel treatment |
 | `components/account-menu.js` | `AccountMenu` | The header's menu for the logged-in team: "My team", "Team theme…" and "Log out / switch team" |
 | `components/login-gate.js` | `LoginGate` | The login screen shown until someone logs in (username = team name, any case; league password) |
 | `components/theme-dialog.js` | `ThemeDialog` | Pick a free theme |
