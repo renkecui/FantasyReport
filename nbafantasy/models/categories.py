@@ -6,7 +6,7 @@ class Categories:
     # Per-game averages shown for each player.
     PLAYER_STATS = ("MIN", "FGM", "FGA", "FTM", "FTA", "3PM", "REB", "AST", "STL", "BLK", "TO", "PTS")
     # Counting categories used by stat leaders and single-game best performances.
-    HIGHLIGHTS = ("PTS", "REB", "AST", "STL", "BLK", "3PM")
+    HIGHLIGHTS = ("PTS", "REB", "AST", "STL", "BLK", "3PM", "TO")
     LOWER_IS_BETTER = frozenset({"TO"})
     PERCENT = frozenset({"FG%", "FT%"})
 

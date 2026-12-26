@@ -18,31 +18,32 @@ const weeks = [
 test("season leaders sum a player's credited weeks and show counting stats only", () => {
   const leaders = new TeamLeaders(weeks).season();
   const byCategory = Object.fromEntries(leaders.map(result => [result.category, result]));
-  assert.deepEqual(leaders.map(result => result.category), ["PTS", "REB", "AST", "STL", "BLK", "3PM"]);
+  assert.deepEqual(leaders.map(result => result.category), ["PTS", "REB", "AST", "STL", "BLK", "3PM", "TO"]);
   assert.deepEqual(byCategory.PTS, { category: "PTS", names: ["Alpha"], value: 35 });
+  assert.deepEqual(byCategory.TO, { category: "TO", names: ["Alpha"], value: 5 });
   assert.equal(byCategory["FG%"], undefined);
-  assert.equal(byCategory.TO, undefined);
 });
 
 test("weekly leaders use that week's members, include ties, and exclude players without a game", () => {
   const leaders = new TeamLeaders(weeks);
-  assert.deepEqual(leaders.week(1).map(result => result.category), ["PTS", "REB", "AST", "STL", "BLK", "3PM"]);
+  assert.deepEqual(leaders.week(1).map(result => result.category), ["PTS", "REB", "AST", "STL", "BLK", "3PM", "TO"]);
   const weekOne = Object.fromEntries(leaders.week(1).map(result => [result.category, result]));
   const weekTwo = Object.fromEntries(leaders.week(2).map(result => [result.category, result]));
   assert.deepEqual(weekOne.PTS, { category: "PTS", names: ["Alpha", "Bravo"], value: 25 });
   assert.deepEqual(weekTwo.PTS, { category: "PTS", names: ["Alpha"], value: 10 });
+  assert.deepEqual(weekOne.TO, { category: "TO", names: ["Alpha"], value: 4 });
+  assert.deepEqual(weekTwo.TO, { category: "TO", names: ["Added last week"], value: 3 });
   assert.equal(weekTwo["FG%"], undefined);
   assert.equal(weekTwo["FT%"], undefined);
-  assert.equal(weekTwo.TO, undefined);
   assert.ok(!weekOne.PTS.names.includes("Added last week"));
 });
 
 test("whole-league leaders combine every team's players and a midweek team change", () => {
   const leagueWeeks = [{ number: 3, players: {
-    A: [player(10, "Moved player", 1, { PTS: 18, REB: 4, AST: 3, STL: 1, BLK: 0, "3PM": 2 })],
+    A: [player(10, "Moved player", 1, { PTS: 18, REB: 4, AST: 3, STL: 1, BLK: 0, "3PM": 2, TO: 3 })],
     B: [
-      player(10, "Moved player", 1, { PTS: 14, REB: 5, AST: 2, STL: 0, BLK: 1, "3PM": 1 }),
-      player(11, "One team player", 2, { PTS: 30, REB: 12, AST: 8, STL: 2, BLK: 2, "3PM": 5 }),
+      player(10, "Moved player", 1, { PTS: 14, REB: 5, AST: 2, STL: 0, BLK: 1, "3PM": 1, TO: 4 }),
+      player(11, "One team player", 2, { PTS: 30, REB: 12, AST: 8, STL: 2, BLK: 2, "3PM": 5, TO: 5 }),
     ],
   } }];
   const leaders = TeamLeaders.forLeague(leagueWeeks);
@@ -52,4 +53,5 @@ test("whole-league leaders combine every team's players and a midweek team chang
   assert.deepEqual(weekly.PTS, { category: "PTS", names: ["Moved player"], value: 32 });
   assert.deepEqual(season.PTS, weekly.PTS);
   assert.deepEqual(weekly.REB, { category: "REB", names: ["One team player"], value: 12 });
+  assert.deepEqual(weekly.TO, { category: "TO", names: ["Moved player"], value: 7 });
 });

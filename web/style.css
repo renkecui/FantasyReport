@@ -841,7 +841,7 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 }
 .leader-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
 .leader-card {
@@ -904,7 +904,7 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 }
 .performance-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   align-items: start;
   gap: 8px;
 }

@@ -13,11 +13,12 @@ from ..stats.win_chance import WinChance
 class LeagueJson:
     """The contents of league.json, built from an explicit allow-list of fields."""
 
+    # 5: individual NBA game performances include turnovers.
     # 4: credited team-player weeks include their individual NBA game performances.
     # 3: each week includes the players whose stats counted for every fantasy team.
     # 2: no "my_team" (the website gets it from whoever is logged in), no team colors (themes
     #    are on the website), teams in ESPN order.
-    SCHEMA_VERSION = 4
+    SCHEMA_VERSION = 5
 
     def __init__(self, data: LeagueData, title: str, season_year: int, now=None):
         self.data = data

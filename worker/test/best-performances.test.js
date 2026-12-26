@@ -8,13 +8,13 @@ const player = (id, name, performances) => ({ id, name, performances });
 const weeks = [
   { number: 1, players: {
     Alpha: [player(1, "One", [
-      game(1, { PTS: 30, REB: 8, AST: 4, STL: 2, BLK: 1, "3PM": 4 }),
-      game(3, { PTS: 10, REB: 3, AST: 2, STL: 0, BLK: 0, "3PM": 4 }),
+      game(1, { PTS: 30, REB: 8, AST: 4, STL: 2, BLK: 1, "3PM": 4, TO: 5 }),
+      game(3, { PTS: 10, REB: 3, AST: 2, STL: 0, BLK: 0, "3PM": 4, TO: 1 }),
     ])],
-    Bravo: [player(2, "Two", [game(2, { PTS: 25, REB: 12, AST: 7, STL: 1, BLK: 3, "3PM": 4 })])],
+    Bravo: [player(2, "Two", [game(2, { PTS: 25, REB: 12, AST: 7, STL: 1, BLK: 3, "3PM": 4, TO: 4 })])],
   } },
   { number: 2, players: {
-    Alpha: [player(1, "One", [game(8, { PTS: 22, REB: 6, AST: 11, STL: 4, BLK: 0, "3PM": 2 })])],
+    Alpha: [player(1, "One", [game(8, { PTS: 22, REB: 6, AST: 11, STL: 4, BLK: 0, "3PM": 2, TO: 6 })])],
   } },
 ];
 
@@ -24,10 +24,12 @@ test("league season records use individual games and preserve credited fantasy t
   assert.deepEqual(records.PTS, {
     category: "PTS", value: 30,
     entries: [{ id: 1, name: "One", team: "Alpha", week: 1, period: 1,
-      stats: { PTS: 30, REB: 8, AST: 4, STL: 2, BLK: 1, "3PM": 4 }, value: 30 }],
+      stats: { PTS: 30, REB: 8, AST: 4, STL: 2, BLK: 1, "3PM": 4, TO: 5 }, value: 30 }],
   });
   assert.equal(records.AST.value, 11);
   assert.equal(records.AST.entries[0].week, 2);
+  assert.equal(records.TO.value, 6);
+  assert.equal(records.TO.entries[0].name, "One");
 });
 
 test("weekly records include every tied single-game performance", () => {
@@ -36,6 +38,8 @@ test("weekly records include every tied single-game performance", () => {
   assert.equal(records["3PM"].value, 4);
   assert.deepEqual(records["3PM"].entries.map(entry => [entry.name, entry.team]),
     [["One", "Alpha"], ["Two", "Bravo"]]);
+  assert.equal(records.TO.value, 5);
+  assert.equal(records.TO.entries[0].name, "One");
   assert.equal(records.AST.entries[0].name, "Two");
 });
 

@@ -534,7 +534,7 @@ class EspnClient:
     def _performance_partition(players, performances):
         """Disjoint game-line subsets matching each fantasy team's applied totals for one player.
 
-        A midweek trade can put the same player in two teams' box scores. Matching the six
+        A midweek trade can put the same player in two teams' box scores. Matching the seven
         counting categories lets each NBA game stay with the fantasy team that actually received
         it. An unmatched ESPN response safely yields no performances instead of a wrong record.
         """
