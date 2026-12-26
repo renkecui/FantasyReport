@@ -107,7 +107,7 @@ export class WeeklyPage extends Page {
     if (!results.some(result => result.entries.length)) return null;
     return el("section", { class: "best-performances league-performances" },
       el("h3", { class: "section-title" }, "Week-best performances"),
-      BestPerformanceCards.grid(results, { showTeam: true }));
+      BestPerformanceCards.grid(results, { showTeam: true, collapseTies: true }));
   }
 
   render() {

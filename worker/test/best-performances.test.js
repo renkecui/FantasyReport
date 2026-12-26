@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { BestPerformanceCards } from "../../web/js/components/best-performances.js";
 import { BestPerformances } from "../../web/js/state/best-performances.js";
 
 const game = (period, stats) => ({ period, stats });
@@ -42,4 +43,15 @@ test("single-team records omit league team context", () => {
   const teamWeeks = weeks.map(week => ({ number: week.number, players: week.players.Alpha || [] }));
   const record = new BestPerformances(teamWeeks).season().find(result => result.category === "PTS");
   assert.equal(record.entries[0].team, null);
+});
+
+test("league record tie counts group repeat record games by player", () => {
+  const players = BestPerformanceCards.players([
+    { id: 1, name: "One", team: "Alpha", week: 1 },
+    { id: 1, name: "One", team: "Alpha", week: 2 },
+    { id: 2, name: "Two", team: "Bravo", week: 2 },
+  ]);
+  assert.equal(players.length, 2);
+  assert.deepEqual(players[0].teams, ["Alpha"]);
+  assert.deepEqual(players[0].weeks, [1, 2]);
 });

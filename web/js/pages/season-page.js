@@ -80,7 +80,7 @@ export class SeasonPage extends Page {
     if (!results.some(result => result.entries.length)) return null;
     return el("section", { class: "best-performances league-performances" },
       el("h3", { class: "section-title" }, "Season-best performances"),
-      BestPerformanceCards.grid(results, { showTeam: true, showWeek: true }));
+      BestPerformanceCards.grid(results, { showTeam: true, showWeek: true, collapseTies: true }));
   }
 
   render() {

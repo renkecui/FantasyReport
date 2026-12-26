@@ -23,7 +23,7 @@ export class HelpPage extends Page {
       ["Total / Per week", "Season totals, or averages per week played, which is fairer to a team that had a bye. FG% and FT% are always the average of the weekly percentages."],
       ["Include / Exclude", "While a week is in progress, choose whether its stats count yet."],
       ["Season stat leaders", "The players with the most PTS, REB, AST, STL, BLK and 3PM credited across the whole league. Percentages and turnovers are left out, tied leaders are both shown, and the live-week Include / Exclude choice applies to these totals too."],
-      ["Season-best performances", "The highest single-game PTS, REB, AST, STL, BLK and 3PM performances credited across the league, with the fantasy team and week. Ties are all shown, and the live-week Include / Exclude choice applies."],
+      ["Season-best performances", "The highest single-game PTS, REB, AST, STL, BLK and 3PM performances credited across the league, with the fantasy team and week. A tie between two or more players starts collapsed behind its tie count; select it to see the players. The live-week Include / Exclude choice applies."],
       ["Avg rank", "The average of a team's 9 league ranks; Overall ranks the teams by it."],
       ["Team column", "Click the Team heading to go back to draft order."],
     ]],
@@ -31,7 +31,7 @@ export class HelpPage extends Page {
       ["Matchup cards", "Each matchup's category score (wins-losses-ties). The winner of a finished matchup is in bold."],
       ["Win chance", "During the week in progress, each card shows both teams' chance to win, with a bar in their colors, and the table has a Win % column. It starts from the score so far and plays out the rest of the week 10,000 times, using each player's season averages and the NBA games they have left. Injured and out players sit, and day-to-day players count less. It's an estimate, refreshed with every update; by the last game it's 0% or 100% (50% if the categories end up tied)."],
       ["Weekly stat leaders", "The players with the most PTS, REB, AST, STL, BLK and 3PM credited across the whole league in the selected week. Percentages and turnovers are left out, and tied leaders are both shown."],
-      ["Week-best performances", "The highest single-game PTS, REB, AST, STL, BLK and 3PM performances credited across the league in the selected week, with each player's fantasy team. Ties are all shown."],
+      ["Week-best performances", "The highest single-game PTS, REB, AST, STL, BLK and 3PM performances credited across the league in the selected week, with each player's fantasy team. A tie between two or more players starts collapsed behind its tie count; select it to see the players."],
       ["Category breakdown", "Every team's stats that week, ranked against all teams, not only its opponent. Tied teams share the better rank. Avg rank is a team's average over the 9 categories, and Overall ranks the teams by it."],
     ]],
     [["#/projections", "Projections"], "Live estimates for the current week and the rest of the regular season.", [

@@ -929,6 +929,31 @@ td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var
 }
 .performance-entries { grid-area: entries; display: flex; flex-direction: column; gap: 6px; }
 .performance-entry + .performance-entry { padding-top: 6px; border-top: 1px dashed var(--border); }
+.performance-tie { grid-area: entries; min-width: 0; }
+.performance-tie-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+  list-style: none;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+}
+.performance-tie-summary::-webkit-details-marker { display: none; }
+.performance-tie-caret {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-1px, 1px);
+  transition: transform .16s ease;
+}
+.performance-tie[open] .performance-tie-caret { transform: rotate(225deg) translate(-1px, 1px); }
+.performance-tie[open] .performance-entries { margin-top: 7px; }
 .performance-player { min-width: 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
 .performance-player.empty { color: var(--muted); font-style: italic; font-weight: 500; }
 .performance-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; margin-top: 2px; }
