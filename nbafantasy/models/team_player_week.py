@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import Dict
+from typing import Dict, List
 
 
 @dataclass(frozen=True)
@@ -9,3 +9,5 @@ class TeamPlayerWeek:
     name: str
     games: int = 0
     totals: Dict[str, float] = field(default_factory=dict)
+    # Individual NBA games whose stats counted for this fantasy team in this week.
+    performances: List[dict] = field(default_factory=list)

@@ -63,8 +63,10 @@ class LeagueJsonTest(unittest.TestCase):
         self.assertEqual(set(("percent_rostered", "acquired_at", "acquisition_type")) - set(player), set())
         self.assertIn("FG%", player["stats"])
         credited = self.p["weeks"][0]["players"][self.data.teams[0]][0]
-        self.assertEqual(set(credited), {"id", "name", "games", "totals"})
+        self.assertEqual(set(credited), {"id", "name", "games", "totals", "performances"})
         self.assertIn("PTS", credited["totals"])
+        self.assertTrue(credited["performances"])
+        self.assertEqual(set(credited["performances"][0]["stats"]), set(Categories.HIGHLIGHTS))
 
     def test_free_agents_are_published_without_roster_history(self):
         source = self.data.rosters[self.data.teams[0]].players[0]
@@ -111,6 +113,8 @@ class LeagueJsonTest(unittest.TestCase):
             if got.players[team]:
                 self.assertAlmostEqual(got.players[team][0].totals["PTS"],
                                        w.players[team][0].totals["PTS"], places=1)
+                self.assertEqual(got.players[team][0].performances,
+                                 self.league.payload()["weeks"][w.number - 1]["players"][team][0]["performances"])
         self.assertIsNone(PublishedLeague.parse({"schema_version": 1, "weeks": [1]}, LeagueJson.SCHEMA_VERSION))
 
     def test_a_finished_week_without_a_result_yet_is_read_again(self):

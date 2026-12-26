@@ -1,7 +1,9 @@
+import { BestPerformanceCards } from "../components/best-performances.js";
 import { SortableTable } from "../components/sortable-table.js";
 import { StatLeaders } from "../components/stat-leaders.js";
 import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
+import { BestPerformances } from "../state/best-performances.js";
 import { Session } from "../state/session.js";
 import { StarterGames } from "../state/starter-games.js";
 import { TeamLeaders } from "../state/team-leaders.js";
@@ -25,10 +27,12 @@ export class TeamPage extends Page {
     this.players = this.league.roster(this.name);
     this.n = this.league.season.length;
     this.weeks = this.league.weeks;
-    // The stat leaders and the weekly player stats open on the latest week.
-    this.leaderWeekIndex = this.weekIndex = this.weeks.length - 1;
+    // The leaders, best performances and weekly player stats open on the latest week.
+    this.performanceWeekIndex = this.leaderWeekIndex = this.weekIndex = this.weeks.length - 1;
     if (previous?.name === this.name) {  // new data arrived: keep the weeks and sorts picked here
       this.leaderWeekIndex = this.sameWeek(previous, previous.leaderWeekIndex);
+      this.performanceWeekIndex = this.sameWeek(previous,
+        previous.performanceWeekIndex ?? previous.leaderWeekIndex);
       this.weekIndex = this.sameWeek(previous, previous.weekIndex);
       return;
     }
@@ -149,6 +153,35 @@ export class TeamPage extends Page {
   /** Whether league.json has historical team-player contributions for this team. */
   get hasLeaderWeeks() {
     return this.league.weeks.some(week => this.league.teamPlayers(this.name, week).length);
+  }
+
+  /** This team's best individual games for the season and one selectable fantasy week. */
+  bestPerformances() {
+    const weeks = this.league.weeks.map(week => ({
+      number: week.number, players: this.league.teamPlayers(this.name, week),
+    }));
+    const performances = new BestPerformances(weeks);
+    const season = performances.season();
+    if (!season.some(result => result.entries.length)) return null;
+    const box = el("section", { class: "best-performances team-performances" });
+    const draw = () => {
+      const week = this.league.weeks[this.performanceWeekIndex];
+      box.replaceChildren(
+        el("div", { class: "performance-heading" },
+          el("span", { class: "performance-kicker" }, "Single-game records"),
+          el("h3", { class: "section-title" }, "Best performances")),
+        el("h4", { class: "performance-period-title" }, "Season best"),
+        BestPerformanceCards.grid(season, { showWeek: true }),
+        el("div", { class: "performance-period-head" },
+          el("h4", { class: "performance-period-title" }, "Week best"),
+          Widgets.weekPicker(this.league.weeks, this.performanceWeekIndex, i => {
+            this.performanceWeekIndex = i;
+            draw();
+          })),
+        BestPerformanceCards.grid(performances.week(week.number)));
+    };
+    draw();
+    return box;
   }
 
   /** Whether league.json has players' weekly games (older files don't). */
@@ -279,6 +312,7 @@ export class TeamPage extends Page {
         this.rankChips(),
         this.positionCounts(),
         this.statLeaders(),
+        this.bestPerformances(),
         this.roster(),
         el("h3", { class: "section-title" }, "Matchups"),
         this.historyTable()),

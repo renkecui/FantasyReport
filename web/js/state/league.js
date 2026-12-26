@@ -3,7 +3,7 @@ export class League {
   static #instance = null;
   // Where the league data comes from (published next to the page by the daily run).
   static DATA_URL = "league.json";
-  static SCHEMA_VERSION = 3;
+  static SCHEMA_VERSION = 4;
 
   static instance() { return (League.#instance ??= new League()); }
 

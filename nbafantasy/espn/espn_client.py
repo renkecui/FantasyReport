@@ -1,6 +1,8 @@
 import json
 import urllib.request
+from dataclasses import replace
 from datetime import datetime, timezone
+from itertools import combinations
 from typing import Dict
 from zoneinfo import ZoneInfo
 
@@ -129,6 +131,10 @@ class EspnClient:
         # who started this week and were dropped since).
         extra = set(starters["ids"] if starters else ()) | {
             pid for lineup in saved_lineups.values() for ids in lineup.values() for pid in ids}
+        # Finished box scores identify everyone whose stats counted, including players dropped or
+        # traded since. Their cards provide the individual game lines for best performances.
+        extra.update(p.player_id for week in weeks for players in week.players.values() for p in players
+                     if p.player_id)
         cards, card_names, card_teams, card_meta = self._player_cards(league, extra_ids=sorted(extra))
         nba_teams = {p.playerId: p.proTeam for team in league.teams for p in team.roster}
         nba_teams.update(card_teams)
@@ -140,6 +146,7 @@ class EspnClient:
             lineups = self._week_lineups(league, starters, today)
             weeks[-1].players = self._team_players_from_lineups(lineups, cards, card_names) \
                 or self._current_team_players(league, names, current, player_weeks)
+        self._attach_performances(weeks, player_weeks)
         rosters = {names[t.team_id]: self._roster(names[t.team_id], t, player_weeks, card_meta)
                    for t in league.teams}
         order = [names[t.team_id] for t in sorted(league.teams, key=lambda t: t.team_id)]
@@ -490,13 +497,16 @@ class EspnClient:
                     game = ((cards.get(pid) or {}).get(str(period)) or {}).get("total") or {}
                     if not (game.get("GP") or game.get("MIN")):
                         continue
+                    stats = {s: float(game.get(s) or 0) for s in Categories.PLAYER_STATS}
                     player = by_player.setdefault(pid, {"games": 0,
-                                                        "totals": {s: 0.0 for s in Categories.PLAYER_STATS}})
+                                                        "totals": {s: 0.0 for s in Categories.PLAYER_STATS},
+                                                        "performances": []})
                     player["games"] += 1
                     for stat in Categories.PLAYER_STATS:
-                        player["totals"][stat] += float(game.get(stat) or 0)
+                        player["totals"][stat] += stats[stat]
+                    player["performances"].append({"period": int(period), "stats": stats})
         return {team: [TeamPlayerWeek(player_id=pid, name=names.get(pid, ""), games=p["games"],
-                                     totals=p["totals"])
+                                     totals=p["totals"], performances=p["performances"])
                        for pid, p in players.items()]
                 for team, players in sums.items()}
 
@@ -510,7 +520,8 @@ class EspnClient:
                 week = (player_weeks.get(player.playerId) or {}).get(current)
                 if week:
                     players.append(TeamPlayerWeek(player_id=player.playerId, name=player.name,
-                                                  games=week.games, totals=week.totals))
+                                                  games=week.games, totals=week.totals,
+                                                  performances=week.performances))
             out[names[team.team_id]] = players
         return out
 
@@ -518,6 +529,57 @@ class EspnClient:
         """{playerId: {week: PlayerWeek}} from the player cards."""
         periods = {mp: league.matchup_ids.get(mp, []) for mp in range(1, current + 1)}
         return {pid: self.group_games(stats, periods) for pid, stats in cards.items()}
+
+    @staticmethod
+    def _performance_partition(players, performances):
+        """Disjoint game-line subsets matching each fantasy team's applied totals for one player.
+
+        A midweek trade can put the same player in two teams' box scores. Matching the six
+        counting categories lets each NBA game stay with the fantasy team that actually received
+        it. An unmatched ESPN response safely yields no performances instead of a wrong record.
+        """
+        def matches(player, picked):
+            if len(picked) != player.games:
+                return False
+            return all(abs(sum(float(game["stats"].get(stat) or 0) for game in picked)
+                               - float(player.totals.get(stat) or 0)) < 1e-6
+                       for stat in Categories.HIGHLIGHTS)
+
+        def solve(index, available):
+            if index == len(players):
+                return []
+            count = players[index].games
+            for chosen in combinations(available, count):
+                picked = [performances[i] for i in chosen]
+                if not matches(players[index], picked):
+                    continue
+                rest = tuple(i for i in available if i not in chosen)
+                answer = solve(index + 1, rest)
+                if answer is not None:
+                    return [picked, *answer]
+            return None
+
+        return solve(0, tuple(range(len(performances))))
+
+    @classmethod
+    def _attach_performances(cls, weeks, player_weeks):
+        """Attach individual game lines to the team-player weekly totals ESPN already supplied."""
+        for week in weeks:
+            refs = {}
+            for team, players in week.players.items():
+                for index, player in enumerate(players):
+                    if player.player_id and player.games and not player.performances:
+                        refs.setdefault(player.player_id, []).append((team, index, player))
+            for player_id, entries in refs.items():
+                player_week = (player_weeks.get(player_id) or {}).get(week.number)
+                if not player_week or not player_week.performances:
+                    continue
+                assigned = cls._performance_partition([entry[2] for entry in entries],
+                                                      player_week.performances)
+                if assigned is None:
+                    continue
+                for (team, index, player), performances in zip(entries, assigned):
+                    week.players[team][index] = replace(player, performances=performances)
 
     def _starter_lineups(self, league, names, current, games, prev):
         """Who started on each finished day of the week in progress (StarterDays), as
@@ -636,16 +698,18 @@ class EspnClient:
         Weeks without a game played are left out."""
         weeks = {}
         for week, days in periods.items():
-            games, totals = 0, {k: 0.0 for k in Categories.PLAYER_STATS}
+            performances, totals = [], {k: 0.0 for k in Categories.PLAYER_STATS}
             for day in days:
                 game = (stats.get(str(day)) or {}).get("total") or {}
                 if not (game.get("GP") or game.get("MIN")):
                     continue  # no game that day, or did not play
-                games += 1
+                line = {k: float(game.get(k) or 0) for k in Categories.PLAYER_STATS}
+                performances.append({"period": int(day), "stats": line})
                 for k in Categories.PLAYER_STATS:
-                    totals[k] += game.get(k) or 0
-            if games:
-                weeks[week] = PlayerWeek(games=games, totals=totals)
+                    totals[k] += line[k]
+            if performances:
+                weeks[week] = PlayerWeek(games=len(performances), totals=totals,
+                                         performances=performances)
         return weeks
 
     def _roster(self, team_name, team, player_weeks=None, player_meta=None):

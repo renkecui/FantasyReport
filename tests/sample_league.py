@@ -57,8 +57,17 @@ class SampleLeague:
         for n in range(1, n_weeks + 1):
             games = rng.randint(0, 4)
             if games:
-                weeks[n] = PlayerWeek(games, {k: round(per_game[k] * games * rng.uniform(0.7, 1.3), 1)
-                                              for k in Categories.PLAYER_STATS})
+                totals = {k: round(per_game[k] * games * rng.uniform(0.7, 1.3), 1)
+                          for k in Categories.PLAYER_STATS}
+                performances = []
+                remaining = dict(totals)
+                for game in range(games):
+                    left = games - game
+                    stats = {k: round(remaining[k] / left, 1) for k in Categories.PLAYER_STATS}
+                    for k, value in stats.items():
+                        remaining[k] = round(remaining[k] - value, 1)
+                    performances.append({"period": (n - 1) * 7 + game + 1, "stats": stats})
+                weeks[n] = PlayerWeek(games, totals, performances)
         return weeks
 
     @classmethod
@@ -92,5 +101,6 @@ class SampleLeague:
                     if played:
                         wk.players[team].append(TeamPlayerWeek(
                             player_id=team_index * 1000 + player_index, name=player.name,
-                            games=played.games, totals=played.totals))
+                            games=played.games, totals=played.totals,
+                            performances=played.performances))
         return LeagueData(teams=list(cls.TEAMS), weeks=weeks, rosters=rosters)

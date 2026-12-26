@@ -13,10 +13,11 @@ from ..stats.win_chance import WinChance
 class LeagueJson:
     """The contents of league.json, built from an explicit allow-list of fields."""
 
+    # 4: credited team-player weeks include their individual NBA game performances.
     # 3: each week includes the players whose stats counted for every fantasy team.
     # 2: no "my_team" (the website gets it from whoever is logged in), no team colors (themes
     #    are on the website), teams in ESPN order.
-    SCHEMA_VERSION = 3
+    SCHEMA_VERSION = 4
 
     def __init__(self, data: LeagueData, title: str, season_year: int, now=None):
         self.data = data
@@ -156,7 +157,12 @@ class LeagueJson:
     @classmethod
     def _team_player_week(cls, player):
         return {"id": int(player.player_id), "name": str(player.name), "games": int(player.games),
-                "totals": cls._player_stats(player.totals, 1)}
+                "totals": cls._player_stats(player.totals, 1),
+                "performances": [
+                    {"period": int(game["period"]),
+                     "stats": {stat: cls.compact(float((game.get("stats") or {}).get(stat) or 0), 1)
+                               for stat in Categories.HIGHLIGHTS}}
+                    for game in player.performances]}
 
     @classmethod
     def _player_stats(cls, stats, digits):

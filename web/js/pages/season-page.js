@@ -1,7 +1,8 @@
+import { BestPerformanceCards } from "../components/best-performances.js";
 import { StatLeaders } from "../components/stat-leaders.js";
 import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
-import { League } from "../state/league.js";
+import { BestPerformances } from "../state/best-performances.js";
 import { TeamLeaders } from "../state/team-leaders.js";
 import { Dom } from "../util/dom.js";
 import { Format } from "../util/format.js";
@@ -72,8 +73,20 @@ export class SeasonPage extends Page {
       StatLeaders.grid(TeamLeaders.forLeague(weeks).season(), name => this.league.playerTeam(name)));
   }
 
+  /** Best individual NBA game in each counting category across the included season weeks. */
+  bestPerformances() {
+    const weeks = this.league.weeks.filter(week => this.includeCurrentWeek || week.final);
+    const results = BestPerformances.forLeague(weeks).season();
+    if (!results.some(result => result.entries.length)) return null;
+    return el("section", { class: "best-performances" },
+      el("div", { class: "performance-heading" },
+        el("span", { class: "performance-kicker" }, "Single-game records"),
+        el("h3", { class: "section-title" }, "Season-best performances")),
+      BestPerformanceCards.grid(results, { showTeam: true, showWeek: true }));
+  }
+
   render() {
-    const leaderBox = el("div");
+    const highlightsBox = el("div");
     const { toggle, table } = this.switchableTable(
       () => this.columns(),
       () => ({ id: "season", rows: this.rows(), defaultSort: { key: "record", dir: "desc" }, rowClass: Widgets.mineRow,
@@ -84,8 +97,9 @@ export class SeasonPage extends Page {
       ],
       () => {
         const leaders = this.statLeaders();
-        leaderBox.replaceChildren(...(leaders ? [leaders] : []));
+        const performances = this.bestPerformances();
+        highlightsBox.replaceChildren(...[leaders, performances].filter(Boolean));
       });
-    return [Page.head("Season Totals", toggle), leaderBox, table];
+    return [Page.head("Season Totals", toggle), highlightsBox, table];
   }
 }

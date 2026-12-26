@@ -77,7 +77,12 @@ class PublishedLeague:
                 try:
                     players[team] = [TeamPlayerWeek(
                         player_id=int(p.get("id") or 0), name=str(p["name"]), games=int(p.get("games") or 0),
-                        totals={s: float((p.get("totals") or {}).get(s) or 0) for s in Categories.PLAYER_STATS})
+                        totals={s: float((p.get("totals") or {}).get(s) or 0) for s in Categories.PLAYER_STATS},
+                        performances=[
+                            {"period": int(game["period"]),
+                             "stats": {s: float((game.get("stats") or {}).get(s) or 0)
+                                       for s in Categories.HIGHLIGHTS}}
+                            for game in p.get("performances") or []])
                         for p in entries]
                 except (KeyError, TypeError, ValueError):
                     players[team] = []

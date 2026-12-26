@@ -7,6 +7,7 @@ from nbafantasy.common.sync_error import SyncError
 from nbafantasy.config.config import Config
 from nbafantasy.espn.espn_client import EspnClient
 from nbafantasy.espn.starter_days import StarterDays
+from nbafantasy.models import Categories, TeamPlayerWeek
 
 
 class EspnClientSeasonTest(unittest.TestCase):
@@ -120,6 +121,8 @@ class EspnClientPlayerWeeksTest(unittest.TestCase):
         self.assertEqual(weeks[1].totals["MIN"], 50)
         self.assertEqual(weeks[2].totals["TO"], 2)
         self.assertEqual(weeks[2].totals["REB"], 0)
+        self.assertEqual([(g["period"], g["stats"]["PTS"]) for g in weeks[1].performances],
+                         [(1, 20), (3, 10)])
 
     def test_a_did_not_play_entry_is_not_a_game(self):
         weeks = EspnClient.group_games({"4": {"total": {"GP": 0, "MIN": 0}}, "6": {"total": None}}, self.PERIODS)
@@ -189,6 +192,20 @@ class EspnClientTeamPlayersTest(unittest.TestCase):
         self.assertEqual((a["Moved"].games, a["Moved"].totals["PTS"]), (1, 10))
         self.assertEqual((a["Added"].games, a["Added"].totals["PTS"]), (1, 15))
         self.assertEqual((b["Moved"].games, b["Moved"].totals["PTS"]), (1, 12))
+        self.assertEqual((a["Moved"].performances[0]["period"],
+                          b["Moved"].performances[0]["period"]), (42, 43))
+
+    def test_completed_week_performances_match_only_games_credited_to_each_team(self):
+        totals = lambda pts: {stat: pts if stat == "PTS" else 0 for stat in Categories.PLAYER_STATS}
+        performance = lambda period, pts: {"period": period, "stats": totals(pts)}
+        players = [
+            TeamPlayerWeek(7, "Moved", games=1, totals=totals(10)),
+            TeamPlayerWeek(7, "Moved", games=1, totals=totals(20)),
+        ]
+        assigned = EspnClient._performance_partition(players, [
+            performance(1, 10), performance(2, 7), performance(3, 20),
+        ])
+        self.assertEqual([[game["period"] for game in games] for games in assigned], [[1], [3]])
 
 
 class EspnClientFreeAgentsTest(unittest.TestCase):

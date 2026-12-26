@@ -1,6 +1,8 @@
+import { BestPerformanceCards } from "../components/best-performances.js";
 import { StatLeaders } from "../components/stat-leaders.js";
 import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
+import { BestPerformances } from "../state/best-performances.js";
 import { Session } from "../state/session.js";
 import { TeamLeaders } from "../state/team-leaders.js";
 import { WinChance } from "../state/win-chance.js";
@@ -99,6 +101,17 @@ export class WeeklyPage extends Page {
       StatLeaders.grid(leaders, name => this.league.playerTeam(name)));
   }
 
+  /** Best individual NBA game in each counting category across this fantasy week. */
+  bestPerformances() {
+    const results = BestPerformances.forLeague([this.week]).week(this.week.number);
+    if (!results.some(result => result.entries.length)) return null;
+    return el("section", { class: "best-performances" },
+      el("div", { class: "performance-heading" },
+        el("span", { class: "performance-kicker" }, "Single-game records"),
+        el("h3", { class: "section-title" }, "Week-best performances")),
+      BestPerformanceCards.grid(results, { showTeam: true }));
+  }
+
   render() {
     if (!this.week) return [el("p", { class: "state" }, "No matchups yet.")];
     const wk = this.week;
@@ -110,6 +123,7 @@ export class WeeklyPage extends Page {
       Page.head([`Week ${wk.number} `, status], this.picker()),
       this.matchupCards(),
       this.statLeaders(),
+      this.bestPerformances(),
       el("div", { class: "page-head", style: { "margin-top": "22px" } },
         el("h3", { class: "section-title", style: { margin: 0 } }, "Category breakdown"),
         toggle),
