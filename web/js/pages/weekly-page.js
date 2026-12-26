@@ -77,7 +77,11 @@ export class WeeklyPage extends Page {
       ...(this.showChance ? [{ key: "win", label: "Win %", group: "Matchup",
         title: "Chance to win the matchup: the score so far plus the rest of the week played out " +
           `${this.chance.simulations.toLocaleString()} times from season averages and games left`,
-        value: r => this.chance.of(r.team)?.win ?? -1, cell: r => WinChance.percent(this.chance.of(r.team)?.win),
+        value: r => this.chance.of(r.team)?.win ?? -1, cell: r => {
+          const percent = WinChance.percent(this.chance.of(r.team)?.win);
+          return el("a", { class: "win-projection-link", href: "#/projections",
+            "aria-label": `View projections: ${r.team} ${percent} win chance` }, percent);
+        },
         tint: r => (this.chance.of(r.team) ? 1 - this.chance.of(r.team).win : null) }] : []),
       { key: "cw", label: "Cat W", group: "Matchup", value: r => r.cat_wins },
       { key: "cl", label: "Cat L", group: "Matchup", dir: "asc", value: r => r.cat_losses },
