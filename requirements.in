@@ -1,0 +1,8 @@
+# The packages the update needs directly. requirements.txt is generated from this file with every
+# package (and the packages they need) pinned to an exact version and its hashes, so an install
+# gets exactly the files that were checked. To change a package, edit this file and regenerate
+# (Python 3.12, like the workflows):
+#   python3.12 -m venv /tmp/pipcompile && /tmp/pipcompile/bin/pip install pip-tools
+#   /tmp/pipcompile/bin/pip-compile --generate-hashes --allow-unsafe --strip-extras -o requirements.txt requirements.in
+# Pinned: the update uses some of espn-api's internals. Check a run before moving to a newer one.
+espn-api==1.0.1

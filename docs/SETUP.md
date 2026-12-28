@@ -69,7 +69,10 @@ The **Update league data** workflow (`.github/workflows/update.yml`) runs the up
 servers: it fetches ESPN, puts `league.json` on the `data` branch and, when the data changed,
 deploys the website. The Worker (step 5) starts it every 10 minutes from 9:00 AM to 2:30 AM New
 York time; without the Worker, GitHub's own schedule runs it three times a day. It reads its
-settings from repository secrets instead of `config.json`.
+settings from repository secrets instead of `config.json`. It runs in two jobs so the ESPN cookies
+and push access are never together: **build** has the cookies and only read access, and hands
+`league.json` to **publish**, which can push to the `data` branch but has no cookies and installs
+no packages.
 
 1. **Website:** open the repository's **Settings → Pages**. Under **Build and deployment → Source**,
    choose **GitHub Actions**.
@@ -85,7 +88,8 @@ settings from repository secrets instead of `config.json`.
 
    The season isn't needed: each run asks ESPN which season is current. Until `LEAGUE_ID` is set, scheduled runs skip quietly.
 3. **Check it:** open the **Actions** tab, pick **Update league data**, and click **Run workflow**.
-   It should finish green, and the log should end with `Website updated` (or `unchanged`).
+   It should finish green, and the **publish** job's log should end with `Website data updated`
+   (or `unchanged`).
    After a minute or two the site is at `https://<your-github-name>.github.io/FantasyReport/`.
 
 > [!NOTE]
@@ -100,6 +104,10 @@ Good to know:
   are only a backup: with step 5's `GITHUB_TOKEN`, the Worker starts the updates on time and a try
   that finds an update in the last hour just stops. GitHub pauses scheduled workflows after 60 days
   without activity (e.g. the off-season); turn it back on in the Actions tab.
+- Python packages are pinned with their hashes in `requirements.txt` (generated from
+  `requirements.in`, which says how), and every action in `.github/workflows/` is pinned to a commit.
+  Dependabot (`.github/dependabot.yml`) opens weekly pull requests to update them; let the Tests
+  workflow pass before merging one.
 - The site's code lives on `main` and its data on the `data` branch, which holds only `league.json`
   in a single commit that each update replaces. Nothing is added to `main`, so `git pull` only brings
   code. Any push that changes `web/` redeploys the site with the latest data.
@@ -119,7 +127,18 @@ tests and deploys `worker/` from GitHub.
 3. **Storage & Databases → KV → Create**: name it e.g. `LEAGUE_KV`, then copy its **ID** into the
    `[[kv_namespaces]]` `id` in `worker/wrangler.toml` (keep `binding = "KV"`).
 4. **My Profile → API Tokens → Create Token**, template **Edit Cloudflare Workers**, for your account.
-   Add it on GitHub as the repository secret `CLOUDFLARE_API_TOKEN`.
+   Add it on GitHub as a secret of the `cloudflare` **environment**, so only the Worker's deploy
+   job, and only from `main`, can read it:
+   1. **Settings → Environments → New environment**, name it `cloudflare` (the **Deploy Worker**
+      workflow already uses it; GitHub creates it on that workflow's first run if you haven't).
+   2. In it, under **Deployment branches and tags**, choose **Selected branches and tags** and add
+      the rule `main`.
+   3. Still in it, **Environment secrets → Add environment secret**: `CLOUDFLARE_API_TOKEN`.
+
+   **Already have a repository secret `CLOUDFLARE_API_TOKEN`?** It keeps working (an environment's
+   job also sees repository secrets). Move it: do steps 1–3 with the same token (or a new one), run
+   **Actions → Deploy Worker → Run workflow** to check it deploys, then delete the repository secret
+   under **Settings → Secrets and variables → Actions**. From then on no other workflow can read it.
 5. Commit and push `worker/wrangler.toml`, or run **Actions → Deploy Worker → Run workflow**. The run's
    log prints the Worker's address, like `https://nbafantasy-api.<your-name>.workers.dev`.
 6. In Cloudflare, open **Workers & Pages → nbafantasy-api → Settings → Variables and Secrets** and add
@@ -167,6 +186,7 @@ The scheduled runs need nothing from you. For a run by hand (needs step 3 on tha
 | Stop the scheduled updates | Actions tab → **Update league data** → **⋯ → Disable workflow** |
 | Update from this computer | `python3 fantasy_update.py` |
 | Build the website in `data/site/`, publish nothing | `python3 fantasy_update.py --no-site` |
+| Publish a `league.json` built earlier (no ESPN) | `python3 fantasy_update.py --publish-file data/site/league.json` |
 | Preview the website on this computer | `./scripts/preview.sh` ([PREVIEW.md](PREVIEW.md)) |
 
 ## Troubleshooting
@@ -180,7 +200,9 @@ Every failure is in the run's log, and a failed scheduled run emails you.
 | `No matchups found` | Check `LEAGUE_ID` (the league may not have started its season yet). |
 | `ESPN data looks wrong` | Usually ESPN is mid-update. The next run normally works. |
 | `--login was removed` / `--excel was removed` | The Google Sheet is gone; use `--no-site` to build without publishing. |
-| `Website publish failed` | Re-run the workflow; check that **Settings → Actions → General → Workflow permissions** allows write access. |
+| `Website publish failed` | Re-run the workflow. The **publish** job asks for write access itself, so the repository's default **Workflow permissions** can stay read-only. |
+| `Hashes are required` / `THESE PACKAGES DO NOT MATCH THE HASHES` | `requirements.txt` was edited by hand. Regenerate it from `requirements.in` (the command is at its top). |
+| **Deploy Worker** waits or says the branch isn't allowed | The `cloudflare` environment only deploys from `main` (step 5.4). |
 | Site shows the README or an old version | Settings → Pages → Source must be **GitHub Actions**; check the **Deploy website** run in the Actions tab. |
 
 ## Moving from the Mac schedule

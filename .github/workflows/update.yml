@@ -1,5 +1,8 @@
 # Fetches the league from ESPN on GitHub's servers and puts league.json on the "data" branch; the
 # website is deployed only when the data changed.
+# Two jobs, so the ESPN cookies (full access to the owner's ESPN account) and push access are never
+# in the same place: "build" has the cookies and only read access, and hands league.json on as an
+# artifact; "publish" can push to the data branch, has no cookies and installs no packages.
 # The Worker (worker/src/update-trigger.js) starts it every 10 minutes from 9 AM to 2:30 AM New York
 # time with "Run workflow". Settings come from repository secrets; see docs/SETUP.md step 4.
 name: Update league data
@@ -12,21 +15,21 @@ on:
     - cron: "47 13,18,23 * * *"
   workflow_dispatch:  # "Run workflow" button in the Actions tab (runs at any time)
 
-permissions:
-  contents: write  # push league.json to the data branch
-  actions: read    # see whether a recent run already did the update
+permissions: {}  # each job asks for what it needs
 
 concurrency:
   group: league-update  # never two updates at once
   cancel-in-progress: false
 
 jobs:
-  update:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read  # check out the code and read the published league.json
+      actions: read   # see whether a recent run already did the update
     outputs:
       ran: ${{ steps.when.outputs.go }}
-      changed: ${{ steps.publish.outputs.changed }}
     steps:
       - name: Run unless an update succeeded in the last hour (backup tries only), once the secrets are set
         id: when
@@ -51,28 +54,24 @@ jobs:
           echo "go=true" >> "$GITHUB_OUTPUT"
 
       - if: steps.when.outputs.go == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          fetch-depth: 1  # the update reads and writes only the data branch
+          fetch-depth: 1  # the update reads only the data branch
+          # No token left in .git/config for the packages to find. The repository is public, so the
+          # data branch (the last league.json, to reuse what can't have changed) reads without one.
+          persist-credentials: false
 
       - if: steps.when.outputs.go == 'true'
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
 
       - if: steps.when.outputs.go == 'true'
-        run: pip install -r requirements.txt
+        run: pip install --require-hashes -r requirements.txt
 
-      - name: Set up git (the run commits league.json to the data branch)
-        if: steps.when.outputs.go == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-      - name: Fetch from ESPN and publish
-        id: publish
+      - name: Fetch from ESPN and build league.json (publishes nothing)
         if: steps.when.outputs.go == 'true'
         env:
           LEAGUE_ID: ${{ secrets.LEAGUE_ID }}
@@ -80,17 +79,58 @@ jobs:
           SWID: ${{ secrets.SWID }}
           # Optional: the website's title (SHEET_TITLE is its name from the Google Sheet days).
           SITE_TITLE: ${{ secrets.SITE_TITLE || secrets.SHEET_TITLE }}
-          PUBLISH_SITE: "true"
+        run: python fantasy_update.py --no-site
+
+      - if: steps.when.outputs.go == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: league-json
+          path: data/site/league.json
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: needs.build.outputs.ran == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # push league.json to the data branch
+    outputs:
+      changed: ${{ steps.publish.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1  # the publish reads and writes only the data branch
+
+      # Only the standard library runs here (nothing from requirements.txt).
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: league-json
+          path: data/built
+
+      - name: Set up git (the run commits league.json to the data branch)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Publish league.json to the data branch
+        id: publish
         run: |
           before=$(git ls-remote origin refs/heads/data | cut -f1)
-          python fantasy_update.py
+          python fantasy_update.py --publish-file data/built/league.json
           after=$(git ls-remote origin refs/heads/data | cut -f1)
           if [ "$before" != "$after" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
 
   # Deploy the website only when league.json changed (most runs between games change nothing).
   deploy:
-    needs: update
-    if: needs.update.outputs.ran == 'true' && needs.update.outputs.changed == 'true'
+    needs: publish
+    if: needs.publish.outputs.changed == 'true'
     permissions:
       contents: read
       pages: write

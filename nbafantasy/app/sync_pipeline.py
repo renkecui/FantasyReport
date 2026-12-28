@@ -1,3 +1,4 @@
+import json
 import os
 
 from .run_options import RunOptions
@@ -27,6 +28,8 @@ class SyncPipeline:
         self.branch = DataBranch(paths.root)
 
     def run(self):
+        if self.options.publish_file:
+            return self.publish_built(self.options.publish_file)
         config = Config.load(self.paths.config)
         data = self.fetch(config)
         report = [f"ESPN data OK: {len(data.weeks)} weeks, {len(data.rosters)} rosters."]
@@ -60,6 +63,25 @@ class SyncPipeline:
         except SyncError as e:
             self.log.warning(f"Couldn't read the published league.json ({e}); reading everything from ESPN.")
             return None
+
+    def publish_built(self, path):
+        """Publish a league.json built by an earlier run (--publish-file), without reading ESPN or
+        config.json. Refuses a file that isn't a league with teams, so a broken build never
+        replaces the published data."""
+        try:
+            with open(path) as f:
+                league = json.load(f)
+        except (OSError, ValueError) as e:
+            raise SyncError(f"Can't read {path}: {e}")
+        if not isinstance(league, dict) or not league.get("teams"):
+            raise SyncError(f"{path} isn't a league.json with teams; nothing published.")
+        if league.get("schema_version") != LeagueJson.SCHEMA_VERSION:
+            raise SyncError(f"{path} has schema version {league.get('schema_version')!r}, "
+                            f"expected {LeagueJson.SCHEMA_VERSION}; nothing published.")
+        res = self.branch.publish(path)
+        self.log.info(f"Website data {'updated' if res.changed else 'unchanged'} "
+                      f"(branch {DataBranch.BRANCH}): {res.url or ''}".rstrip(": "))
+        return res
 
     def publish_site(self, site_dir):
         res = self.branch.publish(os.path.join(site_dir, SiteBuilder.DATA_FILE))

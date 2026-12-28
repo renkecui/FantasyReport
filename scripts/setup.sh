@@ -27,8 +27,8 @@ fi
 echo "Setting up packages in .venv/ (using $SYS_PY)..."
 "$SYS_PY" -m venv --clear "$DIR/.venv"  # --clear: replace one made with an older Python
 PY="$DIR/.venv/bin/python3"
-"$PY" -m pip install --quiet --upgrade pip
-"$PY" -m pip install --quiet --upgrade -r "$DIR/requirements.txt"
+# requirements.txt pins every package with its hashes, so pip installs exactly those files.
+"$PY" -m pip install --quiet --require-hashes -r "$DIR/requirements.txt"
 
 echo "Running once (builds the website in data/site, publishes nothing)..."
 "$PY" fantasy_update.py --no-site

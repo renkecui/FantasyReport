@@ -24,6 +24,16 @@ class RunOptionsTest(unittest.TestCase):
                 self.opts(flag)
             self.assertIn("removed", str(ctx.exception))
 
+    def test_publish_file_takes_a_path(self):
+        o = self.opts("--publish-file", "data/site/league.json")
+        self.assertEqual(o.publish_file, "data/site/league.json")
+        self.assertIsNone(self.opts().publish_file)
+
+    def test_publish_file_needs_a_path_and_stands_alone(self):
+        for args in (["--publish-file"], ["--publish-file", "--no-site"], ["--publish-file", "x", "--publish"]):
+            with self.assertRaises(SyncError):
+                self.opts(*args)
+
     def test_unknown_flag_is_an_error(self):
         with self.assertRaises(SyncError):
             self.opts("--publsh")
