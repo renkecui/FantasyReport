@@ -311,10 +311,8 @@ export class TeamPage extends Page {
     return [
       this.picker(),
       el("div", { class: "team-theme", style: Widgets.teamStyle(this.name) },
-        Page.head(Widgets.team(this.name, { link: false })),
-        this.summary(),
-        this.rankChips(),
-        this.positionCounts(),
+        el("div", { class: "team-bar" }, Page.head(Widgets.team(this.name, { link: false })), this.summary()),
+        el("div", { class: "team-counts" }, this.rankChips(), this.positionCounts()),
         this.statLeaders(),
         this.bestPerformances(),
         this.roster(),

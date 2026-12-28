@@ -183,7 +183,6 @@ main.wrap { padding-top: 36px; padding-bottom: 8px; outline: none; }
 .skeleton-chance { height: 5px; margin: 8px 0 1px; }
 /* Teams */
 .skeleton-team-picker .skeleton { height: 34px; border-radius: 8px; }
-.skeleton-team-head { padding: 16px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .skeleton-value { height: 22px; margin-top: 8px; }
 .skeleton-chip { height: 52px; border-color: transparent; }
 .skeleton-chip.tall { height: 62px; }
@@ -763,14 +762,33 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
 }
 
 /* Team page: everything about one team uses its theme color. */
-.team-theme .page-head {
-  padding: 16px 16px;
-  border: 1px solid color-mix(in srgb, var(--team) 30%, var(--border));
+/* One bar: the team's name, then its summary stats (under the name on narrower screens). */
+.team-bar {
+  --bar-line: color-mix(in srgb, var(--team, var(--border)) 30%, var(--border));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border: 1px solid var(--bar-line);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--team) 10%, var(--surface));
+  background: color-mix(in srgb, var(--team, var(--surface)) 10%, var(--surface));
+  box-shadow: var(--shadow);
 }
-.team-theme .page-head h2 { font-size: 24px; }
-.team-theme .page-head h2 .dot { width: 14px; height: 14px; }
+.team-bar .page-head { align-items: center; margin: 0; padding: 12px 16px; }
+.team-bar .page-head h2 { font-size: 24px; overflow-wrap: anywhere; }
+.team-bar .page-head h2 .dot { width: 14px; height: 14px; }
+.team-bar .team-summary {
+  grid-template-columns: repeat(6, auto);
+  margin: 0; border: solid var(--bar-line); border-width: 0 0 0 1px; border-radius: 0; background: none; box-shadow: none;
+}
+.team-bar .stat-tile { border-color: var(--bar-line); white-space: nowrap; }
+@media (max-width: 1000px) {
+  .team-bar { grid-template-columns: minmax(0, 1fr); }
+  .team-bar .team-summary { grid-template-columns: repeat(6, 1fr); border-width: 1px 0 0; }
+}
+@media (max-width: 700px) {
+  .team-bar .team-summary { grid-template-columns: repeat(3, 1fr); }
+}
 
 .team-summary {
   display: grid;
@@ -802,6 +820,11 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
 }
 .rank-chip .cat { font-size: 11px; color: var(--muted); font-weight: 600; }
 .rank-chip .rk { font-size: 16px; font-weight: 600; }
+
+/* Team page: category ranks on the left, players per position on the right; stacked when they don't fit. */
+.team-counts { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.team-counts .rank-chips, .team-counts .position-counts { margin: 0; }
+@media (max-width: 640px) { .team-counts > * { flex: 1 1 100%; } }
 
 /* Team page: how many players can play each position, with the league average */
 .position-counts { margin: 0 0 16px; }
