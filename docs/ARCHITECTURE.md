@@ -151,7 +151,7 @@ deliberately *not* singletons, so tests can build them with different values.
 
 | File | Class | Role |
 |---|---|---|
-| `util/dom.js`, `util/format.js`, `util/rank-color.js` | `Dom`, `Format`, `RankColor` | Stateless helpers (static methods): building elements, number formats, rank colors |
+| `util/dom.js`, `util/format.js`, `util/rank-color.js`, `util/team-color.js` | `Dom`, `Format`, `RankColor`, `TeamColor` | Stateless helpers (static methods): building elements, number formats, rank colors, light and dark team colors |
 | `shared/theme-assignment.js` | `ThemeAssignment` | Which theme each team has; also used by the Worker, so both agree |
 | `state/preferences.js` | `Preferences` (singleton) | The viewer's switch choices, kept in `localStorage` |
 | `state/league.js` | `League` (singleton) | Loads `league.json` and answers lookups (standings, a team's history) |
@@ -183,8 +183,14 @@ The JavaScript singletons are created with `X.instance()`; calling `new X()` a s
 
 **Team colors.** `web/themes.json` lists the themes (id, name, color). Every team has one, and no
 two teams share one: a team keeps the theme it picked, the others get a default by league order.
-Pages set `--team` on anything that belongs to a team (rows, matchup cards, the team page, picker
-chips, dots) and the CSS colors it from there. The logged-in team's rows are tinted with its color.
+From that one color, `util/team-color.js` works out a light and a dark mode version for name buttons
+(`--team-fill`), chart lines (`--team-line`) and text (`--team-text`); pages set them on anything that
+belongs to a team, and the CSS picks the version for the mode in use. The logged-in team's rows are
+tinted with its color. `worker/test/team-color.test.js` checks the contrast of every theme in both
+modes, so run it after adding a theme.
+
+**Light and dark mode** follow the device's setting (`prefers-color-scheme` in `style.css`); there is
+no switch on the site.
 
 **Login and themes (`worker/`).** A Cloudflare Worker, one class per file in `worker/src/`:
 

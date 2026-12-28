@@ -3,26 +3,23 @@ import { Preferences } from "../state/preferences.js";
 import { Session } from "../state/session.js";
 import { TeamThemes } from "../state/team-themes.js";
 import { Dom } from "../util/dom.js";
+import { TeamColor } from "../util/team-color.js";
 
 const el = Dom.el;
 
-/** Small pieces shared by the pages: team names with their color dot, result badges, switches. */
+/** Small pieces shared by the pages: team names on their color, result badges, switches. */
 export class Widgets {
   static TIEBREAK_NOTE = "Category tie; the league tiebreaker decided this result.";
   static RESULT_ORDER = { W: 3, T: 2, Live: 1, L: 0 };
 
   static teamHref(name) { return "#/team/" + encodeURIComponent(name); }
 
-  /** CSS custom property with the team's theme color, for styles that use var(--team). */
-  static teamStyle(name) { return { "--team": TeamThemes.instance().colorOf(name) }; }
-
-  static dot(name) {
-    return el("span", { class: "dot", style: Widgets.teamStyle(name), "aria-hidden": "true" });
-  }
+  /** CSS custom properties with the team's colors, for styles that use --team-fill, -line or -text. */
+  static teamStyle(name) { return TeamColor.style(TeamThemes.instance().colorOf(name)); }
 
   static team(name, { link = true } = {}) {
     const label = el("span", {}, name);
-    return el("span", { class: "team-cell" }, Widgets.dot(name),
+    return el("span", { class: "team-cell", style: Widgets.teamStyle(name) },
       link ? el("a", { class: "team-link", href: Widgets.teamHref(name) }, label) : label);
   }
 

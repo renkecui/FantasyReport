@@ -1,4 +1,5 @@
 import { Dom } from "../util/dom.js";
+import { TeamColor } from "../util/team-color.js";
 
 const el = Dom.el;
 const SVG = "http://www.w3.org/2000/svg";
@@ -48,7 +49,7 @@ export class LineChart {
     this.readout = el("div", { class: "chart-readout", "aria-live": "polite" });
     this.legend = el("ul", { class: "chart-legend", "aria-label": "Teams" }, this.series.map(s =>
       el("li", {}, el("button", {
-        type: "button", class: "legend-item", style: { "--team": s.color },
+        type: "button", class: "legend-item", style: TeamColor.style(s.color),
         "aria-pressed": "false", title: `Highlight ${s.name}`,
         onclick: () => this.#setFocus(this.focus === s.name ? null : s.name),
         onmouseenter: () => this.#preview(s.name), onmouseleave: () => this.#preview(null),
@@ -143,7 +144,7 @@ export class LineChart {
     });
     const dots = s.values.map((v, i) => v == null ? null
       : svg("circle", { class: "chart-dot", cx: this.sx(i), cy: this.sy(v), r: 4, "data-i": i }));
-    return svg("g", { class: "chart-series" + (s.mine ? " mine" : ""), "data-team": s.name, style: { "--team": s.color } },
+    return svg("g", { class: "chart-series" + (s.mine ? " mine" : ""), "data-team": s.name, style: TeamColor.style(s.color) },
       svg("path", { d }), dots);
   }
 
@@ -174,7 +175,7 @@ export class LineChart {
     const rows = this.series.filter(s => s.values[at] != null).sort((a, b) => this.better(a.values[at], b.values[at]));
     this.readout.replaceChildren(el("div", { class: "chart-readout-title" }, this.xLabels[at]),
       el("div", { class: "chart-readout-rows" }, rows.map(s =>
-        el("div", { class: "chart-readout-row" + (this.focus === s.name ? " focus" : ""), style: { "--team": s.color } },
+        el("div", { class: "chart-readout-row" + (this.focus === s.name ? " focus" : ""), style: TeamColor.style(s.color) },
           el("span", { class: "line-key", "aria-hidden": "true" }),
           el("strong", {}, this.format(s.values[at])),
           el("span", { class: "chart-readout-name", title: s.name }, s.name),

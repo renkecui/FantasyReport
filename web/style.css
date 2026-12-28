@@ -9,7 +9,7 @@
   --text: #16191f;
   --muted: #5d6573;
   --border: #e2e5ea;
-  --accent: #c2410c;
+  --accent: #bb3f0c;
   --on-accent: #ffffff;  /* text on the accent color */
   --accent-soft: #fff1e8;
   --mine: #fff7d6;
@@ -21,6 +21,7 @@
   --tie: #475569;
   --tie-bg: #e2e8f0;
   --live-red: #d0021b;
+  --crosshair: #b9bcc1;
   --tint-sat: 70%;
   --tint-light: 52%;
   --tint-alpha: 0.24;
@@ -28,8 +29,9 @@
   --radius: 10px;
 }
 
+/* Dark mode follows the device's setting, and switches by itself when that changes. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root {
     --bg: #0f1115;
     --surface: #171a21;
     --surface-2: #1e222b;
@@ -48,18 +50,26 @@
     --tie: #cbd5e1;
     --tie-bg: #283140;
     --live-red: #ff5c5c;
+    --crosshair: #5b616b;
     --tint-light: 45%;
     --tint-alpha: 0.32;
     --shadow: none;
   }
 }
 
-:root[data-theme="dark"] {
-  --bg: #0f1115; --surface: #171a21; --surface-2: #1e222b; --text: #e8eaee; --muted: #9aa3b2;
-  --border: #2a2f3a; --accent: #fb923c; --on-accent: #16191f; --accent-soft: #2b1a10; --mine: #2a2512;
-  --mine-border: #b38b00; --win: #4ade80; --win-bg: #12301d; --loss: #f87171; --loss-bg: #3a1515;
-  --tie: #cbd5e1; --tie-bg: #283140; --live-red: #ff5c5c; --tint-light: 45%;
-  --tint-alpha: 0.32; --shadow: none;
+/* Team colors. An element that belongs to a team carries a light and a dark version of each color
+   (js/util/team-color.js); these pick the one for the mode in use. --text is readable on --team-fill. */
+[style*="--team-fill"] {
+  --team-fill: var(--team-fill-light);
+  --team-line: var(--team-line-light);
+  --team-text: var(--team-text-light);
+}
+@media (prefers-color-scheme: dark) {
+  [style*="--team-fill"] {
+    --team-fill: var(--team-fill-dark);
+    --team-line: var(--team-line-dark);
+    --team-text: var(--team-text-dark);
+  }
 }
 
 * { box-sizing: border-box; }
@@ -262,17 +272,17 @@ tr.no-games td:not(.slot):not(.name) { color: var(--muted); }
   max-width: 100%;
   cursor: pointer;
   padding: 6px 12px;
-  border: 1px solid rgb(255 255 255 / 0.25);
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--team, var(--accent)) 25%, var(--header-bg));
-  color: var(--header-text);
+  background: var(--team-fill, var(--surface));
+  color: var(--text);
   font: inherit;
   font-size: 14px;
   font-weight: 500;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-.account-caret { color: var(--header-muted); font-size: 11px; }
+.account-caret { font-size: 11px; }
 .account-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu .menu[hidden] { display: none; }
 .account-menu .menu {
@@ -363,26 +373,21 @@ body.locked .tabs, body.locked .site-footer { display: none; }
 .swatch {
   width: 100%;
   display: grid;
-  grid-template-columns: 22px 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 8px;
-  align-items: center;
   text-align: left;
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface);
+  background: var(--team-fill);
   color: var(--text);
   font: inherit;
   cursor: pointer;
 }
-.swatch:hover:not(:disabled) { border-color: var(--team); }
-.swatch[aria-pressed="true"] { border-color: var(--team); box-shadow: inset 0 0 0 2px var(--team); }
-.swatch:focus-visible { outline-color: var(--team); }
-.swatch:disabled { opacity: 0.45; cursor: not-allowed; }
-.swatch-color { grid-row: 1 / 3; width: 22px; height: 22px; border-radius: 50%; background: var(--team); }
+.swatch:hover:not(:disabled) { border-color: var(--text); }
+.swatch[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.swatch:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.swatch:disabled { background: color-mix(in srgb, var(--team-fill) 30%, var(--surface)); color: var(--muted); cursor: not-allowed; }
 .swatch-name { font-size: 14px; font-weight: 500; }
-.swatch-note { font-size: 11px; color: var(--muted); min-height: 1em; overflow-wrap: anywhere; }
+.swatch-note { font-size: 11px; min-height: 1em; overflow-wrap: anywhere; }
 .swatch-name, .swatch-note { min-width: 0; }
 
 .btn, select {
@@ -527,8 +532,8 @@ tbody tr:hover td { background-color: var(--surface-2); }
 }
 .sticky-name thead th.name { background-color: var(--surface-2); z-index: 2; }
 .sticky-name tbody tr:hover td.name { background-color: var(--surface-2); }
-/* Each team's theme color (--team, set per row) marks its rows; your team's row is tinted with it. */
-tbody tr.mine td { background-color: color-mix(in srgb, var(--team, var(--mine-border)) 14%, var(--surface)); }
+/* Your team's row is tinted with its color. */
+tbody tr.mine td { background-color: color-mix(in srgb, var(--team-line, var(--mine-border)) 14%, var(--surface)); }
 tbody tr.divider td { border-top: 2px solid var(--border); }
 
 .tint { background-image: linear-gradient(hsl(var(--h) var(--tint-sat) var(--tint-light) / var(--tint-alpha)), hsl(var(--h) var(--tint-sat) var(--tint-light) / var(--tint-alpha))); }
@@ -540,21 +545,20 @@ td.nba-team, td.slot, td.pos { font-size: 12px; }
 .player-cell { display: inline-flex; align-items: center; gap: 10px; }
 .today-game { display: inline-flex; flex-direction: column; line-height: 1.2; font-size: 11px; font-weight: 400; color: var(--muted); text-align: left; }
 
-.team-cell { display: inline-flex; align-items: center; gap: 8px; }
-.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--team, #94a3b8); border: 1px solid rgb(0 0 0 / 0.15); }
-/* Team colors used as text: nudged toward the text color so light themes (Mint) stay readable
-   on white and dark ones (Navy) on the dark background. */
-:root { --team-ink: #000; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --team-ink: #fff; } }
-:root[data-theme="dark"] { --team-ink: #fff; }
-[style*="--team"] { --team-text: color-mix(in oklab, var(--team) 65%, var(--team-ink)); }
+/* A team's name on its color. */
+.team-cell {
+  display: inline-flex; align-items: center; max-width: 100%; padding: 1px 8px; border-radius: 6px;
+  background: var(--team-fill, var(--surface-2)); color: var(--text);
+}
 .team-link { text-decoration: none; }
-.team-link:hover, .team-link:focus-visible { color: var(--team-text, inherit); }
 /* In tables and matchup cards the whole cell is the link, not just the name. */
 td .team-link::after, .matchup-side .team-link::after { content: ""; position: absolute; inset: 0; }
 td.name:not(:first-child):has(.team-link), .matchup-side { position: relative; }
 tbody tr:has(td:first-child .team-link) { cursor: pointer; }
-tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .matchup-side:hover .team-link { color: var(--team-text, inherit); }
+.team-cell:has(a:hover, a:focus-visible), tbody tr:hover td:first-child .team-cell, td:hover > .team-cell, .matchup-side:hover .team-cell {
+  background: color-mix(in srgb, var(--team-fill, var(--surface-2)) 88%, var(--text));
+}
+.team-bar .team-cell { background: none; }
 
 .badge {
   display: inline-block;
@@ -599,7 +603,7 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
 .score .chance { font-weight: 500; font-size: 13px; color: var(--muted); min-width: 3.2em; text-align: right; }
 .matchup-side.ahead .score .chance { color: var(--text); }
 .chance-bar { display: flex; gap: 2px; height: 5px; margin: 8px 0 1px; border-radius: 3px; overflow: hidden; }
-.chance-bar span { flex-basis: 0; min-width: 0; background: var(--team, var(--border)); }
+.chance-bar span { flex-basis: 0; min-width: 0; background: var(--team-line, var(--border)); }
 
 /* ---------------------------------------------------------------- projections */
 .projection-section + .projection-section { margin-top: 32px; }
@@ -608,7 +612,7 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
 .projection-delta { font-size: 11px; font-weight: 500; }
 /* mixed toward the text color: the cells behind are tinted */
 .projection-delta.better { color: color-mix(in srgb, var(--win) 55%, var(--text)); }
-.projection-delta.worse { color: color-mix(in srgb, var(--loss) 55%, var(--text)); }
+.projection-delta.worse { color: color-mix(in srgb, var(--loss) 45%, var(--text)); }
 .projection-delta.even { color: color-mix(in srgb, var(--muted) 55%, var(--text)); }
 .projection-matchups { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; }
 .projection-matchup .chance-bar { margin-bottom: 12px; }
@@ -620,7 +624,7 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
   padding: 6px 0; border-top: 1px solid var(--border); font-size: 12px;
   font-variant-numeric: tabular-nums; }
 .chance-category-name { font-family: var(--font-label); font-weight: 600; color: var(--muted); }
-.chance-category span[style*="--team"] { color: var(--team-text); font-weight: 600; }
+.chance-category span[style*="--team-fill"] { color: var(--team-text); font-weight: 600; }
 .chance-category-separator { color: var(--muted); }
 .projection-state { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
 .skeleton-projection-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -704,7 +708,7 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
 .gm-player-copy { display: grid; gap: 2px; min-width: 0; }
 .gm-headshot {
   position: relative; display: grid; place-items: center; align-self: end; width: 44px; height: 48px;
-  overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--team, var(--accent)) 10%, var(--surface));
+  overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--team-line, var(--accent)) 10%, var(--surface));
 }
 .gm-headshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .gm-headshot-fallback { color: var(--muted); font-family: var(--font-label); font-size: 11px; font-weight: 600; }
@@ -747,36 +751,33 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
   gap: 8px;
   text-decoration: none;
   padding: 6px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--team-fill, var(--surface));
   font-size: 14px;
   font-weight: 500;
-  color: var(--muted);
-}
-.team-picker a[aria-current="page"] {
   color: var(--text);
-  border-color: var(--team, var(--accent));
-  box-shadow: inset 0 0 0 1px var(--team, var(--accent));
-  background: color-mix(in srgb, var(--team, var(--accent)) 12%, var(--surface));
 }
+.team-picker a:hover { background: color-mix(in srgb, var(--team-fill, var(--surface)) 88%, var(--text)); }
+.team-picker a[aria-current="page"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); font-weight: 600; }
 
 /* Team page: everything about one team uses its theme color. */
 /* One bar: the team's name, then its summary stats (under the name on narrower screens). */
 .team-bar {
-  --bar-line: color-mix(in srgb, var(--team, var(--border)) 30%, var(--border));
+  --bar-line: color-mix(in srgb, var(--team-fill, var(--border)) 80%, var(--text));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   margin-bottom: 16px;
   overflow: hidden;
   border: 1px solid var(--bar-line);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--team, var(--surface)) 10%, var(--surface));
+  background: var(--team-fill, var(--surface));
   box-shadow: var(--shadow);
 }
 .team-bar .page-head { align-items: center; margin: 0; padding: 12px 16px; }
 .team-bar .page-head h2 { font-size: 24px; overflow-wrap: anywhere; }
-.team-bar .page-head h2 .dot { width: 14px; height: 14px; }
+.team-bar .team-cell { padding: 0; }
+.team-bar .stat-tile .label { color: color-mix(in srgb, var(--text) 85%, var(--team-fill, var(--surface))); }
 .team-bar .team-summary {
   grid-template-columns: repeat(6, auto);
   margin: 0; border: solid var(--bar-line); border-width: 0 0 0 1px; border-radius: 0; background: none; box-shadow: none;
@@ -819,6 +820,7 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
   font-variant-numeric: tabular-nums;
 }
 .rank-chip .cat { font-size: 11px; color: var(--muted); font-weight: 600; }
+.rank-chip.tint .cat { color: color-mix(in srgb, var(--text) 75%, var(--muted)); }
 .rank-chip .rk { font-size: 16px; font-weight: 600; }
 
 /* Team page: category ranks on the left, players per position on the right; stacked when they don't fit. */
@@ -1015,8 +1017,6 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 16px 16px 8px;
-  /* Team colors as chart lines; a lighter step of each on the dark surface. */
-  --line-mix: 100%;
 }
 .chart-legend { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 6px; }
 .legend-item {
@@ -1026,8 +1026,7 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
 }
 .legend-item:hover { background: var(--surface-2); }
 .legend-item[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
-.line-key { width: 16px; height: 2px; border-radius: 1px; flex: none; background: var(--series); }
-.legend-item, .chart-series, .chart-readout-row { --series: color-mix(in oklab, var(--team, #94a3b8) var(--line-mix), white); }
+.line-key { width: 16px; height: 2px; border-radius: 1px; flex: none; background: var(--team-line); }
 .chart-plot { position: relative; }
 .chart-svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
 .chart-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
@@ -1036,13 +1035,13 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
 .chart-grid line { stroke: color-mix(in oklab, var(--muted) 40%, transparent); stroke-width: 1; stroke-dasharray: 4 4; }
 .chart-grid text { fill: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .chart-axis-title { fill: var(--text); font-family: var(--font-label); font-weight: 600; font-size: 13px; }
-.chart-series path { fill: none; stroke: var(--series); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart-series path { fill: none; stroke: var(--team-line); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .chart-series.mine path { stroke-width: 3.5; }
-.chart-dot { fill: var(--series); stroke: var(--surface); stroke-width: 2; visibility: hidden; }
+.chart-dot { fill: var(--team-line); stroke: var(--surface); stroke-width: 2; visibility: hidden; }
 .chart-dot.on { visibility: visible; }
 .chart-series { transition: opacity 0.15s; }
 .chart-series.faded { opacity: 0.15; }
-.chart-crosshair { stroke: #b9bcc1; stroke-width: 2; }
+.chart-crosshair { stroke: var(--crosshair); stroke-width: 2; }
 .chart-hit { fill: transparent; cursor: crosshair; }
 .chart-readout { border-top: 1px solid var(--border); margin-top: 4px; padding: 10px 2px 2px; }
 .chart-readout-title { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
@@ -1057,9 +1056,6 @@ tbody tr:hover td:first-child .team-link, td:has(.team-link):hover .team-link, .
 .chart-table .table-card { box-shadow: none; margin: 6px 0 4px; }
 .chart-table th.name { text-align: left; font-weight: 500; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chart { --line-mix: 72%; } :root:not([data-theme="light"]) .chart-crosshair { stroke: #5b616b; } }
-:root[data-theme="dark"] .chart { --line-mix: 72%; }
-:root[data-theme="dark"] .chart-crosshair { stroke: #5b616b; }
 
 /* ---------------------------------------------------------------- footer */
 /* NBA.com-style type: wide capitals only for the league name and the page title; everything under
@@ -1140,6 +1136,8 @@ thead th, .stat-tile .label, .rank-chip .cat, .toggle-label, .position-counts-la
 .current-week strong { color: var(--accent); }
 .week-dates { font-size: 13px; color: var(--muted); font-weight: 500; }
 .nba-logo { width: 24px; height: 24px; object-fit: contain; flex: none; }
+/* A thin light edge, so the dark logos (Jazz, Nets) show on dark cards. */
+@media (prefers-color-scheme: dark) { .nba-logo { filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff); } }
 .schedule-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .schedule-day { background: var(--surface-2); border-radius: var(--radius); padding: 8px; min-width: 0; }
 .schedule-day.past { opacity: 0.6; }

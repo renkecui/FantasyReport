@@ -30,10 +30,10 @@ export class AccountMenu {
       return;
     }
     this.button = el("button", {
-      type: "button", class: "account-button", "aria-haspopup": "menu", "aria-expanded": "false",
+      type: "button", class: "account-button", style: Widgets.teamStyle(session.team), "aria-haspopup": "menu", "aria-expanded": "false",
       "aria-controls": "account-menu-list", "aria-label": `Logged in as ${session.team}. Account menu`,
       onclick: () => (this.isOpen ? this.close() : this.open()),
-    }, Widgets.dot(session.team), el("span", { class: "account-name" }, session.team),
+    }, el("span", { class: "account-name" }, session.team),
       el("span", { class: "account-caret", "aria-hidden": "true" }, "▾"));
 
     const item = (tag, label, attrs, action) => el(tag, {

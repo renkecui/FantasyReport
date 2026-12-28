@@ -1,6 +1,7 @@
 import { Session } from "../state/session.js";
 import { TeamThemes } from "../state/team-themes.js";
 import { Dom } from "../util/dom.js";
+import { TeamColor } from "../util/team-color.js";
 
 const el = Dom.el;
 
@@ -24,13 +25,12 @@ export class ThemeDialog {
         const owner = themes.takenBy(t.id, team);
         return el("div", { role: "listitem" }, el("button", {
           type: "button", class: "swatch", disabled: Boolean(owner),
-          "aria-pressed": String(t.id === mine), style: { "--team": t.color },
+          "aria-pressed": String(t.id === mine), style: TeamColor.style(t.color),
           // Start on the current theme, not the first free one (which would look selected).
           autofocus: t.id === mine,
           title: owner ? `${t.name}: taken by ${owner}` : t.name,
           onclick: () => choose(t.id),
         },
-          el("span", { class: "swatch-color", "aria-hidden": "true" }),
           el("span", { class: "swatch-name" }, t.name),
           el("span", { class: "swatch-note" }, t.id === mine ? "Current" : owner ?? "")));
       }));

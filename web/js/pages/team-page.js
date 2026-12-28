@@ -51,7 +51,7 @@ export class TeamPage extends Page {
   picker() {
     return el("nav", { class: "team-picker", "aria-label": "Teams" }, this.league.teamNames.map(t =>
       el("a", { href: Widgets.teamHref(t), "aria-current": t === this.name ? "page" : null, style: Widgets.teamStyle(t) },
-        Widgets.dot(t), t + (Session.instance().isMine(t) ? " (you)" : ""))));
+        t + (Session.instance().isMine(t) ? " (you)" : ""))));
   }
 
   summary() {
