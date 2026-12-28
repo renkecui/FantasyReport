@@ -106,7 +106,7 @@ export class SortableTable {
             }, "Reset") : null));
       })));
 
-    const body = el("tbody", {}, this.#sortedRows().map(([r, i]) => el("tr", {
+    const body = el("tbody", { onclick: SortableTable.#openRow }, this.#sortedRows().map(([r, i]) => el("tr", {
       class: this.options.rowClass ? this.options.rowClass(r, i, !!s) : null,
       style: this.options.rowStyle ? this.options.rowStyle(r) : null,
     }, this.columns.map((c, ci) => {
@@ -119,5 +119,13 @@ export class SortableTable {
     }))));
 
     this.card.replaceChildren(el("table", {}, head, body));
+  }
+
+  /** A click on a row whose first cell links to a team follows that link, so the whole row is the
+   *  target. Clicks on the row's own links and buttons, or while selecting text, keep their job. */
+  static #openRow(event) {
+    if (event.target.closest("a, button, input, select") || String(getSelection())) return;
+    const link = event.target.closest("tr")?.querySelector("td:first-child .team-link");
+    if (link) location.hash = link.getAttribute("href");
   }
 }

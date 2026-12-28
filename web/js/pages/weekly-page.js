@@ -43,7 +43,7 @@ export class WeeklyPage extends Page {
     };
     const ahead = x => this.showChance && this.chance.of(x.team)?.win > 0.5;
     const side = x => el("div", { class: "matchup-side" + (x.result === "W" ? " winner" : "") + (ahead(x) ? " ahead" : ""), style: Widgets.teamStyle(x.team) },
-      Widgets.team(x.team), el("span", { class: "score" }, pct(x), Format.score(x), Widgets.result(x)));
+      Widgets.team(x.team), el("span", { class: "score" }, pct(x), Format.score(x), x.result === "Live" ? null : Widgets.result(x)));
     const cards = [];
     for (const r of rows) {
       if (seen.has(r.team)) continue;
@@ -73,7 +73,7 @@ export class WeeklyPage extends Page {
       { key: "team", label: "Team", cls: "name", dir: "asc", value: r => r.team.toLowerCase(), cell: r => Widgets.team(r.team) },
       { key: "opp", label: "Opponent", cls: "name", group: "Matchup", dir: "asc", value: r => r.opponent.toLowerCase(),
         cell: r => Widgets.team(r.opponent) },
-      { key: "result", label: "Result", group: "Matchup", value: r => Widgets.RESULT_ORDER[r.result] ?? 0, cell: Widgets.result },
+      ...(this.week.final ? [{ key: "result", label: "Result", group: "Matchup", value: r => Widgets.RESULT_ORDER[r.result] ?? 0, cell: Widgets.result }] : []),
       ...(this.showChance ? [{ key: "win", label: "Win %", group: "Matchup",
         title: "Chance to win the matchup: the score so far plus the rest of the week played out " +
           `${this.chance.simulations.toLocaleString()} times from season averages and games left`,
