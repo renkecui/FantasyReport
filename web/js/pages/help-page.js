@@ -71,7 +71,7 @@ export class HelpPage extends Page {
       ["Show as table", "The same numbers as a table."],
     ]],
     ["Your account", null, [
-      ["Logging in", "Your username is your fantasy team's name, as on ESPN (any capitals). The password is the league password; ask the commissioner if you don't have it. Tick Remember me to stay logged in on this device."],
+      ["Logging in", "Your username is your fantasy team's name, as on ESPN (any capitals). The password is your team's own password from the commissioner, or the league password if your team doesn't have one yet. Tick Remember me to stay logged in on this device: it lasts 30 days and renews itself while you keep using the site."],
       ["Team theme", "Tap your team's name at the top right (on a phone, under the page tabs) and choose Team theme… to pick a color no other team has. Everyone sees your team in that color, in a lighter version in light mode and a darker one in dark mode."],
       ["Light and dark mode", "The site follows your device's setting and switches by itself when that changes."],
       ["Log out / switch team", "In the same menu. It brings back the login screen, where you can log in as another team."],

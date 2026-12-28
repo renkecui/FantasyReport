@@ -24,7 +24,7 @@ flowchart LR
     U["Browser<br/>web/js"] -- "page + league.json" --> P["GitHub Pages"]
     U -- "login, themes" --> W["Cloudflare Worker<br/>worker/"]
     W -- "team names" --> P
-    W --> K[("Workers KV<br/>theme picks, rate limits")]
+    W --> K[("Workers KV<br/>theme picks, team passwords, session versions")]
 ```
 
 ## How a run works
@@ -156,7 +156,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/preferences.js` | `Preferences` (singleton) | The viewer's switch choices, kept in `localStorage` |
 | `state/league.js` | `League` (singleton) | Loads `league.json` and answers lookups (standings, a team's history) |
 | `state/api-client.js` | `ApiClient` (singleton) | Calls the Worker; its address is the `nbafantasy-api` meta tag in `index.html` |
-| `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage` |
+| `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage`; keeps the renewed token `/me` sends |
 | `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
 | `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: active-slot starter games whose NBA game has begun this week (OUT/DNP included) / games scheduled in the starting lineups saved on ESPN for every day of the matchup; a missing saved day falls back to a games-left estimate from the current roster |
 | `state/team-leaders.js` | `TeamLeaders` | Season and selected-week player leaders from credited stats for one team or the whole league; used by the Teams, Weekly and Season pages for PTS, REB, AST, STL, BLK, 3PM and highest TO |
@@ -170,7 +170,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `components/stat-leaders.js` | `StatLeaders` | The shared seven-card player-leader grid used by the Teams, Weekly and Season pages |
 | `components/best-performances.js` | `BestPerformanceCards` | Single-game best-performance cards; league-wide cards match Stat leaders and collapse multi-player ties behind their tie count, while the dense Teams-page section has a distinct record-panel treatment |
 | `components/account-menu.js` | `AccountMenu` | The header's menu for the logged-in team: "My team", "Team theme…" and "Log out / switch team" |
-| `components/login-gate.js` | `LoginGate` | The login screen shown until someone logs in (username = team name, any case; league password) |
+| `components/login-gate.js` | `LoginGate` | The login screen shown until someone logs in (username = team name, any case; the team's own password or the league password) |
 | `components/theme-dialog.js` | `ThemeDialog` | Pick a free theme |
 | `pages/page.js` → `season-page.js`, `weekly-page.js`, `projections-page.js`, `gm-page.js`, `team-page.js`, `schedule-page.js`, `charts-page.js`, `help-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `ProjectionsPage`, `GmPage`, `TeamPage`, `SchedulePage`, `ChartsPage`, `HelpPage` | One class per page; the base class builds the category columns. `HelpPage` (linked from the footer) explains every page, with a contents sidebar that jumps between sections (`#/help/<section>` opens at one); update its text when a page changes |
 | `components/line-chart.js` | `LineChart` | A one-line-per-team SVG chart (legend, crosshair with a readout under the chart, table view); on a narrow chart the week labels shorten to numbers, and skip weeks if they still don't fit |
@@ -198,16 +198,21 @@ no switch on the site.
 |---|---|---|
 | `index.js` | (none) | Worker entry point: every request goes to `ApiWorker`, the crons to `UpdateTrigger` |
 | `update-trigger.js` | `UpdateTrigger` | Every 10 minutes from 9 AM to 2:30 AM New York time, starts the "Update league data" workflow on GitHub (`GITHUB_TOKEN` secret) |
-| `api-worker.js` | `ApiWorker` | Routes `GET /themes`, `POST /login`, `GET /me`, `PUT /me/theme`; CORS for the site |
-| `login-service.js` | `LoginService` | Checks team + league password (compared via SHA-256 digests), issues a session token |
-| `session-token.js` | `SessionToken` | Signs and verifies tokens (HMAC-SHA256). The key includes the password, so changing it logs everyone out |
-| `rate-limiter.js` | `RateLimiter` | Five tries per connection per 15 minutes, counted in Workers KV |
+| `api-worker.js` | `ApiWorker` | Routes `GET /themes`, `POST /login`, `GET /me` (also hands out a renewed token), `PUT /me/theme`; CORS for the site |
+| `login-service.js` | `LoginService` | Checks team + password: the team's own (`TeamCredentials`) or, without one, the league password (compared via SHA-256 digests); issues a session |
+| `password-hash.js` | `PasswordHash` | Salted PBKDF2-SHA256 hashes (`pbkdf2$<iterations>$<salt>$<hash>`), made by `worker/scripts/team-password.mjs` |
+| `team-credentials.js` | `TeamCredentials` | Each team's password hash in Workers KV (`team-password:<team>`), and the tag tokens carry so a new password logs that team out |
+| `sessions.js` | `Sessions` | Issues, verifies and renews tokens: 12 hours, or 30 days sliding with "Remember me", never past `SESSION_END`; checks the team's session version and password tag |
+| `session-versions.js` | `SessionVersions` | Each team's session version in Workers KV (`session-version:<team>`); raising it logs that team out |
+| `session-token.js` | `SessionToken` | Signs and verifies tokens (HMAC-SHA256). The key includes the league password, so changing it logs everyone out |
+| `login-guard.js` | `LoginGuard` | Rate limits with Workers Rate Limiting bindings (no KV write per attempt): 5 tries a minute per IP (IPv6 per /64); too many wrong passwords league-wide lock the league password for 15 minutes (one KV key) |
 | `theme-registry.js` | `ThemeRegistry` | Theme picks in Workers KV; refuses a theme another team has (409) |
 | `league-teams.js` | `LeagueTeams` | The valid team names, read from the published `league.json` |
-| `http.js`, `http-error.js` | `Http`, `HttpError` | JSON responses, CORS headers, request bodies, errors |
+| `http.js`, `http-error.js` | `Http`, `HttpError` | JSON responses (all with `nosniff`), CORS headers, request bodies (JSON only, 415 otherwise; at most 4 KB, 413), errors |
 
-The league password and token key are Worker secrets, never in the repo. `worker/test/` runs with
-`node --test` against an in-memory KV.
+The league password and token key are Worker secrets, never in the repo; team passwords exist only
+as salted hashes in KV. `worker/test/` runs with `node --test` against an in-memory KV and fake
+rate-limit bindings.
 
 ## Data model
 

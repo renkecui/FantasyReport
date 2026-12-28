@@ -6,7 +6,8 @@ const el = Dom.el;
 
 /**
  * The full-page login screen shown instead of the site until someone logs in.
- * Username = your team name (any capitalization), password = the league password.
+ * Username = your team name (any capitalization), password = the team's own password, or the
+ * league password for a team that doesn't have one yet.
  */
 export class LoginGate {
   constructor(container, onDone) {
@@ -67,7 +68,7 @@ export class LoginGate {
       el("datalist", { id: "login-teams" }, teams.map(t => el("option", { value: t }))),
       el("label", { for: "login-password" }, "Password"), password,
       el("p", { class: "hint", id: "login-password-hint" },
-        "Hint: the league password. Ask the commissioner if you don't have it."),
+        "Your team's password from the commissioner, or the league password if your team doesn't have its own yet."),
       el("label", { class: "check" }, remember, " Remember me on this device"),
       error,
       submit);
