@@ -52,8 +52,8 @@ export class ProjectionsPage extends Page {
     const verdict = close ? "even" : favorable > 0 ? "better" : "worse";
     return el("span", { class: "projection-cell" },
       el("span", { class: "projection-value" }, Format.perWeek(cat, value)),
-      el("span", { class: `projection-delta ${verdict}` }, `${sign}${amount} vs avg`,
-        close ? null : el("span", { class: "sr-only" }, ` (${verdict})`)));
+      el("span", { class: `projection-delta ${verdict}` }, `${sign}${amount}`,
+        el("span", { class: "sr-only" }, ` vs average${close ? "" : ` (${verdict})`}`)));
   }
 
   projectionColumns(rows) {
