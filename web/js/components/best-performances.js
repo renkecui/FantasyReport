@@ -1,26 +1,26 @@
 import { Dom } from "../util/dom.js";
 import { Format } from "../util/format.js";
-import { Widgets } from "./widgets.js";
 
 const el = Dom.el;
 
 /** Record-style single-game performance cards, deliberately distinct from cumulative leaders. */
 export class BestPerformanceCards {
-  static team(team) {
-    return el("span", { class: "performance-team", style: Widgets.teamStyle(team) },
-      Widgets.dot(team), el("a", { class: "team-link", href: Widgets.teamHref(team) }, team));
+  static weeks(performance) {
+    return performance.weeks || (performance.week != null ? [performance.week] : []);
   }
 
-  static entry(performance, { showTeam, showWeek }) {
-    const meta = [];
-    const teams = performance.teams || (performance.team ? [performance.team] : []);
-    const weeks = performance.weeks || (performance.week != null ? [performance.week] : []);
-    if (showTeam) meta.push(...teams.map(team => BestPerformanceCards.team(team)));
-    if (showWeek) meta.push(...weeks.map(week => el("a", { class: "performance-week", href: `#/weekly/${week}` },
-      `Week ${week}`)));
+  /** "Week 3, 4, 9", each number linking to its week. */
+  static weekLinks(weeks) {
+    const links = weeks.flatMap((week, i) => [i ? ", " : "",
+      el("a", { class: "performance-week", href: `#/weekly/${week}` }, String(week))]);
+    return el("div", { class: "performance-meta" }, weeks.length > 1 ? "Weeks " : "Week ", links);
+  }
+
+  static entry(performance, { showWeek }) {
+    const weeks = BestPerformanceCards.weeks(performance);
     return el("div", { class: "performance-entry" },
       el("div", { class: "performance-player" }, performance.name),
-      meta.length ? el("div", { class: "performance-meta" }, meta) : null);
+      showWeek && weeks.length ? BestPerformanceCards.weekLinks(weeks) : null);
   }
 
   /** One player can match a season record in several weeks; a tie count is people, not games. */
@@ -56,7 +56,10 @@ export class BestPerformanceCards {
     const entries = options.collapseTies ? BestPerformanceCards.players(result.entries) : result.entries;
     const displayed = { ...result, entries };
     const names = entries.length
-      ? entries.map(entry => `${entry.name}${entry.teams?.length ? ` (${entry.teams.join(", ")})` : entry.team ? ` (${entry.team})` : ""}${options.showWeek ? `, ${entry.weeks?.map(week => `Week ${week}`).join(", ") || `Week ${entry.week}`}` : ""}`).join(" / ")
+      ? entries.map(entry => {
+        const weeks = BestPerformanceCards.weeks(entry);
+        return options.showWeek && weeks.length ? `${entry.name}, Week ${weeks.join(", ")}` : entry.name;
+      }).join(" / ")
       : "No game data";
     return el("div", { class: "performance-card", title: `${result.category}: ${names}${result.value == null ? "" : ` (${value})`}` },
       el("div", { class: "performance-category" }, result.category),
@@ -65,7 +68,7 @@ export class BestPerformanceCards {
   }
 
   static grid(results, options = {}) {
-    const settings = { showTeam: false, showWeek: false, collapseTies: false, ...options };
+    const settings = { showWeek: false, collapseTies: false, ...options };
     return el("div", { class: "performance-grid" },
       results.map(result => BestPerformanceCards.card(result, settings)));
   }

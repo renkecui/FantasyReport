@@ -70,7 +70,7 @@ export class SeasonPage extends Page {
     if (!weeks.some(week => Object.values(week.players || {}).some(players => players.length))) return null;
     return el("section", { class: "stat-leaders" },
       el("h3", { class: "section-title" }, "Season stat leaders"),
-      StatLeaders.grid(TeamLeaders.forLeague(weeks).season(), name => this.league.playerTeam(name)));
+      StatLeaders.grid(TeamLeaders.forLeague(weeks).season()));
   }
 
   /** Best individual NBA game in each counting category across the included season weeks. */
@@ -80,7 +80,7 @@ export class SeasonPage extends Page {
     if (!results.some(result => result.entries.length)) return null;
     return el("section", { class: "best-performances league-performances" },
       el("h3", { class: "section-title" }, "Season-best performances"),
-      BestPerformanceCards.grid(results, { showTeam: true, showWeek: true, collapseTies: true }));
+      BestPerformanceCards.grid(results, { showWeek: true, collapseTies: true }));
   }
 
   render() {

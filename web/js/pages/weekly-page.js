@@ -102,7 +102,7 @@ export class WeeklyPage extends Page {
     const leaders = TeamLeaders.forLeague([this.week]).week(this.week.number);
     return el("section", { class: "stat-leaders" },
       el("h3", { class: "section-title" }, "Weekly stat leaders"),
-      StatLeaders.grid(leaders, name => this.league.playerTeam(name)));
+      StatLeaders.grid(leaders));
   }
 
   /** Best individual NBA game in each counting category across this fantasy week. */
@@ -111,7 +111,7 @@ export class WeeklyPage extends Page {
     if (!results.some(result => result.entries.length)) return null;
     return el("section", { class: "best-performances league-performances" },
       el("h3", { class: "section-title" }, "Week-best performances"),
-      BestPerformanceCards.grid(results, { showTeam: true, collapseTies: true }));
+      BestPerformanceCards.grid(results, { collapseTies: true }));
   }
 
   render() {
