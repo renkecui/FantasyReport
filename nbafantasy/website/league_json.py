@@ -64,9 +64,8 @@ class LeagueJson:
             "rosters": {t: self._roster(t) for t in teams},
             # ESPN's available-player pool, best-first, for matchup-focused waiver suggestions.
             "free_agents": [self._player(p, include_weeks=False) for p in data.free_agents],
-            # each NBA team's games from today on, for "today's game" next to its players
-            "nba_schedule": {t: list(g) for t, g in sorted(data.nba_schedule.items())},
             # the whole season's games and the fantasy weeks' dates, for the Schedule page
+            # and "today's game" next to the Teams page's players
             "nba_games": [{k: g[k] for k in ("start", "away", "home", "tbd") if k in g} for g in data.nba_games],
             "fantasy_weeks": list(data.fantasy_weeks),
             # live weekly projections and matchup/category win chances

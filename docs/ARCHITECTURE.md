@@ -164,7 +164,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/league.js` | `League` (singleton) | Loads `league.json` and answers lookups (standings, a team's history) |
 | `state/api-client.js` | `ApiClient` (singleton) | Calls the Worker; its address is the `nbafantasy-api` meta tag in `index.html` |
 | `state/session.js` | `Session` (singleton) | Who is logged in: the Worker's signed token (never the password), in `localStorage` with "Remember me", else `sessionStorage`; keeps the renewed token `/me` sends |
-| `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (Schedule page) |
+| `state/nba-schedule.js` | `NbaSchedule` | The season's NBA games by day and by fantasy week (`League.schedule`) |
 | `state/starter-games.js` | `StarterGames` | The Teams page's "Starter games" tile: active-slot starter games whose NBA game has begun this week (OUT/DNP included) / games scheduled in the starting lineups saved on ESPN for every day of the matchup; a missing saved day falls back to a games-left estimate from the current roster |
 | `state/team-leaders.js` | `TeamLeaders` | Season and selected-week player leaders from credited stats for one team or the whole league; used by the Teams, Weekly and Season pages for PTS, REB, AST, STL, BLK, 3PM and highest TO |
 | `state/best-performances.js` | `BestPerformances` | Season and selected-week single-game highs in seven counting categories, including highest TO and preserving the fantasy team credited with each performance |
@@ -225,7 +225,7 @@ rate-limit bindings.
 
 | Class | Holds |
 |---|---|
-| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`; players include ESPN roster percentage and acquisition context when available), `free_agents`, `season_year`, `draft_order`, `refreshed_on` (the New York date of the last update that read everything from ESPN), playoff settings and future fantasy matchups, and the NBA schedule: `nba_schedule` (each NBA team's games for the next 8 days), `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
+| `LeagueData` | `teams` (ESPN order), `weeks`, `rosters` (team name → `TeamRoster`; players include ESPN roster percentage and acquisition context when available), `free_agents`, `season_year`, `draft_order`, `refreshed_on` (the New York date of the last update that read everything from ESPN), playoff settings and future fantasy matchups, and the NBA schedule: `nba_games` (the whole season) and `fantasy_weeks` (each week's dates) |
 | `Week` | `number`, `final` (finished or in progress), `rows`, `players` (team name → its `TeamPlayerWeek`s) |
 | `MatchupRow` | One team's side of a matchup: opponent, category W/L/T, result (`W`/`L`/`T`/`Live`), the 9 category stats |
 | `TeamRoster` | A team's `players`, sortable into lineup order |
@@ -238,7 +238,7 @@ For TO, fewer is better.
 
 ## Website
 
-`league.json` (schema version 4) holds:
+`league.json` (schema version 5) holds:
 
 - `title`, `season_year`, `generated_at`, `categories`, `lower_is_better` (TO), `player_stats`
 - `teams`: names in ESPN order (no "my team": the site uses whoever is logged in)
@@ -278,13 +278,12 @@ For TO, fewer is better.
 - `free_agents`: ESPN's top 100 available players with the same ID, per-game stat, position, NBA-team
   and injury fields as roster players (but no team roster or weekly history). The GM page uses this
   optional pool for waiver suggestions; a failed ESPN request publishes an empty list.
-- `nba_schedule`: each NBA team (by ESPN abbreviation, e.g. `ORL`) → its games in the next 8 days
-  (`start` in UTC, `opp`, `home`, `tbd`). The Teams page shows today's game (New York date) after
-  each player's name: opponent (`@` for away) over the tip-off time, or `-`.
 - `nba_games`: every NBA game this season (`start` in UTC, `away`, `home`, `tbd` when only the day
   is set), and `fantasy_weeks`: each fantasy week's first and last day, Monday to Sunday (from the
   league's matchup periods, so a longer week such as the All-Star break is one week). The Schedule
-  page shows them; if ESPN doesn't send the schedule, the update still runs and the page is empty.
+  page shows them, and the Teams page shows today's game (New York date) after each player's name:
+  opponent (`@` for away) over the tip-off time, or `-`. If ESPN doesn't send the schedule, the update
+  still runs, the Schedule page is empty and the Teams page leaves today's games out.
 - `win_chance`: `{"week", "simulations", "teams": {team: {"win": 0.62, "categories": {"FG%": 0.71, ...}, "projected": {"FG%": 0.481, ...}}}}`,
   each team's chance to win its matchup in the week in progress and each category (a tie counts
   half), or `{}` with no week in progress or no NBA schedule. `WinChance` starts from the category

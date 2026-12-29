@@ -1,6 +1,8 @@
 import json
+import re
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
 
 from nbafantasy.models.categories import Categories
 from nbafantasy.website.league_json import LeagueJson
@@ -166,6 +168,11 @@ class LeagueJsonTest(unittest.TestCase):
             team: 6, "Not a team": 9}}}
         payload = json.loads(LeagueJson(self.data, "T", 2027).to_text())
         self.assertEqual(payload["starter_games"]["scheduled"], {"2026-12-04": {team: 6}})
+
+    def test_the_website_expects_this_schema_version(self):
+        source = (Path(__file__).parent.parent / "web/js/state/league.js").read_text(encoding="utf-8")
+        found = re.search(r"static SCHEMA_VERSION = (\d+);", source)
+        self.assertEqual(int(found.group(1)), LeagueJson.SCHEMA_VERSION)
 
     def test_payload_is_json_and_has_no_config_fields(self):
         text = json.dumps(self.p)

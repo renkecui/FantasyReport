@@ -135,8 +135,10 @@ export class App {
     this.redrawPending = false;
     document.body.classList.toggle("locked", locked);
     this.account.render();
-    if (locked) this.gate.render();
-    else this.router.show({ redraw: true });
+    if (locked) {
+      Dom.closeDialogs();
+      this.gate.render();
+    } else this.router.show({ redraw: true });
   }
 
   renderHeader() {

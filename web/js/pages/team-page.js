@@ -4,6 +4,7 @@ import { StatLeaders } from "../components/stat-leaders.js";
 import { Widgets } from "../components/widgets.js";
 import { Page } from "./page.js";
 import { BestPerformances } from "../state/best-performances.js";
+import { NbaSchedule } from "../state/nba-schedule.js";
 import { Session } from "../state/session.js";
 import { StarterGames } from "../state/starter-games.js";
 import { TeamLeaders } from "../state/team-leaders.js";
@@ -134,7 +135,7 @@ export class TeamPage extends Page {
     const box = el("section", { class: "stat-leaders" });
     const draw = () => {
       const week = this.league.weeks[this.leaderWeekIndex];
-      box.replaceChildren(
+      Dom.keepFocus(box, () => box.replaceChildren(
         el("h3", { class: "section-title" }, "Stat leaders"),
         el("h4", { class: "leader-period-title" }, "Season totals"),
         StatLeaders.grid(leaders.season()),
@@ -144,7 +145,7 @@ export class TeamPage extends Page {
             this.leaderWeekIndex = i;
             draw();
           })),
-        StatLeaders.grid(leaders.week(week.number)));
+        StatLeaders.grid(leaders.week(week.number))));
     };
     draw();
     return box;
@@ -166,7 +167,7 @@ export class TeamPage extends Page {
     const box = el("details", { class: "best-performances team-performances" });
     const draw = () => {
       const week = this.league.weeks[this.performanceWeekIndex];
-      box.replaceChildren(
+      Dom.keepFocus(box, () => box.replaceChildren(
         el("summary", { class: "performance-summary" },
           el("span", { class: "performance-heading" },
             el("span", { class: "performance-kicker" }, "Single-game records"),
@@ -182,7 +183,7 @@ export class TeamPage extends Page {
             this.performanceWeekIndex = i;
             draw();
           })),
-        BestPerformanceCards.grid(performances.week(week.number)));
+        BestPerformanceCards.grid(performances.week(week.number))));
     };
     draw();
     return box;
@@ -271,9 +272,9 @@ export class TeamPage extends Page {
   /** The roster's switches and table, redrawn together when a switch changes. */
   roster() {
     const box = el("div", { class: "roster" });
-    const draw = () => box.replaceChildren(
+    const draw = () => Dom.keepFocus(box, () => box.replaceChildren(
       this.rosterControls(draw) ?? "",
-      this.rosterTable());
+      this.rosterTable()));
     draw();
     return box;
   }
@@ -294,15 +295,16 @@ export class TeamPage extends Page {
   }
 
   /** Small gray text after a player's name: today's opponent (@ for away) over the tip-off time in
-   *  New York time, like ESPN's roster; "-" with no game. Nothing for older data without schedules. */
+   *  New York time, like ESPN's roster; "-" with no game. Nothing when league.json has no NBA schedule. */
   todayGame(p) {
-    if (!this.league.hasNbaSchedule) return null;
-    const g = this.league.gameToday(p.nba_team);
-    if (!g) return el("span", { class: "today-game", title: "No game today" }, "-");
-    const time = g.tbd ? "TBD" : new Date(g.start).toLocaleTimeString("en-US",
+    const schedule = this.league.schedule;
+    if (!schedule.available) return null;
+    const today = schedule.teamOn(p.nba_team, NbaSchedule.nyDate(new Date()));
+    if (!today) return el("span", { class: "today-game", title: "No game today" }, "-");
+    const time = today.game.tbd ? "TBD" : new Date(today.game.start).toLocaleTimeString("en-US",
       { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
-    const opp = (g.home ? "" : "@") + g.opp;
-    return el("span", { class: "today-game", title: `Today: ${g.home ? "vs" : "at"} ${g.opp}, ${time} ET` },
+    const opp = (today.home ? "" : "@") + today.opp;
+    return el("span", { class: "today-game", title: `Today: ${today.home ? "vs" : "at"} ${today.opp}, ${time} ET` },
       el("span", {}, opp), el("span", {}, time));
   }
 

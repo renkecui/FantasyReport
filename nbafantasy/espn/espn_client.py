@@ -1,7 +1,7 @@
 import json
 import urllib.request
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime
 from itertools import combinations
 from typing import Dict
 from zoneinfo import ZoneInfo
@@ -29,7 +29,6 @@ class EspnClient:
     HEALTHY = (None, "ACTIVE", "NORMAL")
     STATUS_ABBR = {"DAY_TO_DAY": "DTD", "OUT": "O", "INJURY_RESERVE": "IR", "SUSPENSION": "SUSP"}
     FINISHED = ("HOME", "AWAY", "TIE")
-    SCHEDULE_DAYS = 8  # NBA games kept from today on: today's for the Teams page, the week ahead for later
     FREE_AGENT_COUNT = 100  # enough choices for category and schedule fits without bloating league.json
     # Public: ESPN's fantasy basketball game, including the season it currently runs (currentSeasonId).
     GAME_URL = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba"
@@ -162,7 +161,6 @@ class EspnClient:
                                                             today=(league.scoringPeriodId, today_starters),
                                                             player_names=player_names, scheduled=scheduled,
                                                             nba_teams=nba_teams),
-                          nba_schedule=self._nba_schedule(league),
                           regular_season_weeks=regular_season, playoff_team_count=playoff_teams,
                           future_matchups=self.future_matchups(league, names, current, regular_season),
                           **season)
@@ -236,55 +234,15 @@ class EspnClient:
         return out
 
     def _nba_season(self, league):
-        """{"nba_games", "fantasy_weeks"} for the Schedule page; empty if ESPN didn't send the schedule."""
+        """{"nba_games", "fantasy_weeks"} for the website; empty if ESPN didn't send the schedule."""
         try:
             from espn_api.basketball.constant import PRO_TEAM_MAP
             games = NbaSeason.games(league.pro_schedule, PRO_TEAM_MAP)
             periods = getattr(getattr(league, "settings", None), "matchup_periods", None)
             return {"nba_games": games, "fantasy_weeks": NbaSeason.fantasy_weeks(games, periods)}
         except Exception as e:  # a nice-to-have: never fail the whole update for it
-            Logger().warning(f"Couldn't read the NBA season schedule from ESPN ({e}); the Schedule page will be empty.")
+            Logger().warning(f"Couldn't read the NBA season schedule from ESPN ({e}); the website won't show NBA games.")
             return {"nba_games": [], "fantasy_weeks": []}
-
-    def _nba_schedule(self, league):
-        """The NBA games from today on (see nba_schedule); empty if ESPN didn't send the schedule."""
-        try:
-            from espn_api.basketball.constant import PRO_TEAM_MAP
-            return self.nba_schedule(league.pro_schedule, league.scoringPeriodId, PRO_TEAM_MAP)
-        except Exception as e:  # a nice-to-have: never fail the whole update for it
-            Logger().warning(f"Couldn't read the NBA schedule from ESPN ({e}); the website won't show today's games.")
-            return {}
-
-    @classmethod
-    def nba_schedule(cls, pro_schedule, today, team_abbr, days=SCHEDULE_DAYS):
-        """{team: [{"start", "opp", "home"}]} for the games in the next `days` scoring periods (days),
-        starting with today's.
-
-        pro_schedule: espn_api League.pro_schedule, {proTeamId: {"<scoring period>": [game, ...]}},
-        where a game has "date" (ms since 1970), "homeProTeamId", "awayProTeamId" and "startTimeTBD".
-        today: the current scoring period. team_abbr: {proTeamId: "ORL", ...}."""
-        out = {}
-        for team_id, periods in (pro_schedule or {}).items():
-            team = team_abbr.get(team_id)
-            if not team or team == "FA":
-                continue
-            games = []
-            for period, entries in (periods or {}).items():
-                if not str(period).isdigit() or not today <= int(period) < today + days:
-                    continue
-                for g in entries or []:
-                    home = g.get("homeProTeamId") == team_id
-                    opp = team_abbr.get(g.get("awayProTeamId") if home else g.get("homeProTeamId"))
-                    if opp and g.get("date"):
-                        start = datetime.fromtimestamp(g["date"] / 1000, timezone.utc)
-                        game = {"start": start.isoformat(timespec="minutes").replace("+00:00", "Z"),
-                                "opp": opp, "home": home}
-                        if g.get("startTimeTBD"):
-                            game["tbd"] = True  # the day is set, the time isn't yet
-                        games.append(game)
-            if games:
-                out[team] = sorted(games, key=lambda x: x["start"])
-        return out
 
     def _live_schedule(self, league, current):
         """ESPN's matchups of the week in progress with their live scores and today's lineups

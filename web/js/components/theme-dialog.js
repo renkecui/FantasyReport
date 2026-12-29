@@ -21,10 +21,10 @@ export class ThemeDialog {
 
     const draw = () => {
       const mine = themes.assignments[team];
-      grid.replaceChildren(...themes.catalog.map(t => {
+      Dom.keepFocus(grid, () => grid.replaceChildren(...themes.catalog.map(t => {
         const owner = themes.takenBy(t.id, team);
         return el("div", { role: "listitem" }, el("button", {
-          type: "button", class: "swatch", disabled: Boolean(owner),
+          type: "button", class: "swatch", "data-focus-key": t.id, disabled: Boolean(owner),
           "aria-pressed": String(t.id === mine), style: TeamColor.style(t.color),
           // Start on the current theme, not the first free one (which would look selected).
           autofocus: t.id === mine,
@@ -33,7 +33,7 @@ export class ThemeDialog {
         },
           el("span", { class: "swatch-name" }, t.name),
           el("span", { class: "swatch-note" }, t.id === mine ? "Current" : owner ?? "")));
-      }));
+      })));
     };
 
     const choose = async id => {
