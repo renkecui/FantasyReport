@@ -114,8 +114,8 @@ Good to know:
 
 ## 5. (Optional) Turn on login and team themes (Cloudflare Worker)
 
-Every team already has its own color on the website. To let people **log in** (their team +
-the league password) and **pick their team's color theme**, run the small API in `worker/` on
+Every team already has its own color on the website. To let people **log in** (their team + its
+own password, or the shared league password) and **pick their team's color theme**, run the small API in `worker/` on
 Cloudflare's free plan. Without it, login is hidden and every team keeps its default theme.
 Everything below happens in a browser; the **Deploy Worker** workflow (`.github/workflows/worker.yml`)
 tests and deploys `worker/` from GitHub.
@@ -158,16 +158,37 @@ tests and deploys `worker/` from GitHub.
 
    Copy the token and add it in Cloudflare (**nbafantasy-api → Settings → Variables and Secrets**) as
    a **Secret** named `GITHUB_TOKEN`. Without it, GitHub's own schedule still runs, just less reliably.
+9. **Give each team its own password** (recommended; until you do, a team logs in with the league
+   password, so anyone who knows it can log in as any team). On a computer with Node.js:
+   ```
+   cd worker && npm install && npx wrangler login
+   node scripts/team-password.mjs "Team Name"
+   ```
+   It prints a random password for that team and a `npx wrangler kv key put --binding KV --remote
+   'team-password:Team Name' 'pbkdf2$…'` command; run it as printed (single quotes, so the shell
+   leaves the `$` alone) (it stores only a salted
+   PBKDF2 hash in the Worker's KV) and give the password to the team. From then on the league
+   password no longer works for that team, and the team is logged out everywhere. Run it again to
+   change a team's password; `npx wrangler kv key delete --binding KV --remote "team-password:Team Name"`
+   puts the team back on the league password. Use the team name exactly as on ESPN.
 
 Good to know:
 - Any push that changes `worker/` (or `web/themes.json`, `web/js/shared/`) redeploys the Worker. Deploys
   never touch its secrets.
-- **Changing the password**: edit `LEAGUE_PASSWORD` in the Worker's **Variables and Secrets**.
-  Everyone is logged out.
-- **"Remember me"** keeps people logged in until `SESSION_END` in `worker/wrangler.toml` (the end of
-  the season); without it, a login lasts 12 hours or until the browser closes.
-- Five wrong passwords from one connection lock login for 15 minutes.
-- **The token expires**: make a new one (step 8) and replace `GITHUB_TOKEN`. Until then the updates
+- **Changing the league password**: edit `LEAGUE_PASSWORD` in the Worker's **Variables and Secrets**.
+  Everyone is logged out. **Changing one team's password**: step 9 again; only that team is logged out.
+- **Logging out one team everywhere** (e.g. a lost phone): raise its session version, from `worker/`:
+  `npx wrangler kv key put --binding KV --remote "session-version:Team Name" 1` (then 2, 3, … next
+  time). Its logins stop working within about a minute; other teams are untouched.
+- **"Remember me"** keeps people logged in for 30 days, renewed while they keep using the site; without
+  it, a login lasts 12 hours or until the browser closes. No login lasts past `SESSION_END` in
+  `worker/wrangler.toml` (the end of the season); once that date has passed it no longer applies, so
+  move it to the next season's end.
+- Login is rate limited without using KV writes (Workers Rate Limiting, `[[ratelimits]]` in
+  `worker/wrangler.toml`): 5 tries a minute per connection, and after 10 wrong passwords in a minute
+  across the league the shared league password is turned off for 15 minutes (teams with their own
+  password can still log in).
+- **The GitHub token expires**: make a new one (step 8) and replace `GITHUB_TOKEN`. Until then the updates
   fall back to GitHub's schedule. The Worker's **Logs** show each start or refusal.
 - The site's address is in `ALLOWED_ORIGINS` in `worker/wrangler.toml`; only that site can use the API.
 - Worker tests run in the workflow. To work on it on a computer: `cd worker && npm install && npm test`;

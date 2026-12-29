@@ -12,16 +12,32 @@ preview_urls = false
 [vars]
 LEAGUE_JSON_URL = "https://renkecui.github.io/FantasyReport/league.json"
 ALLOWED_ORIGINS = "https://renkecui.github.io"
-# "Remember me" logins last until this date (end of the season).
+# No login lasts past this date (end of the season). "Remember me" lasts 30 days, renewed while in use.
 SESSION_END = "2027-07-01"
 # The repository whose "Update league data" workflow the crons below start (with the GITHUB_TOKEN secret).
 GITHUB_REPO = "renkecui/FantasyReport"
 
-# Holds team theme picks and login rate limits.
+# Holds team theme picks, per-team password hashes ("team-password:<team>"), per-team session
+# versions ("session-version:<team>") and the league-wide login lockout. See docs/SETUP.md step 5.
 # Create it with:  npx wrangler kv namespace create KV   then paste the id here.
 [[kv_namespaces]]
 binding = "KV"
 id = "3e2c7e9362e54dbb829b59b71031367d"
+
+# Login rate limits (Workers Rate Limiting; counted per Cloudflare location, no KV writes).
+# namespace_id is any number unique in the Cloudflare account; period must be 10 or 60 seconds.
+# 5 login tries a minute per IP address (src/login-guard.js).
+[[ratelimits]]
+name = "LOGIN_IP_LIMIT"
+namespace_id = "4201"
+simple = { limit = 5, period = 60 }
+
+# 10 wrong passwords a minute across the league, then the shared league password is locked for
+# 15 minutes (teams with their own password can still log in).
+[[ratelimits]]
+name = "LOGIN_FAILURE_LIMIT"
+namespace_id = "4202"
+simple = { limit = 10, period = 60 }
 
 # Start the league update every 10 minutes from 9 AM to 2:30 AM New York time (src/update-trigger.js).
 # Cron is in UTC and New York is UTC-5 in winter and UTC-4 in summer, so this covers the UTC hours of
