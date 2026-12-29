@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- What the page may load: its own files, ESPN's team logos and player headshots, and the login
+       Worker (the live one, or the local one scripts/preview.sh starts). No inline scripts or styles. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://a.espncdn.com; font-src 'self'; connect-src 'self' https://nbafantasy-api.renkecui-5b4.workers.dev http://localhost:8787; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <!-- Hides the page when another site frames it (clickjacking); must stay the first script. -->
+  <script src="js/frame-guard.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
@@ -11,10 +17,8 @@
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
   <!-- Fonts in the style of NBA.com: Roboto for text, Roboto Condensed for labels, and Archivo Expanded
-       for headings (a free stand-in for NBA.com's licensed Knockout Wide). -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700&family=Roboto+Condensed:wght@500;600&family=Roboto:wght@400;500;600&display=swap">
+       for headings (a free stand-in for NBA.com's licensed Knockout Wide). Self-hosted in fonts/,
+       declared at the top of style.css. -->
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
