@@ -1,0 +1,24 @@
+# Weekly pull requests for outdated or vulnerable dependencies. The workflows pin actions by commit
+# SHA and requirements.txt pins every package with hashes, so updates arrive only through these PRs.
+# espn-api is held at 1.0.1 (the update uses its internals; see requirements.in).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip  # reads requirements.in / requirements.txt (pip-compile)
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: espn-api
+
+  - package-ecosystem: npm  # wrangler, the Worker's dev tool
+    directory: /worker
+    schedule:
+      interval: weekly

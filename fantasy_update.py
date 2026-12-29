@@ -5,6 +5,8 @@ Fantasy Report: pull ESPN fantasy basketball league data and publish it as a web
   python3 fantasy_update.py            # normal run (what the scheduled GitHub Actions run does)
   python3 fantasy_update.py --no-site  # build the website in data/site, publish nothing
   python3 fantasy_update.py --publish  # publish even if config.json doesn't have "publish_site": true
+  python3 fantasy_update.py --publish-file data/site/league.json
+                                       # only publish a league.json built earlier (no ESPN, no config)
 
 The code lives in the nbafantasy/ package, one class per file (see nbafantasy/__init__.py for the map).
 See README.md for setup.

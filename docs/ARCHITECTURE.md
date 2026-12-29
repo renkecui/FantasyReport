@@ -31,7 +31,11 @@ flowchart LR
 
 1. **Start.** The Worker's `UpdateTrigger` starts the **Update league data** workflow
    (`.github/workflows/update.yml`) every 10 minutes from 9:00 AM to 2:30 AM New York time (SETUP
-   step 5), and the workflow runs `fantasy_update.py` on GitHub's servers. GitHub's own schedule is
+   step 5), and the workflow runs `fantasy_update.py` on GitHub's servers in two jobs: **build**
+   (`--no-site`) has the ESPN cookies and only read access and uploads `data/site/league.json` as
+   an artifact; **publish** (`--publish-file`) downloads it, checks it is a league of the current
+   schema, and puts it on the data branch. Publish has write access but no cookies and runs only
+   the standard library, so no package ever sees the cookies and push access together. GitHub's own schedule is
    only a backup (three tries a day, skipped when an update succeeded in the last hour), because it
    often starts runs late or skips them. `Config` reads the secrets as environment variables because
    there is no `config.json`. You can also run it by hand on a computer; then, if `.venv/` exists,
@@ -55,8 +59,8 @@ flowchart LR
    written or published.
 6. **Build the website.** `LeagueJson` uses `LeagueStats` to compute the ranks and totals;
    `SiteBuilder` copies `web/` and writes `league.json` into `data/site/`.
-7. **Publish the website** (when `publish_site` is `true`, which the GitHub run sets, or with
-   `--publish`; never with `--no-site`). `DataBranch` puts the new `league.json` on the `data`
+7. **Publish the website** (when `publish_site` is `true`, or with `--publish`; never with
+   `--no-site`; on GitHub, the publish job's `--publish-file` does only this step). `DataBranch` puts the new `league.json` on the `data`
    branch, which holds only that file in a single commit: each change replaces the commit
    (force-push, guarded so it only replaces the commit it read), so the data never piles up in the
    repository and `main` holds only code. It works on git objects directly, never touching a working
@@ -134,7 +138,10 @@ scripts/                          setup.sh (venv + a first run), preview.sh (sit
                                   script paths)
 .github/workflows/worker.yml      tests and deploys worker/ to Cloudflare when it changes on main
 .github/workflows/tests.yml       runs all the tests on pull requests and pushes to main
-requirements.txt                  Python packages (used by setup.sh and the workflows); espn-api is pinned
+requirements.in                   the Python packages the update needs (espn-api is pinned)
+requirements.txt                  generated from requirements.in: every package pinned with hashes
+                                  (setup.sh and the workflows install it with --require-hashes)
+.github/dependabot.yml            weekly update PRs for actions (pinned by commit), pip and worker/ npm
 .githooks/pre-commit              blocks commits of private files and secrets
 ```
 

@@ -26,9 +26,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          persist-credentials: false  # the public data branch fetches without a token
       - name: Add league.json from the data branch
         run: |
           if git fetch --quiet origin data; then
@@ -48,8 +49,8 @@ jobs:
           sed -i -e "s#src=\"js/#src=\"js-$v/#g" -e "s#href=\"style.css\"#href=\"style-$v.css\"#" web/index.html
           grep -q "js-$v/main.js" web/index.html && grep -q "js-$v/loading-skeleton.js" web/index.html && grep -q "style-$v.css" web/index.html
           ! grep -q 'src="js/' web/index.html
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: web
 
@@ -61,11 +62,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         continue-on-error: true
       # If the artifact still isn't visible, wait and try once more.
       - if: steps.deployment.outcome == 'failure'
         run: sleep 30
       - id: retry
         if: steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
