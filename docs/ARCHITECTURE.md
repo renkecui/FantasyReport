@@ -169,6 +169,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `state/team-leaders.js` | `TeamLeaders` | Season and selected-week player leaders from credited stats for one team or the whole league; used by the Teams, Weekly and Season pages for PTS, REB, AST, STL, BLK, 3PM and highest TO |
 | `state/best-performances.js` | `BestPerformances` | Season and selected-week single-game highs in seven counting categories, including highest TO and preserving the fantasy team credited with each performance |
 | `state/win-chance.js` | `WinChance` | The Weekly and Projections pages' win chances, category chances and projected final stats (`win_chance`) for the week in progress |
+| `state/week-projection.js` | `WeekProjection` | Selected-week live forecasts or final results, with team averages from completed weeks before that week |
 | `state/gm-recommendations.js` | `GmRecommendations` | The GM page's matchup-weighted waiver scoring and season-rank trade fits |
 | `state/team-themes.js` | `TeamThemes` (singleton) | Each team's color theme, from the Worker or, without one, the defaults |
 | `components/widgets.js` | `Widgets` | Shared pieces: team name with color dot, result badges, the switches, the week picker |
@@ -181,7 +182,7 @@ deliberately *not* singletons, so tests can build them with different values.
 | `components/theme-dialog.js` | `ThemeDialog` | Pick a free theme |
 | `pages/page.js` → `season-page.js`, `weekly-page.js`, `projections-page.js`, `gm-page.js`, `team-page.js`, `schedule-page.js`, `charts-page.js`, `help-page.js` | `Page` → `SeasonPage`, `WeeklyPage`, `ProjectionsPage`, `GmPage`, `TeamPage`, `SchedulePage`, `ChartsPage`, `HelpPage` | One class per page; the base class builds the category columns. `HelpPage` (linked from the footer) explains every page, with a contents sidebar that jumps between sections (`#/help/<section>` opens at one); update its text when a page changes |
 | `components/line-chart.js` | `LineChart` | A one-line-per-team SVG chart (legend, crosshair with a readout under the chart, table view); on a narrow chart the week labels shorten to numbers, and skip weeks if they still don't fit |
-| `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/projections`, `#/gm/<team>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help` to a page |
+| `router.js` | `Router` | Maps `#/season`, `#/weekly/<n>`, `#/projections/<n>`, `#/gm/<team>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help` to a page |
 | `app.js` | `App` (singleton) | Loads the data, then shows the login screen or the current page; an open page loads `league.json` and the team themes again every 10 minutes (and when it comes back into view) and redraws if an update changed them or a new New York day started |
 | `main.js` | (none) | Entry point: `App.instance().start()` |
 | `loading-skeleton.js` | `LoadingSkeleton` | A plain script (not a module) that `index.html` runs before the first paint: while the data loads, it draws gray blocks in the shape of the page being opened (or the login card), using the pages' own layout classes. Update it when a page's layout changes |
@@ -303,7 +304,7 @@ For TO, fewer is better.
 
 It is built from an allow-list of fields, so nothing from `config.json` can reach it.
 
-`web/js/` renders eight hash-routed pages (`#/season`, `#/weekly/<n>`, `#/projections`, `#/gm/<team>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help`) with no
+`web/js/` renders eight hash-routed pages (`#/season`, `#/weekly/<n>`, `#/projections/<n>`, `#/gm/<team>`, `#/team/<name>`, `#/schedule/<n>`, `#/charts`, `#/help`) with no
 libraries or build step. Every table sorts by any column, category cells are tinted by rank
 (green = 1st, red = last), and a Stats/Ranks switch shows values or ranks. The Season page also
 switches between totals and per-week averages (fair to teams that had a bye) and, while a week is
@@ -315,10 +316,14 @@ in progress, between including and excluding it. Switches are remembered in `loc
   progress is marked "· Live"). In the week in progress, each matchup card shows both teams' win
   chance with a bar in their colors, and the category breakdown has a "Win %" column (each team's
   chance to win its matchup).
-- **Projections:** projected final category totals for the live week against each team's completed-week
-  averages, overall and category-by-category matchup win chances, and the regular-season chances
-  of a top-two first-round bye or last place, plus average finish and a six-team projected playoff bracket
-  (one-week first round; two-week semifinals and final) seeded from that average finish.
+- **Projections:** pick a week with the dropdown or arrows. The live week shows projected final totals
+  and matchup/category win chances; finished weeks show actual final stats and 100%/0% for the
+  recorded winner/loser (50% each for actual ties). Comparisons use each team's completed-week
+  averages before the selected week. Historical starter-game counts are omitted because daily
+  lineup schedules are retained only for the current week. The regular-season chances of a top-two
+  first-round bye or last place, average finish and six-team projected playoff bracket always use
+  the latest data. The bracket has a one-week first round and two-week semifinals and final,
+  seeded from average finish.
 - **GM:** pick any team for waiver add/drop ideas that emphasize close projected categories against
   this week's opponent and games that have not tipped off, plus one-for-one and 1-for-2 trade fits
   based on completed-season category ranks. Waiver drops are limited to expendable bottom-roster players

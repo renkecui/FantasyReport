@@ -4,6 +4,7 @@ import { Page } from "./page.js";
 import { Session } from "../state/session.js";
 import { StarterGames } from "../state/starter-games.js";
 import { WinChance } from "../state/win-chance.js";
+import { WeekProjection } from "../state/week-projection.js";
 import { ProjectedPlayoffBracket } from "../shared/projected-playoff-bracket.js";
 import { Dom } from "../util/dom.js";
 import { Format } from "../util/format.js";
@@ -11,18 +12,26 @@ import { RankColor } from "../util/rank-color.js";
 
 const el = Dom.el;
 
-/** #/projections: this week's projected totals and matchup chances, plus playoff likelihood. */
+/** #/projections/<n>: live forecasts or a finished week's results, plus the current season outlook. */
 export class ProjectionsPage extends Page {
   get title() { return "Projections"; }
 
   constructor(param) {
     super(param);
-    this.week = this.league.liveWeek;
-    this.chance = new WinChance(this.league);
+    this.chance = new WeekProjection(this.league, param);
+    this.week = this.chance.week;
+    this.index = this.league.weeks.indexOf(this.week);
     this.starterGames = new StarterGames(this.league);
-    this.showWeekly = this.chance.covers(this.week);
+    this.showWeekly = this.chance.available;
     this.showProjected = this.showWeekly && this.week.rows.some(r => this.chance.of(r.team)?.projected);
     this.playoff = this.league.data.playoff_chance || {};
+  }
+
+  picker() {
+    const weeks = this.league.weeks;
+    return weeks.length ? Widgets.weekPicker(weeks, this.index, index => {
+      if (weeks[index]) location.hash = "#/projections/" + weeks[index].number;
+    }) : null;
   }
 
   weeklyRows() {
@@ -32,9 +41,7 @@ export class ProjectionsPage extends Page {
   }
 
   average(team) {
-    const completed = this.league.data.season_completed?.find(r => r.team === team);
-    if (completed?.weeks === 0) return {};  // no finished week yet: nothing to compare with
-    return completed?.per_week?.stats || this.league.seasonRow(team)?.per_week?.stats || {};
+    return this.chance.average(team);
   }
 
   projectionCell(row, cat) {
@@ -68,9 +75,9 @@ export class ProjectionsPage extends Page {
       ...this.league.categories.map(cat => {
         const values = rows.map(r => this.chance.of(r.team)?.projected?.[cat]).filter(v => v != null);
         return {
-          key: "cat:" + cat, label: cat, group: "Projected final stats",
+          key: "cat:" + cat, label: cat, group: this.week.final ? "Final stats" : "Projected final stats",
           dir: this.league.lowerIsBetter.includes(cat) ? "asc" : "desc",
-          title: `${cat}: projected final value; second line is versus this team's completed-week average`,
+          title: `${cat}: ${this.week.final ? "final" : "projected final"} value; second line is versus this team's average before Week ${this.week.number}`,
           value: r => this.chance.of(r.team)?.projected?.[cat] ?? 0,
           cell: r => this.projectionCell(r, cat),
           tint: r => {
@@ -84,6 +91,7 @@ export class ProjectionsPage extends Page {
 
   chanceBar(a, b) {
     const ca = this.chance.of(a.team), cb = this.chance.of(b.team);
+    if (ca?.win == null || cb?.win == null) return null;
     const part = (row, chance) => el("span", { style: { ...Widgets.teamStyle(row.team), "flex-grow": chance.win } });
     return el("div", { class: "chance-bar", role: "img",
       "aria-label": `Chance to win: ${a.team} ${WinChance.percent(ca.win)}, ${b.team} ${WinChance.percent(cb.win)}` },
@@ -92,6 +100,8 @@ export class ProjectionsPage extends Page {
 
   /** Starter games used / the whole week's saved ESPN starting-lineup schedule. */
   gamesCount(team) {
+    // Daily starter schedules (including OUT/DNP) are only retained for the current week.
+    if (this.week?.final || this.starterGames.week?.number !== this.week?.number) return null;
     const count = this.starterGames.count(team);
     if (!count) return null;
     const exact = this.starterGames.scheduledTotal(team) != null;
@@ -117,11 +127,13 @@ export class ProjectionsPage extends Page {
       const side = r => el("div", { class: "matchup-side", style: Widgets.teamStyle(r.team) },
         Widgets.team(r.team), el("span", { class: "score" },
           this.gamesCount(r.team),
-          el("span", { class: "chance" }, WinChance.percent(this.chance.of(r.team)?.win)), Format.score(r)));
+          el("span", { class: "chance" }, WinChance.percent(this.chance.of(r.team)?.win)), Format.score(r),
+          this.week.final ? Widgets.result(r) : null));
       const categories = el("div", { class: "chance-categories" }, this.league.categories.map(cat => {
         const a = this.chance.of(row.team)?.categories?.[cat];
         const b = this.chance.of(other.team)?.categories?.[cat];
-        return el("div", { class: "chance-category", title: `Chance to win ${cat}` },
+        return el("div", { class: "chance-category", title: this.week.final
+          ? `Final ${cat} result${a === 0.5 ? ": tied (50% each)" : ""}` : `Chance to win ${cat}` },
           el("span", { class: "chance-category-name" }, cat),
           el("span", { style: Widgets.teamStyle(row.team) }, WinChance.percent(a)),
           el("span", { class: "chance-category-separator" }, "–"),
@@ -129,12 +141,14 @@ export class ProjectionsPage extends Page {
       }));
       cards.push(el("article", { class: "matchup projection-matchup" + (mine ? " mine" : "") },
         side(row), side(other), this.chanceBar(row, other),
-        el("div", { class: "chance-detail-title" }, "Category win chance"), categories));
+        el("div", { class: "chance-detail-title" }, this.week.final ? "Final category results" : "Category win chance"), categories));
     }
     return el("div", { class: "projection-matchups" }, cards);
   }
 
   projectionState() {
+    if (!this.week) return el("p", { class: "state projection-state" }, "No matchups yet.");
+    if (this.week.final) return el("p", { class: "state projection-state" }, "No matchup results recorded for this week.");
     return el("p", { class: "state projection-state" }, this.showWeekly
       ? "Projected final stats will appear after the next league-data refresh."
       : "Weekly projections will appear when a matchup is in progress and the NBA schedule is available.");
@@ -248,15 +262,18 @@ export class ProjectionsPage extends Page {
         this.playoffBracket())
       : null;
     return [
-      Page.head("Projections"),
+      Page.head("Projections", this.picker()),
       el("section", { class: "projection-section" },
-        el("h3", { class: "section-title" }, this.week ? `Projected stats · Week ${this.week.number}` : "Projected stats this week"),
+        el("h3", { class: "section-title" }, this.week
+          ? `${this.week.final ? "Final" : "Projected"} stats · Week ${this.week.number}` : "Projected stats this week"),
         table || this.projectionState()),
       ...(this.showWeekly ? [el("section", { class: "projection-section" },
-        el("h3", { class: "section-title" }, "Matchup win likelihood"),
+        el("h3", { class: "section-title" }, this.week.final ? "Final matchup results" : "Matchup win likelihood"),
         this.matchupCards())] : []),
       el("section", { class: "projection-section" },
         el("h3", { class: "section-title" }, this.everyoneQualifies ? "Regular-season finish" : "Playoff likelihood"),
+        this.week?.final ? el("p", { class: "projection-state" },
+          "Season outlook and playoff bracket use the latest data.") : null,
         this.playoffTable()),
       bracketSection,
     ];

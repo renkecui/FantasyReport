@@ -8,7 +8,7 @@ import { TeamPage } from "./pages/team-page.js";
 import { WeeklyPage } from "./pages/weekly-page.js";
 import { League } from "./state/league.js";
 
-/** Maps the address hash (#/season, #/weekly/<n>, #/projections, #/gm/<team>, #/team/<name>,
+/** Maps the address hash (#/season, #/weekly/<n>, #/projections/<n>, #/gm/<team>, #/team/<name>,
  *  #/schedule/<n>, #/charts, #/help) to a page and draws it. */
 export class Router {
   static PAGES = { season: SeasonPage, weekly: WeeklyPage, projections: ProjectionsPage, gm: GmPage, team: TeamPage,

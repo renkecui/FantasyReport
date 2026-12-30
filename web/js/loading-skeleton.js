@@ -133,7 +133,7 @@ class LoadingSkeleton {
       this.div("matchup projection-matchup", side(), side(), this.bar(null, "skeleton-chance"),
         this.bar(120, "skeleton-label"), this.div("skeleton-projection-cats", Array.from({ length: 9 }, () => this.bar(62)))));
     return [
-      this.head(190),
+      this.head(190, this.pill(150)),
       this.sectionTitle(260), this.table(this.teams),
       this.sectionTitle(260), this.div("projection-matchups", cards),
       this.sectionTitle(210), this.table(this.teams, { groups: false }),

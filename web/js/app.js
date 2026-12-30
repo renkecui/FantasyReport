@@ -13,7 +13,7 @@
  *   LoginGate                     the login screen shown instead of the site until you log in
  *   AccountMenu, ThemeDialog      the header's account menu and its theme dialog
  *   Page → SeasonPage, WeeklyPage, ProjectionsPage, GmPage, TeamPage, SchedulePage, ChartsPage, HelpPage
- *   Router                        #/season, #/weekly/<n>, #/projections, #/gm/<team>, #/team/<name>, #/schedule/<n>, #/charts, #/help → a page
+ *   Router                        #/season, #/weekly/<n>, #/projections/<n>, #/gm/<team>, #/team/<name>, #/schedule/<n>, #/charts, #/help → a page
  *   App (singleton)               loads everything, draws the header, starts the router
  * loading-skeleton.js (a plain script, not a module) draws the page's shape in gray while App loads.
  */
