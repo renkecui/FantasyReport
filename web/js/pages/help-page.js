@@ -21,9 +21,9 @@ export class HelpPage extends Page {
     [["#/season", "Season"], "Standings and season stats for every team.", [
       ["Record", "Matchup wins and losses from finished weeks. The default order follows ESPN's standings and league tiebreakers, including head-to-head record. Category wins, losses and ties, and the stats, include the week in progress unless you exclude it."],
       ["Total / Per week", "Season totals, or averages per week played, which is fairer to a team that had a bye. FG% and FT% are always the average of the weekly percentages."],
-      ["Include / Exclude", "While a week is in progress, choose whether its stats count yet."],
-      ["Season stat leaders", "The players with the most PTS, REB, AST, STL, BLK, 3PM and TO credited across the whole league. TO shows the most turnovers, not the fewest. Percentages are left out, tied leaders are both shown, and the live-week Include / Exclude choice applies to these totals too."],
-      ["Season-best performances", "The highest single-game PTS, REB, AST, STL, BLK, 3PM and TO performances credited across the league, with the fantasy team and week. TO shows the most turnovers in one game. A tie between two or more players starts collapsed behind its tie count; select it to see the players. The live-week Include / Exclude choice applies."],
+      ["Include / Exclude", "While a week is in progress, choose whether its stats count in the season table. Season stat leaders and best performances always include the current week, regardless of the table switches."],
+      ["Season stat leaders", "The players with the most PTS, REB, AST, STL, BLK, 3PM and TO credited across the whole league, always including the current week so far. TO shows the most turnovers, not the fewest. Percentages are left out and tied leaders are both shown. The table switches do not affect these totals."],
+      ["Season-best performances", "The highest single-game PTS, REB, AST, STL, BLK, 3PM and TO performances credited across the league, with the fantasy team and week, always including the current week so far. TO shows the most turnovers in one game. A tie between two or more players starts collapsed behind its tie count; select it to see the players. The table switches do not affect these records."],
       ["Avg rank", "The average of a team's 9 league ranks; Overall ranks the teams by it."],
       ["Team column", "Click the Team heading to go back to draft order."],
     ]],

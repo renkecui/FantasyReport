@@ -312,6 +312,7 @@ in progress, between including and excluding it. Switches are remembered in `loc
 
 - **Season:** standings and season totals or per-week averages, plus the whole league's cumulative
   player leaders and single-game season records in seven counting categories (highest TO, like the other records).
+  Leaders and records always include the live week so far; table switches affect only the table.
 - **Weekly:** one week's matchups, whole-league cumulative leaders, single-game week records and category breakdown, picked from a drop-down (the week in
   progress is marked "· Live"). In the week in progress, each matchup card shows both teams' win
   chance with a bar in their colors, and the category breakdown has a "Win %" column (each team's

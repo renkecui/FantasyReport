@@ -64,18 +64,18 @@ export class SeasonPage extends Page {
     ];
   }
 
-  /** Counting-stat leaders across every team and included fantasy week. */
+  /** Counting-stat leaders always include the live week, independent of the table switches. */
   statLeaders() {
-    const weeks = this.league.weeks.filter(week => this.includeCurrentWeek || week.final);
+    const weeks = this.league.weeks;
     if (!weeks.some(week => Object.values(week.players || {}).some(players => players.length))) return null;
     return el("section", { class: "stat-leaders" },
       el("h3", { class: "section-title" }, "Season stat leaders"),
       StatLeaders.grid(TeamLeaders.forLeague(weeks).season()));
   }
 
-  /** Best individual NBA game in each counting category across the included season weeks. */
+  /** Single-game season records always include the live week, independent of the table switches. */
   bestPerformances() {
-    const weeks = this.league.weeks.filter(week => this.includeCurrentWeek || week.final);
+    const weeks = this.league.weeks;
     const results = BestPerformances.forLeague(weeks).season();
     if (!results.some(result => result.entries.length)) return null;
     return el("section", { class: "best-performances league-performances" },
@@ -84,7 +84,7 @@ export class SeasonPage extends Page {
   }
 
   render() {
-    const highlightsBox = el("div");
+    const highlightsBox = el("div", {}, this.statLeaders(), this.bestPerformances());
     const { toggle, table } = this.switchableTable(
       () => this.columns(),
       () => ({ id: "season", rows: this.rows(), defaultSort: { key: "record", dir: "desc" }, rowClass: Widgets.mineRow,
@@ -92,12 +92,7 @@ export class SeasonPage extends Page {
       redraw => [
         Widgets.seasonStatsToggle(redraw),
         ...(this.toggleableWeek ? [Widgets.currentWeekToggle(this.toggleableWeek.number, redraw)] : []),
-      ],
-      () => {
-        const leaders = this.statLeaders();
-        const performances = this.bestPerformances();
-        highlightsBox.replaceChildren(...[leaders, performances].filter(Boolean));
-      });
+      ]);
     return [Page.head("Season Totals", toggle), highlightsBox, table];
   }
 }
