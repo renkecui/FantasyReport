@@ -26,11 +26,8 @@ class LeagueData:
     # {"2026-12-04": {team: 6, ...}} (games in the daily active lineups saved on ESPN);
     # {} if ESPN didn't send the daily lineups
     starter_games: dict = field(default_factory=dict)
-    # Each NBA team's games from today on, by its ESPN abbreviation (e.g. "ORL"):
-    # [{"start": ISO time in UTC, "opp": "POR", "home": False}, ...], plus "tbd": True when the time isn't set
-    nba_schedule: Dict[str, List[dict]] = field(default_factory=dict)
     # The whole season's NBA games, by start time: [{"start", "away", "home", "period", "tbd"?}], and the
-    # fantasy weeks' dates: [{"number": 7, "start": "2026-11-30", "end": "2026-12-06"}] (Schedule page)
+    # fantasy weeks' dates: [{"number": 7, "start": "2026-11-30", "end": "2026-12-06"}] (Schedule and Teams pages)
     nba_games: List[dict] = field(default_factory=list)
     fantasy_weeks: List[dict] = field(default_factory=list)
     regular_season_weeks: int = 0         # matchup periods before ESPN's playoffs begin

@@ -47,7 +47,7 @@ export class Page {
     const table = el("div");
     const toggle = el("div", { class: "controls" });
     const draw = () => {
-      toggle.replaceChildren(...extraControls(draw), Widgets.modeToggle(draw));
+      Dom.keepFocus(toggle, () => toggle.replaceChildren(...extraControls(draw), Widgets.modeToggle(draw)));
       const opts = typeof options === "function" ? options() : options;
       table.replaceChildren(new SortableTable(makeColumns(), opts).render());
       onDraw();

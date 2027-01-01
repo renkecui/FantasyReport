@@ -80,11 +80,10 @@ export class ChartsPage extends Page {
       const cat = ChartsPage.stat, overall = cat === ChartsPage.OVERALL;
       const row = (name, w) => w.rows.find(r => r.team === name);
       const series = this.series((name, w) => (overall ? row(name, w)?.overall_rank : row(name, w)?.stats[cat]) ?? null);
-      const refocus = controls.contains(document.activeElement);
-      controls.replaceChildren(new Dropdown({
+      Dom.keepFocus(controls, () => controls.replaceChildren(new Dropdown({
         label: "Stat", selected: cat, onPick: c => { ChartsPage.stat = c; draw(); },
         items: [ChartsPage.OVERALL, ...cats].map(c => ({ value: c, label: c })),
-      }).render());
+      }).render()));
       const xLabels = this.weekLabels, xShort = this.shortWeekLabels;
       let chart;
       if (overall) {
@@ -110,8 +109,6 @@ export class ChartsPage extends Page {
       if (holder.offsetHeight) holder.style.minHeight = `${holder.offsetHeight}px`;
       holder.replaceChildren(chart.render());
       requestAnimationFrame(() => requestAnimationFrame(() => { holder.style.minHeight = ""; }));
-      // Keep keyboard focus on the drop-down, which was just replaced.
-      if (refocus) controls.querySelector(".dropdown-button")?.focus({ preventScroll: true });
     };
     draw();
     return el("section", { class: "chart-section" },

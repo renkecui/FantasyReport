@@ -33,7 +33,8 @@ export class Widgets {
   static segmented(ariaLabel, choices, current, onPick) {
     return el("div", { class: "segmented", role: "group", "aria-label": ariaLabel },
       choices.map(([value, label]) => el("button", {
-        type: "button", "aria-pressed": String(current === value), onclick: () => onPick(value),
+        type: "button", "aria-pressed": String(current === value), "data-focus-key": `${ariaLabel}: ${value}`,
+        onclick: () => onPick(value),
       }, label)));
   }
 
@@ -65,14 +66,16 @@ export class Widgets {
   /** ‹ Week n › arrows around a week drop-down. weeks: the league's weeks; onPick(index). */
   static weekPicker(weeks, index, onPick) {
     return el("div", { class: "controls week-picker" },
-      el("button", { class: "week-arrow prev", type: "button", "aria-label": "Previous week", disabled: index === 0,
+      el("button", { class: "week-arrow prev", type: "button", "aria-label": "Previous week", "data-focus-key": "previous-week",
+        disabled: index === 0,
         onclick: () => onPick(index - 1) }),
       new Dropdown({
         label: "Week", selected: index, onPick,
         // Only the most recent week can be live.
         items: weeks.map((w, i) => ({ value: i, label: `Week ${w.number}`, live: !w.final && i === weeks.length - 1 })),
       }).render(),
-      el("button", { class: "week-arrow next", type: "button", "aria-label": "Next week", disabled: index === weeks.length - 1,
+      el("button", { class: "week-arrow next", type: "button", "aria-label": "Next week", "data-focus-key": "next-week",
+        disabled: index === weeks.length - 1,
         onclick: () => onPick(index + 1) }));
   }
 

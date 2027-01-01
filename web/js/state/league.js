@@ -1,9 +1,13 @@
+import { NbaSchedule } from "./nba-schedule.js";
+
 /** The league data (league.json) and lookups on it. Singleton: use League.instance(). */
 export class League {
   static #instance = null;
+  static #schedules = new WeakMap();  // league.json data -> its NbaSchedule
   // Where the league data comes from (published next to the page by the daily run).
   static DATA_URL = "league.json";
-  static SCHEMA_VERSION = 4;
+  // Must match LeagueJson.SCHEMA_VERSION in nbafantasy/website/league_json.py (a test checks it).
+  static SCHEMA_VERSION = 5;
 
   static instance() { return (League.#instance ??= new League()); }
 
@@ -72,17 +76,12 @@ export class League {
   /** Players whose stats counted for `name` in a week. */
   teamPlayers(name, week) { return week?.players?.[name] || []; }
 
-  /** Whether the league has NBA schedules (older league.json files don't). */
-  get hasNbaSchedule() { return !!this.data.nba_schedule; }
-
-  /** An NBA team's game today (New York time), or undefined: { start, opp, home, tbd }. */
-  gameToday(nbaTeam) {
-    const today = League.nyDate(new Date());
-    return (this.data.nba_schedule?.[nbaTeam] || []).find(g => League.nyDate(new Date(g.start)) === today);
+  /** The season's NBA games. Built once per loaded league.json. */
+  get schedule() {
+    if (!League.#schedules.has(this.data)) League.#schedules.set(this.data, new NbaSchedule(this.data));
+    return League.#schedules.get(this.data);
   }
 
-  /** "2026-11-10": the date in New York, where the league's days are counted. */
-  static nyDate(d) { return d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }); }
   seasonRow(name) { return this.data.season.find(r => r.team === name); }
 
   /** Approximate standings for older data and historical charts, where ESPN gives no weekly seed. */

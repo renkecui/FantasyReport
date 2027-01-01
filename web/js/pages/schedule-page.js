@@ -13,7 +13,7 @@ export class SchedulePage extends Page {
 
   constructor(param) {
     super(param);
-    this.schedule = new NbaSchedule(this.league.data);
+    this.schedule = this.league.schedule;
     this.today = NbaSchedule.nyDate(new Date());
     const weeks = this.schedule.weeks;
     const found = weeks.findIndex(w => String(w.number) === String(param));
@@ -155,14 +155,14 @@ export class SchedulePage extends Page {
     const box = el("div", { class: "schedule" });
     const draw = () => {
       const view = this.prefs.scheduleView;
-      box.replaceChildren(
+      Dom.keepFocus(box, () => box.replaceChildren(
         el("div", { class: "controls schedule-controls" },
           this.viewToggle(draw),
           el("span", { class: "current-week" }, "Current week: ",
             el("strong", {}, String(this.schedule.weeks[this.schedule.currentWeekIndex(this.today)].number))),
           view !== "season" ? this.picker() : null,
           view === "table" ? this.analyzeToggle(draw) : null),
-        view === "games" ? this.gamesView() : view === "table" ? this.tableView() : this.seasonView());
+        view === "games" ? this.gamesView() : view === "table" ? this.tableView() : this.seasonView()));
     };
     draw();
     return [Page.head("Schedule"), box];

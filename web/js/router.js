@@ -7,6 +7,7 @@ import { SeasonPage } from "./pages/season-page.js";
 import { TeamPage } from "./pages/team-page.js";
 import { WeeklyPage } from "./pages/weekly-page.js";
 import { League } from "./state/league.js";
+import { Dom } from "./util/dom.js";
 
 /** Maps the address hash (#/season, #/weekly/<n>, #/projections/<n>, #/gm/<team>, #/team/<name>,
  *  #/schedule/<n>, #/charts, #/help) to a page and draws it. */
@@ -27,7 +28,11 @@ export class Router {
 
   /** Follow link clicks and the back button from now on (the caller draws the first page). */
   start() {
-    window.addEventListener("hashchange", () => { this.show(); window.scrollTo(0, 0); });
+    window.addEventListener("hashchange", () => {
+      Dom.closeDialogs();  // a dialog belongs to the page it was opened on
+      this.show();
+      window.scrollTo(0, 0);
+    });
   }
 
   /** "#/team/Bench%20Mob" → { name: "team", param: "Bench Mob" } */
@@ -52,9 +57,13 @@ export class Router {
     // On phones the six tabs scroll sideways; keep the selected page's full label visible.
     requestAnimationFrame(() => active?.scrollIntoView({ block: "nearest", inline: "nearest" }));
     const PageClass = Router.PAGES[name];
-    const previous = redraw && this.page instanceof PageClass ? this.page : null;
+    const samePage = this.page instanceof PageClass;
+    const previous = redraw && samePage ? this.page : null;
     const page = this.page = new PageClass(param, previous);
-    this.main.replaceChildren(...page.render().filter(Boolean));
+    const draw = () => this.main.replaceChildren(...page.render().filter(Boolean));
+    // The week arrows go to another address of the same page: keep keyboard focus on them.
+    if (samePage) Dom.keepFocus(this.main, draw);
+    else draw();
     document.title = `${page.title} · ${League.instance().title}`;
   }
 }

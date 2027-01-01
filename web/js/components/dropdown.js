@@ -31,7 +31,7 @@ export class Dropdown {
   render() {
     const current = this.items.find(i => i.value === this.selected) ?? this.items[0];
     this.button = el("button", {
-      type: "button", class: "dropdown-button", "aria-haspopup": "listbox", "aria-expanded": "false",
+      type: "button", class: "dropdown-button", "data-focus-key": `dropdown: ${this.label}`, "aria-haspopup": "listbox", "aria-expanded": "false",
       "aria-controls": `${this.id}-list`, "aria-label": `${this.label}: ${current?.label ?? ""}${current?.live ? ", live" : ""}`,
       onclick: () => (this.isOpen ? this.close() : this.open()),
       onkeydown: e => {
